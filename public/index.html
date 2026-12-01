@@ -2509,6 +2509,18 @@
     </div>
   </div>
 
+  <!-- ランダム抽選候補モーダル -->
+  <div id="randomPoolModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeRandomPoolModal()">
+    <div class="modal-card" style="max-width:420px;">
+      <h3 id="randomPoolModalTitle" style="margin-bottom:4px;"></h3>
+      <div id="randomPoolModalSub" style="font-size:12px; color:var(--muted); margin-bottom:10px;"></div>
+      <div id="randomPoolChoices"
+        style="display:grid; grid-template-columns:repeat(2, 1fr); gap:6px; max-height:55vh; overflow-y:auto; margin-bottom:12px;">
+      </div>
+      <button class="secondary" style="width:100%;" onclick="closeRandomPoolModal()">閉じる</button>
+    </div>
+  </div>
+
   <script src="/socket.io/socket.io.js"></script>
   <script>
     // ★ サーバーと完全同期するフェーズ遷移タイマー定数（ms）
@@ -2962,6 +2974,7 @@
       const isHost = state.hostUid === uid;
 
       if (state.mode === 'lobby') {
+        document.body.classList.add('in-lobby');
         document.body.classList.remove('in-game', 'is-day', 'is-night');
         document.getElementById('skyBackdrop').classList.add('hidden');
         prevPhase = null;
@@ -2982,6 +2995,7 @@
         renderLobby(state, isHost);
       } else if (state.showResult) {
         document.body.classList.remove('in-game', 'is-day', 'is-night');
+        document.body.classList.remove('in-lobby');
         document.getElementById('skyBackdrop').classList.add('hidden');
         clearNightPlayback();
         closeModal();
@@ -2994,6 +3008,7 @@
         renderResult(state, isHost);
       } else {
         document.body.classList.add('in-game');
+        document.body.classList.remove('in-lobby');
         document.getElementById('skyBackdrop').classList.remove('hidden');
         document.getElementById('lobbyScreen').classList.add('hidden');
         document.getElementById('resultScreen').classList.add('hidden');
@@ -3002,8 +3017,11 @@
       }
     });
 
+    let activeRandomPoolCamp = null;
+    let lastLobbyChatCount = 0;
+
     function renderLobby(state, isHost) {
-      const {COLORS} = state.meta;
+      const {COLORS, N, G, B, DEFAULT_RANDOM_POOLS} = state.meta;
       const meUser = state.users.find(u => u.uid === uid);
       if (meUser && typeof meUser.color === 'number') {
         localStorage.setItem('mv_color', meUser.color);
@@ -3012,6 +3030,7 @@
       document.getElementById('hostBadge').classList.toggle('hidden', !isHost);
       document.getElementById('userCount').textContent = state.users.filter(u => u.online).length;
 
+      // 1. プレイヤー欄
       document.getElementById('userList').innerHTML = state.users.map(u => {
         const col = COLORS[u.color] || COLORS[0];
         const isTargetHost = u.uid === state.hostUid;
@@ -3027,18 +3046,114 @@
         }
         return `
       <div class="lobby-user-row">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span style="display:inline-block; width:12px; height:12px; border-radius:50%; background:${col.hex}; border:1px solid #fff;"></span>
-          <strong>${u.name}</strong>
-          ${isTargetHost ? '<span class="badge c-b">👑 ホスト</span>' : ''}
+        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+          <span style="display:inline-block; width:12px; height:12px; border-radius:50%; background:${col.hex}; border:1px solid #fff; flex-shrink:0;"></span>
+          <strong style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${u.name}</strong>
+          ${isTargetHost ? '<span class="badge c-b">👑</span>' : ''}
           ${isMe ? '<span style="font-size:11px; color:var(--muted);">(あなた)</span>' : ''}
-          ${u.online ? '' : '<span style="font-size:11px; color:#ff7b72;">(オフライン)</span>'}
+          ${u.online ? '' : '<span style="font-size:11px; color:#ff7b72;">(オフ)</span>'}
         </div>
         ${hostControls}
       </div>
     `;
       }).join('');
 
+      // 2. 全ての役職欄（ドクター、ばか、クリーナー、ブレイマー、その他の緑赤共通役職、青役職）
+      const sharedRoles = G.filter(r => r !== 'doc'); // rat, inv, pol, trap, look, trk, prov
+      const catalogItems = [
+        {kind: 'single', c: 'g', role: 'doc', name: N.doc},
+        {kind: 'single', c: 'g', role: 'fool', name: N.fool},
+        {kind: 'single', c: 'r', role: 'cln', name: N.cln},
+        {kind: 'single', c: 'r', role: 'blm', name: N.blm},
+        ...sharedRoles.map(r => ({kind: 'dual', role: r, name: N[r]})),
+        ...B.map(r => ({kind: 'single', c: 'b', role: r, name: N[r]}))
+      ];
+
+      document.getElementById('allRolesCatalog').innerHTML = catalogItems.map(item => {
+        const iconCamp = item.kind === 'dual' ? 'g' : item.c;
+        let btnsHtml = '';
+        if (isHost) {
+          if (item.kind === 'dual') {
+            btnsHtml = `
+          <div class="catalog-btns">
+            <button class="btn-add-g" title="緑（イノセント）として追加" onclick="adjustRoleCount('g', '${item.role}', 1)">＋</button>
+            <button class="btn-add-r" title="赤（インポスター）として追加" onclick="adjustRoleCount('r', '${item.role}', 1)">＋</button>
+          </div>
+        `;
+          } else {
+            const cls = item.c === 'g' ? 'btn-add-g' : (item.c === 'r' ? 'btn-add-r' : 'btn-add-b');
+            btnsHtml = `
+          <div class="catalog-btns">
+            <button class="${cls}" onclick="adjustRoleCount('${item.c}', '${item.role}', 1)">＋</button>
+          </div>
+        `;
+          }
+        }
+        return `
+      <div class="catalog-row">
+        <div class="catalog-left"
+             data-camp="${iconCamp}" data-role="${item.role}"
+             onmouseenter="onRoleIconEnter(this)"
+             onmouseleave="onRoleIconLeave()"
+             onclick="onRoleIconClick(event, this)">
+          ${renderRoleIcon(iconCamp, item.role, 'sm')}
+          <span class="catalog-name">${item.name}</span>
+        </div>
+        ${btnsHtml}
+      </div>
+    `;
+      }).join('');
+
+      // 3. 役職構成欄（イノセント・インポスター・ニュートラルに分離）
+      document.getElementById('slotCountText').textContent = state.slots.length;
+      ['g', 'r', 'b'].forEach(camp => {
+        const addBtn = document.getElementById(`addRand${camp.toUpperCase()}`);
+        if (addBtn) addBtn.classList.toggle('hidden', !isHost);
+
+        const campSlots = state.slots.filter(s => s.c === camp);
+        document.getElementById(`compCount${camp.toUpperCase()}`).textContent = campSlots.length;
+
+        const groups = [];
+        const gMap = new Map();
+        campSlots.forEach(s => {
+          const k = s.role || '';
+          if (!gMap.has(k)) {
+            const obj = {c: camp, role: s.role || null, label: s.label, count: 0};
+            gMap.set(k, obj);
+            groups.push(obj);
+          }
+          gMap.get(k).count++;
+        });
+
+        const listEl = document.getElementById(`compList${camp.toUpperCase()}`);
+        if (!groups.length) {
+          listEl.innerHTML = `<div style="font-size:11px; color:var(--muted); padding:3px 4px;">なし</div>`;
+        } else {
+          listEl.innerHTML = groups.map(g => `
+        <div class="comp-item-row">
+          <div class="role-group-left"
+               data-camp="${g.c}" data-role="${g.role || ''}"
+               onmouseenter="onRoleIconEnter(this)"
+               onmouseleave="onRoleIconLeave()"
+               onclick="onRoleIconClick(event, this)">
+            ${renderRoleIcon(g.c, g.role, 'sm')}
+            <span style="font-size:12px; font-weight:bold;">${g.label}</span>
+            <span class="role-count-tag" style="font-size:13px;">×${g.count}</span>
+          </div>
+          ${isHost ? `
+            <button class="secondary" style="padding:2px 9px; font-size:14px;" onclick="adjustRoleCount('${g.c}', '${g.role || ''}', -1)">−</button>
+          ` : ''}
+        </div>
+      `).join('');
+        }
+      });
+
+      document.getElementById('errorBox').innerHTML = state.errors.join('<br>');
+      const startBtn = document.getElementById('startBtn');
+      startBtn.classList.toggle('hidden', !isHost);
+      startBtn.disabled = state.errors.length > 0;
+
+      // 4-上. 設定欄（色・特殊モード・ランダム設定）
       const takenByOthers = new Map();
       state.users.forEach(u => {
         if (u.uid !== uid) takenByOthers.set(u.color, u.name);
@@ -3049,59 +3164,120 @@
         return `
       <div class="color-chip ${isSelected ? 'selected' : ''} ${owner ? 'taken' : ''}"
            onclick="${owner ? '' : `selectColor(${c.id})`}">
-        ${renderCharacterSvg(c, false, 38)}
+        ${renderCharacterSvg(c, false, 30)}
         <span>${c.name}</span>
-        ${owner ? `<span style="font-size:9px; color:#94a3b8;">${owner}</span>` : ''}
       </div>
     `;
       }).join('');
 
-      const totalInput = document.getElementById('totalInput');
-      totalInput.value = state.totalPlayers;
-      totalInput.disabled = !isHost;
-      document.getElementById('addRoleBar').classList.toggle('hidden', !isHost);
-      if (!document.getElementById('newRoleSelect').options.length) {
-        updateNewRoleOptions();
+      const spMode = (state.settings && state.settings.specialMode) || 'none';
+      const chkFanatic = document.getElementById('chkFanaticMode');
+      const chkWhisper = document.getElementById('chkWhisperMode');
+      chkFanatic.checked = (spMode === 'fanatic');
+      chkWhisper.checked = (spMode === 'whisper');
+      chkFanatic.disabled = !isHost;
+      chkWhisper.disabled = !isHost;
+
+      if (activeRandomPoolCamp) {
+        renderRandomPoolModalContent(activeRandomPoolCamp);
       }
 
-      const groups = [];
-      const groupMap = new Map();
-      state.slots.forEach(s => {
-        const key = `${s.c}:${s.role || ''}`;
-        if (!groupMap.has(key)) {
-          const gObj = {c: s.c, role: s.role || null, label: s.label, count: 0};
-          groupMap.set(key, gObj);
-          groups.push(gObj);
-        }
-        groupMap.get(key).count++;
-      });
-
-      document.getElementById('slotList').innerHTML = groups.map(g => `
-    <div class="role-group-row">
-      <div class="role-group-left"
-           data-camp="${g.c}" data-role="${g.role || ''}"
-           onmouseenter="onRoleIconEnter(this)"
-           onmouseleave="onRoleIconLeave()"
-           onclick="onRoleIconClick(event, this)">
-        ${renderRoleIcon(g.c, g.role, 'md')}
-        <div>
-          <strong>${g.label}</strong>
-          <span class="role-count-tag">×${g.count}</span>
-        </div>
+      // 4-下. コメント欄（新しいほど下、古いものは上に流れる）
+      const chatListEl = document.getElementById('lobbyChatList');
+      const prevBottom = chatListEl.scrollHeight - chatListEl.scrollTop - chatListEl.clientHeight;
+      const msgs = state.chatMessages || [];
+      chatListEl.innerHTML = msgs.map(m => {
+        const col = COLORS[m.color] || COLORS[0];
+        return `
+      <div class="lobby-chat-msg">
+        <span style="font-weight:bold; color:${col.light};">${m.name}:</span>
+        <span>${escapeHtml(m.text)}</span>
       </div>
-      ${isHost ? `
-        <div class="role-group-btns">
-          <button class="secondary" onclick="adjustRoleCount('${g.c}', '${g.role || ''}', -1)">−</button>
-          <button class="secondary" onclick="adjustRoleCount('${g.c}', '${g.role || ''}', 1)">＋</button>
-        </div>
-      ` : ''}
-    </div>
-  `).join('');
+    `;
+      }).join('');
+      if (msgs.length !== lastLobbyChatCount || prevBottom < 24) {
+        lastLobbyChatCount = msgs.length;
+        chatListEl.scrollTop = chatListEl.scrollHeight;
+      }
+    }
 
-      document.getElementById('errorBox').innerHTML = state.errors.join('<br>');
-      const startBtn = document.getElementById('startBtn');
-      startBtn.classList.toggle('hidden', !isHost);
-      startBtn.disabled = state.errors.length > 0;
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function submitLobbyChat(e) {
+      e.preventDefault();
+      const input = document.getElementById('lobbyChatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      socket.emit('sendLobbyChat', text);
+      input.value = '';
+    }
+
+    function toggleSpecialMode(targetMode) {
+      if (!currentState || currentState.hostUid !== uid) return;
+      const curMode = (currentState.settings && currentState.settings.specialMode) || 'none';
+      const nextMode = (curMode === targetMode) ? 'none' : targetMode;
+      socket.emit('updateConfig', {settings: {specialMode: nextMode}});
+    }
+
+    function openRandomPoolModal(camp) {
+      activeRandomPoolCamp = camp;
+      renderRandomPoolModalContent(camp);
+      document.getElementById('randomPoolModal').classList.remove('hidden');
+    }
+
+    function closeRandomPoolModal() {
+      activeRandomPoolCamp = null;
+      document.getElementById('randomPoolModal').classList.add('hidden');
+    }
+
+    function renderRandomPoolModalContent(camp) {
+      if (!currentState) return;
+      const isHost = currentState.hostUid === uid;
+      const {N, CN, G, DEFAULT_RANDOM_POOLS} = currentState.meta;
+      const allCandidates = DEFAULT_RANDOM_POOLS[camp] || [];
+      const currentPool = (currentState.settings && currentState.settings.randomPools && currentState.settings.randomPools[camp]) || allCandidates;
+      const poolSet = new Set(currentPool);
+
+      document.getElementById('randomPoolModalTitle').textContent = `🎲 ${CN[camp]}ランダムの出現役職`;
+      document.getElementById('randomPoolModalSub').textContent = isHost
+        ? 'チェックを入れた役職がランダム抽選の対象になります。'
+        : '現在設定されているランダム抽選の候補一覧です。';
+
+      document.getElementById('randomPoolChoices').innerHTML = allCandidates.map(r => {
+        const checked = poolSet.has(r);
+        const label = (camp === 'r' && G.includes(r)) ? `赤${N[r]}` : N[r];
+        return `
+      <label style="display:flex; align-items:center; gap:6px; background:#121722; border:1px solid #2d3646; border-radius:8px; padding:6px 8px; cursor:${isHost ? 'pointer' : 'default'}; opacity:${checked ? 1 : 0.45};">
+        <input type="checkbox" ${checked ? 'checked' : ''} ${isHost ? '' : 'disabled'} onchange="toggleRandomPoolRole('${camp}', '${r}', this.checked)">
+        ${renderRoleIcon(camp, r, 'xs', false)}
+        <span style="font-size:12px; font-weight:bold;">${label}</span>
+      </label>
+    `;
+      }).join('');
+    }
+
+    function toggleRandomPoolRole(camp, role, isChecked) {
+      if (!currentState || currentState.hostUid !== uid) return;
+      const {DEFAULT_RANDOM_POOLS} = currentState.meta;
+      const basePool = (currentState.settings && currentState.settings.randomPools && currentState.settings.randomPools[camp])
+        ? currentState.settings.randomPools[camp].slice()
+        : DEFAULT_RANDOM_POOLS[camp].slice();
+      const nextSet = new Set(basePool);
+      if (isChecked) nextSet.add(role);
+      else nextSet.delete(role);
+      socket.emit('updateConfig', {
+        settings: {
+          randomPools: {
+            [camp]: Array.from(nextSet)
+          }
+        }
+      });
     }
 
     function transferHost(targetUid) {socket.emit('transferHost', targetUid);}
@@ -4013,7 +4189,7 @@
 
         const subText = !visualAlive
           ? (hideDeathRoleYet ? '???' : (p.rev ? p.rev.t : '死亡'))
-          : (isMe ? 'あなた' : (p.mate ? '仲間' : ''));
+          : (isMe ? 'あなた' : (p.mate ? '仲間' : (p.knownFactionTag || '')));
 
         // 死んだ人目線：全員の役職を家の上に表示
         const deadRevealHtml = p.deadReveal ? `
