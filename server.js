@@ -63,7 +63,6 @@ const G = ['rat', 'inv', 'pol', 'trap', 'look', 'trk', 'prov', 'doc'];
 const R = ['blm', 'cln'];
 const B = ['sk', 'mag', 'gho', 'bom', 'thf', 'sur'];
 const TG = ['rat', 'inv', 'pol', 'trap', 'look', 'trk', 'prov', 'doc', 'blm', 'cln', 'sk', 'bom', 'thf'];
-// トラッパー（trap）の回数制限を削除
 const LIM = {
   rat: 1,
   prov: 2,
@@ -73,7 +72,13 @@ const LIM = {
 };
 const GUESS = ['imp', ...G, 'fool', ...R, ...G.map(r => 'r:' + r), ...B];
 
-const META = { COLORS, N, CN, G, R, B, TG, LIM, GUESS };
+const DEFAULT_RANDOM_POOLS = {
+  g: [...G, 'fool'],
+  r: [...R, ...G],
+  b: [...B]
+};
+
+const META = { COLORS, N, CN, G, R, B, TG, LIM, GUESS, DEFAULT_RANDOM_POOLS };
 
 const BOT_NAMES = [
   'ボット太郎', 'ボット花子', 'ボット次郎', 'ボット美咲', 'ボット健太',
@@ -121,6 +126,15 @@ const room = {
     { c: 'r', role: 'blm' },
     { c: 'b', role: 'sk' }
   ],
+  settings: {
+    specialMode: 'none', // 'none' | 'fanatic' (狂信者モード) | 'whisper' (囁く狂人モード)
+    randomPools: {
+      g: [...DEFAULT_RANDOM_POOLS.g],
+      r: [...DEFAULT_RANDOM_POOLS.r],
+      b: [...DEFAULT_RANDOM_POOLS.b]
+    }
+  },
+  chatMessages: [],
   game: null
 };
 
@@ -142,13 +156,23 @@ function validateSlots() {
   const n = room.slots.length;
   if (n < 3) errs.push('総人数は3人以上にしてください。');
   if (n > 20) errs.push('総人数は20人以下にしてください。');
+
   const rCount = room.slots.filter(s => s.c === 'r').length;
+  const bPool = room.settings.randomPools.b;
+  const bHasKillInPool = bPool.some(r => r === 'sk' || r === 'mag' || r === 'bom');
   const bKillCount = room.slots.filter(
-    s => s.c === 'b' && (s.role === 'sk' || s.role === 'mag' || s.role === 'bom' || !s.role)
+    s => s.c === 'b' && (s.role === 'sk' || s.role === 'mag' || s.role === 'bom' || (!s.role && bHasKillInPool))
   ).length;
   if (rCount === 0 && bKillCount === 0) {
     errs.push('赤陣営またはキル能力を持つ第三陣営を1人以上入れてください。');
   }
+
+  ['g', 'r', 'b'].forEach(c => {
+    if (room.slots.some(s => s.c === c && !s.role) && (!room.settings.randomPools[c] || room.settings.randomPools[c].length === 0)) {
+      errs.push(`${CN[c]}ランダムの候補が0個です。1つ以上選択してください。`);
+    }
+  });
+
   return errs;
 }
 
@@ -167,22 +191,17 @@ function resolveRandomSlot(slot) {
   if (slot.role) {
     return { c: slot.c, role: slot.role };
   }
-  if (slot.c === 'g') {
-    const pool = [...G, 'fool'];
-    return { c: 'g', role: rand(pool) };
-  }
-  if (slot.c === 'r') {
-    const pool = [...R, ...G];
-    return { c: 'r', role: rand(pool) };
-  }
-  if (slot.c === 'b') {
-    return { c: 'b', role: rand(B) };
-  }
-  return { c: 'g', role: 'rat' };
+  const pool = (room.settings.randomPools[slot.c] && room.settings.randomPools[slot.c].length > 0)
+    ? room.settings.randomPools[slot.c]
+    : DEFAULT_RANDOM_POOLS[slot.c];
+  return { c: slot.c, role: rand(pool) };
 }
 
 function startNewGame() {
   clearTransitionTimers();
+  // 試合開始時にロビーのコメント欄をリセット
+  room.chatMessages = [];
+
   const onlineUsers = room.users.filter(u => u.online);
   const total = room.slots.length;
   const players = [];
@@ -282,6 +301,7 @@ function startNewGame() {
     showResult: false,
     over: null,
     winners: [],
+    specialMode: room.settings.specialMode || 'none',
     players,
     roleBarBase: room.slots.map(s => ({ c: s.c, role: s.role || null })),
     publicLogs: [],
@@ -628,7 +648,7 @@ function resolveNightPhase() {
   };
 
   const docSavedTargets = new Set();
-  const docAttempts = []; // ドクターの行動記録（蘇生成功した時だけ丸にするため）
+  const docAttempts = [];
   const blockedPlayers = new Set();
   const pendingThiefCopies = [];
 
@@ -701,7 +721,7 @@ function resolveNightPhase() {
     }
   });
 
-  // 【第2段階】ポリス & トラッパー（トラッパー回数制限なし）
+  // 【第2段階】ポリス & トラッパー（回数制限なし）
   g.players.forEach(p => {
     if (!p.alive || p.trueRole !== 'fool') return;
     const act = actions[p.id];
@@ -870,7 +890,6 @@ function resolveNightPhase() {
     return false;
   };
 
-  // ボマー起爆
   g.players.forEach(p => {
     if (!p.alive || p.trueRole !== 'bom') return;
     if (blockedPlayers.has(p.id)) return;
@@ -933,7 +952,6 @@ function resolveNightPhase() {
       if (['inv', 'rat', 'look', 'trk'].includes(actor.er)) {
         infoChecks.push({ actor, target, isFool: true });
       } else if (actor.er === 'doc') {
-        // ばかドクターの場合は判定をランダム（50%で⭕ / ❌）にする
         const randomRes = Math.random() < 0.5 ? 'ok' : 'fail';
         const evIdx = actor.nightEvents.push({
           kind: 'act', actor: actor.id, target: target.id, role: 'doc', camp: 'g', result: randomRes
@@ -974,7 +992,6 @@ function resolveNightPhase() {
       if (actor.last.doc === target.id) return;
       actor.last.doc = target.id;
       docSavedTargets.add(target.id);
-      // 実際に蘇生成功した時だけ丸（ok）にするため、第4段階で結果を確定させる
       const docEvObj = {
         kind: 'act', actor: actor.id, target: target.id, role: 'doc', camp: actor.camp, result: 'fail'
       };
@@ -1048,7 +1065,6 @@ function resolveNightPhase() {
     }
   });
 
-  // 誰にもかからなかったトラッパーの個人ログを登録
   activeTrappers.forEach(tr => {
     if (!tr.stoppedByPolice && !tr.triggeredByVisitor && tr.placeEventIdx !== undefined) {
       queuePrivateLog(tr.player, g.day, [
@@ -1136,7 +1152,6 @@ function resolveNightPhase() {
     });
   });
 
-  // ドクターの蘇生結果（蘇生成功した時だけ丸、それ以外はバツ）を確定
   docAttempts.forEach(({ actor, targetId, evObj, evIdx }) => {
     const isRevived = revivedSuccessTargets.has(targetId);
     evObj.result = isRevived ? 'ok' : 'fail';
@@ -1481,9 +1496,29 @@ function buildPlayerView(uid) {
   const timeline = [...g.publicLogs, ...mePlayer.privateLogs].sort((a, b) => a.day - b.day);
 
   const isMeDead = !mePlayer.alive && !(g.phaseTransition === 'nightAction');
+  const spMode = g.specialMode || 'none';
 
   const playersView = g.players.map(p => {
     const isMate = (mePlayer.rc === 'r' && p.rc === 'r' && p.id !== mePlayer.id);
+
+    // 狂信者モード・囁く狂人モードによる陣営相互認識
+    let knownFactionTag = '';
+    if (p.id !== mePlayer.id) {
+      if (spMode === 'fanatic') {
+        // 狂信者モード：青役職は赤役職全員がわかる
+        if (mePlayer.rc === 'b' && p.rc === 'r') {
+          knownFactionTag = `赤:${roleLabel(p.rc, p.trueRole)}`;
+        }
+      } else if (spMode === 'whisper') {
+        // 囁く狂人モード：青役職と赤役職がお互い全員わかる
+        if (mePlayer.rc === 'b' && p.rc === 'r') {
+          knownFactionTag = `赤:${roleLabel(p.rc, p.trueRole)}`;
+        } else if (mePlayer.rc === 'r' && p.rc === 'b') {
+          knownFactionTag = `青:${roleLabel(p.rc, p.trueRole)}`;
+        }
+      }
+    }
+
     const fullRoleData = g.showResult
       ? {
           text: p.roleHistory.map(rh => roleLabel(rh.c, rh.role)).join(' ➔ '),
@@ -1504,6 +1539,7 @@ function buildPlayerView(uid) {
       isAsh: p.isAsh,
       bombed: p.bombed,
       mate: isMate,
+      knownFactionTag,
       rev: p.rev || null,
       deadReveal,
       fullRoleData
@@ -1537,6 +1573,7 @@ function buildPlayerView(uid) {
     ph: g.ph,
     over: g.over,
     winners: g.winners,
+    specialMode: spMode,
     me: {
       id: mePlayer.id,
       name: mePlayer.name,
@@ -1617,6 +1654,8 @@ function broadcastState() {
       })),
       totalPlayers: room.slots.length,
       slots: slotsWithLabel,
+      settings: room.settings,
+      chatMessages: room.chatMessages,
       errors,
       showResult: room.game ? room.game.showResult : false,
       phaseTransition: room.game ? room.game.phaseTransition : null,
@@ -1700,7 +1739,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('updateConfig', ({ totalPlayers, slots }) => {
+  socket.on('updateConfig', ({ totalPlayers, slots, settings }) => {
     if (room.mode !== 'lobby' || currentUid !== room.hostUid) return;
     if (Array.isArray(slots)) {
       room.slots = slots.slice(0, 20).map(s => ({
@@ -1717,6 +1756,38 @@ io.on('connection', (socket) => {
         room.slots.pop();
       }
       room.totalPlayers = clamped;
+    }
+    if (settings && typeof settings === 'object') {
+      if (['none', 'fanatic', 'whisper'].includes(settings.specialMode)) {
+        room.settings.specialMode = settings.specialMode;
+      }
+      if (settings.randomPools && typeof settings.randomPools === 'object') {
+        ['g', 'r', 'b'].forEach(c => {
+          if (Array.isArray(settings.randomPools[c])) {
+            const allowed = DEFAULT_RANDOM_POOLS[c];
+            room.settings.randomPools[c] = settings.randomPools[c].filter(r => allowed.includes(r));
+          }
+        });
+      }
+    }
+    broadcastState();
+  });
+
+  socket.on('sendLobbyChat', (text) => {
+    if (room.mode !== 'lobby') return;
+    const user = room.users.find(u => u.uid === currentUid);
+    if (!user) return;
+    const clean = String(text || '').trim().slice(0, 120);
+    if (!clean) return;
+    room.chatMessages.push({
+      id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      uid: user.uid,
+      name: user.name,
+      color: user.color,
+      text: clean
+    });
+    if (room.chatMessages.length > 200) {
+      room.chatMessages.splice(0, room.chatMessages.length - 200);
     }
     broadcastState();
   });
