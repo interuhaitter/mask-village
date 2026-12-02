@@ -71,7 +71,6 @@ const LIM = {
   thf: 1,
   sur: 3
 };
-// 魔術師の推測候補：赤陣営は「インポスター（imp）」のみでOK
 const GUESS = [...G, 'fool', 'imp', ...B];
 
 const DEFAULT_RANDOM_POOLS = {
@@ -151,6 +150,12 @@ function scheduleTimer(fn, ms) {
   const t = setTimeout(fn, ms);
   transitionTimers.push(t);
   return t;
+}
+
+function nextLogSeq(g) {
+  if (!g) return 0;
+  g.logSeq = (g.logSeq || 0) + 1;
+  return g.logSeq;
 }
 
 function validateSlots() {
@@ -335,6 +340,7 @@ function startNewGame() {
     specialMode: room.settings.specialMode || 'none',
     players,
     roleBarBase: indexedSlots,
+    logSeq: 0,
     publicLogs: [],
     votes: {},
     nightActions: {},
@@ -358,7 +364,14 @@ function startNewGame() {
 
 function addPublicLog(day, icons) {
   if (!room.game) return;
-  room.game.publicLogs.push({ day, scope: 'public', icons });
+  const seq = nextLogSeq(room.game);
+  room.game.publicLogs.push({ seq, day, scope: 'public', icons });
+}
+
+function addImmediatePrivateLog(player, day, icons) {
+  if (!player || !room.game) return;
+  const seq = nextLogSeq(room.game);
+  player.privateLogs.push({ seq, day, scope: 'private', icons });
 }
 
 function queuePrivateLog(player, day, icons, afterEventIdx) {
@@ -372,12 +385,17 @@ function queuePrivateLog(player, day, icons, afterEventIdx) {
 }
 
 function flushPrivateLogsUpTo(player, maxEventIdx) {
-  if (!player || !player.pendingPrivateLogs.length) return false;
+  if (!player || !player.pendingPrivateLogs.length || !room.game) return false;
   const ready = [];
   const remain = [];
   player.pendingPrivateLogs.forEach(item => {
     if (item.afterEventIdx <= maxEventIdx) {
-      ready.push({ day: item.day, scope: 'private', icons: item.icons });
+      ready.push({
+        seq: nextLogSeq(room.game),
+        day: item.day,
+        scope: 'private',
+        icons: item.icons
+      });
     } else {
       remain.push(item);
     }
@@ -395,7 +413,12 @@ function flushAllPendingPrivateLogs() {
   room.game.players.forEach(p => {
     if (p.pendingPrivateLogs.length > 0) {
       p.pendingPrivateLogs.forEach(item => {
-        p.privateLogs.push({ day: item.day, scope: 'private', icons: item.icons });
+        p.privateLogs.push({
+          seq: nextLogSeq(room.game),
+          day: item.day,
+          scope: 'private',
+          icons: item.icons
+        });
       });
       p.pendingPrivateLogs = [];
     }
@@ -683,7 +706,7 @@ function resolveNightPhase() {
   const foolDocVisits = [];
   const blockedPlayers = new Set();
   const pendingThiefCopies = [];
-  const pendingProvokes = []; // 挑発者はキルより後に処理
+  const pendingProvokes = [];
 
   // サバイバーシールド有効化
   g.players.forEach(p => {
@@ -722,7 +745,6 @@ function resolveNightPhase() {
         priority: 1
       });
     } else if (actor.trueRole === 'mag' && act.guess) {
-      // 魔術師は相手の家に訪問せず、自分の家の前から雷を落とす
       const isCorrect = act.guess === 'imp'
         ? (target.rc === 'r')
         : (act.guess === target.trueRole);
@@ -747,7 +769,7 @@ function resolveNightPhase() {
             { type: 'mark', val: 'ok' }
           ], shIdx);
         } else if (docSavedTargets.has(target.id)) {
-          // 既にドクター待機中なら後段で蘇生
+          // 後段で蘇生
         } else {
           target.alive = false;
           const tMagIdx = target.nightEvents.push({
@@ -774,7 +796,7 @@ function resolveNightPhase() {
     }
   });
 
-  // 【第2段階】ポリス & トラッパー（回数制限なし・キル選択時は除外）
+  // 【第2段階】ポリス & トラッパー
   g.players.forEach(p => {
     if (!p.alive || p.trueRole !== 'fool') return;
     const act = actions[p.id];
@@ -914,7 +936,7 @@ function resolveNightPhase() {
     }
   });
 
-  // 【第3段階】ボマー起爆＆その他役職（赤ポリス・赤トラッパーのキルも含む）
+  // 【第3段階】ボマー起爆＆その他役職
   const checkAndTriggerHouseTrap = (visitor, targetId) => {
     const traps = activeHouseTraps.get(targetId);
     if (traps && traps.length > 0) {
@@ -981,7 +1003,6 @@ function resolveNightPhase() {
     }
   });
 
-  // sk / mag 以外は全員ここでチェック（赤pol / 赤trap のキル行動もここで処理）
   const remainingActors = shuffle(
     g.players.filter(p => p.alive && !['sk', 'mag'].includes(p.trueRole))
   );
@@ -993,9 +1014,7 @@ function resolveNightPhase() {
     const act = actions[actor.id];
     if (!act || act.t === undefined || act.t === null) return;
 
-    // 緑ポリス・緑トラッパーの通常能力は第2段階で処理済み
     if ((actor.trueRole === 'pol' || actor.trueRole === 'trap') && !act.kill) return;
-    // バカのpol/trapも第2段階で処理済み
     if (actor.trueRole === 'fool' && (actor.er === 'pol' || actor.er === 'trap')) return;
 
     const target = g.players.find(x => x.id === act.t);
@@ -1035,7 +1054,6 @@ function resolveNightPhase() {
       return;
     }
 
-    // 赤陣営のキル行動（ドクロアイコン統一）
     if (actor.rc === 'r' && act.kill) {
       addPendingKill(target.id, {
         killer: actor,
@@ -1062,7 +1080,6 @@ function resolveNightPhase() {
       docAttempts.push({ actor, targetId: target.id, evObj: docEvObj, evIdx });
     } else if (r === 'prov') {
       if ((actor.uses.prov || 0) >= (LIM.prov || 2)) return;
-      // 挑発者はキル精算後に生存していた場合のみ発動
       pendingProvokes.push({ actor, target });
     } else if (r === 'blm') {
       if ((actor.uses.blm || 0) >= (LIM.blm || 2)) return;
@@ -1159,7 +1176,6 @@ function resolveNightPhase() {
           { type: 'mark', val: 'ok' }
         ], kIdx);
 
-        // サバイバー側にも「襲撃を盾で防いだ」演出とログを出す
         const shIdx = target.nightEvents.push({
           kind: 'shield_block',
           target: target.id,
@@ -1235,7 +1251,6 @@ function resolveNightPhase() {
     });
   });
 
-  // 挑発者：キル精算後に生存していれば発動（キルされた場合は発動しない）
   pendingProvokes.forEach(({ actor, target }) => {
     if (!actor.alive) return;
     actor.uses.prov = (actor.uses.prov || 0) + 1;
@@ -1250,7 +1265,6 @@ function resolveNightPhase() {
     ], evIdx);
   });
 
-  // 本物のドクターの結果確定
   docAttempts.forEach(({ actor, targetId, evObj, evIdx }) => {
     const isRevived = revivedSuccessTargets.has(targetId);
     evObj.result = isRevived ? 'ok' : 'fail';
@@ -1261,7 +1275,6 @@ function resolveNightPhase() {
     ], evIdx);
   });
 
-  // ばかドクター訪問通知
   foolDocVisits.forEach(({ target }) => {
     if (!target || !target.alive) return;
     if (revivedSuccessTargets.has(target.id)) return;
@@ -1336,7 +1349,6 @@ function resolveNightPhase() {
         { type: 'mark', val: 'ok' }
       ], evIdx);
 
-      // バカのねずみは村内のランダムな別役職を表示
       let revealedC = target.rc;
       let revealedRole = target.trueRole;
       if (isFool) {
@@ -1348,6 +1360,9 @@ function resolveNightPhase() {
         const pick = rand(fakePool);
         revealedC = pick.c;
         revealedRole = pick.role;
+      } else if (target.blamed) {
+        revealedC = 'r';
+        revealedRole = 'imp';
       }
       nextMorningRats.push({
         actor: actor.id,
@@ -1488,12 +1503,25 @@ function playMorningRats(gid, idx) {
     const rInfo = g.morningRats[idx];
     g.phaseTransition = 'morningRat';
     g.morningRatIdx = idx;
+
+    // 全体ログ：使用者キャラ + ねずみアイコン + 対象キャラのみ（役職は非公開）
     addPublicLog(g.day, [
-      { type: 'role', c: 'g', role: 'rat' },
       { type: 'char', id: rInfo.actor },
-      { type: 'char', id: rInfo.target },
-      { type: 'role', c: rInfo.c, role: rInfo.role }
+      { type: 'role', c: 'g', role: 'rat' },
+      { type: 'char', id: rInfo.target }
     ]);
+
+    // 個人ログ：ねずみを使った本人にだけ対象の役職を記録
+    const ratActor = g.players.find(p => p.id === rInfo.actor);
+    if (ratActor) {
+      addImmediatePrivateLog(ratActor, g.day, [
+        { type: 'char', id: rInfo.actor },
+        { type: 'role', c: 'g', role: 'rat' },
+        { type: 'char', id: rInfo.target },
+        { type: 'role', c: rInfo.c, role: rInfo.role }
+      ]);
+    }
+
     broadcastState();
 
     scheduleTimer(() => {
@@ -1585,7 +1613,6 @@ function checkGameOver() {
     }
   }
 
-  // 赤陣営勝利条件：他陣営の生存人数が赤陣営より少なくなった時（同数では終了しない）
   if (aliveR.length > 0 && aliveSK.length === 0 && aliveMag.length === 0 && aliveBom.length === 0) {
     const nonR = alive.length - aliveR.length;
     if (aliveR.length > nonR) {
@@ -1635,15 +1662,21 @@ function buildPlayerView(uid) {
   const aliveCount = g.players.filter(p => p.alive).length;
   const majorityNeeded = Math.floor(aliveCount / 2) + 1;
 
-  const timeline = [...g.publicLogs, ...mePlayer.privateLogs].sort((a, b) => a.day - b.day);
+  // seq による厳密な時系列ソート保証
+  const timeline = [...g.publicLogs, ...mePlayer.privateLogs].sort((a, b) => {
+    if (a.day !== b.day) return a.day - b.day;
+    return (a.seq || 0) - (b.seq || 0);
+  });
 
-  const isMeDead = !mePlayer.alive;
+  // 夜フェーズ中・夜の演出再生中にその夜死んだばかりの人は、朝になるまで全員の役職を見せない
+  const isNightPhaseOrAnim = (g.ph === 'night' || g.phaseTransition === 'nightAction');
+  const isNewlyDeadTonight = (!mePlayer.alive && !mePlayer.rev && isNightPhaseOrAnim);
+  const canSeeAllRoles = !mePlayer.alive && !isNewlyDeadTonight;
   const spMode = g.specialMode || 'none';
 
   const playersView = g.players.map(p => {
     const isMate = (mePlayer.rc === 'r' && p.rc === 'r' && p.id !== mePlayer.id);
 
-    // 狂信・囁く狂人モードは具体的な役職ではなく陣営のみ表示
     let knownFactionCamp = '';
     if (p.id !== mePlayer.id) {
       if (spMode === 'fanatic') {
@@ -1666,7 +1699,7 @@ function buildPlayerView(uid) {
         }
       : null;
 
-    const deadReveal = isMeDead
+    const deadReveal = canSeeAllRoles
       ? { c: p.rc, role: p.trueRole, t: roleLabel(p.rc, p.trueRole) }
       : null;
 
@@ -1686,7 +1719,6 @@ function buildPlayerView(uid) {
     };
   });
 
-  // 上部役職バー：自分以外の場所は 緑 → 赤 → 青 の順、各陣営内はランダムが一番左・確定役は右（同じ役職が隣同士）
   const campOrder = { g: 0, r: 1, b: 2 };
   const otherSlots = [];
   let mySlotItem = null;
@@ -1719,7 +1751,6 @@ function buildPlayerView(uid) {
   });
 
   const roleBar = mySlotItem ? [...otherSlots, mySlotItem] : otherSlots;
-
   const bombsCount = g.players.filter(x => x.alive && x.bombPlanted).length;
 
   return {
@@ -1755,7 +1786,12 @@ function buildPlayerView(uid) {
     myNightEvents: mePlayer.nightEvents || [],
     newDeaths: g.newDeaths || [],
     morningDeathIdx: g.morningDeathIdx || 0,
-    morningRats: g.morningRats || [],
+    morningRats: (g.morningRats || []).map(r => {
+      const canSeeRatRole = canSeeAllRoles || r.actor === mePlayer.id;
+      return canSeeRatRole
+        ? r
+        : { actor: r.actor, target: r.target, c: null, role: null, roleText: '' };
+    }),
     morningRatIdx: g.morningRatIdx || 0,
     lastExile: g.lastExile
   };

@@ -40,19 +40,16 @@
       position: relative;
     }
 
-    /* 昼は青空と草原の大地 */
     body.in-game.is-day {
       background: linear-gradient(180deg, #60a5fa 0%, #93c5fd 24%, #bae6fd 35%, #86efac 36%, #4ade80 65%, #22c55e 100%);
       color: #0f172a;
     }
 
-    /* 夜は星空と静かな夜の大地 */
     body.in-game.is-night {
       background: linear-gradient(180deg, #030610 0%, #091124 25%, #0f1b33 35%, #111d30 36%, #0b1424 68%, #070d18 100%);
       color: #eef2f7;
     }
 
-    /* 空と大地の背景レイヤー */
     .sky-backdrop {
       position: fixed;
       inset: 0;
@@ -61,7 +58,6 @@
       overflow: hidden;
     }
 
-    /* 画面全体に広がる大地の地平線 */
     .ground-horizon {
       position: absolute;
       left: -12%;
@@ -181,39 +177,19 @@
     }
 
     @keyframes pulseCelestial {
-      from {
-        transform: scale(1);
-      }
-
-      to {
-        transform: scale(1.06);
-      }
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
     }
 
     @keyframes driftCloud {
-      0% {
-        transform: translateX(-12px);
-      }
-
-      50% {
-        transform: translateX(22px);
-      }
-
-      100% {
-        transform: translateX(-12px);
-      }
+      0% { transform: translateX(-12px); }
+      50% { transform: translateX(22px); }
+      100% { transform: translateX(-12px); }
     }
 
     @keyframes twinkleStar {
-      from {
-        opacity: 0.25;
-        transform: scale(0.8);
-      }
-
-      to {
-        opacity: 1;
-        transform: scale(1.2);
-      }
+      from { opacity: 0.25; transform: scale(0.8); }
+      to { opacity: 1; transform: scale(1.2); }
     }
 
     .container {
@@ -231,9 +207,7 @@
       flex-direction: column;
     }
 
-    h1,
-    h2,
-    h3 {
+    h1, h2, h3 {
       margin: 0 0 10px;
     }
 
@@ -245,9 +219,7 @@
       border: 1px solid #2d3646;
     }
 
-    input,
-    select,
-    button {
+    input, select, button {
       font-size: 14px;
       padding: 8px 12px;
       border-radius: 8px;
@@ -303,49 +275,15 @@
       font-weight: bold;
     }
 
-    .c-g {
-      background: rgba(46, 160, 67, 0.22);
-      color: #56d364;
-      border: 1px solid var(--g);
-    }
+    .c-g { background: rgba(46, 160, 67, 0.22); color: #56d364; border: 1px solid var(--g); }
+    .c-r { background: rgba(218, 54, 51, 0.22); color: #ff7b72; border: 1px solid var(--r); }
+    .c-b { background: rgba(56, 139, 253, 0.22); color: #79c0ff; border: 1px solid var(--b); }
+    .c-u { background: rgba(251, 191, 36, 0.22); color: #fbbf24; border: 1px solid #fbbf24; }
 
-    .c-r {
-      background: rgba(218, 54, 51, 0.22);
-      color: #ff7b72;
-      border: 1px solid var(--r);
-    }
-
-    .c-b {
-      background: rgba(56, 139, 253, 0.22);
-      color: #79c0ff;
-      border: 1px solid var(--b);
-    }
-
-    .c-u {
-      background: rgba(251, 191, 36, 0.22);
-      color: #fbbf24;
-      border: 1px solid #fbbf24;
-    }
-
-    body.is-day .c-g {
-      background: rgba(46, 160, 67, 0.16);
-      color: #166534;
-    }
-
-    body.is-day .c-r {
-      background: rgba(218, 54, 51, 0.16);
-      color: #991b1b;
-    }
-
-    body.is-day .c-b {
-      background: rgba(56, 139, 253, 0.16);
-      color: #1e40af;
-    }
-
-    body.is-day .c-u {
-      background: rgba(251, 191, 36, 0.2);
-      color: #92400e;
-    }
+    body.is-day .c-g { background: rgba(46, 160, 67, 0.16); color: #166534; }
+    body.is-day .c-r { background: rgba(218, 54, 51, 0.16); color: #991b1b; }
+    body.is-day .c-b { background: rgba(56, 139, 253, 0.16); color: #1e40af; }
+    body.is-day .c-u { background: rgba(251, 191, 36, 0.2); color: #92400e; }
 
     .error {
       color: #ff7b72;
@@ -357,7 +295,7 @@
       display: none !important;
     }
 
-    /* 役職能力説明ツールチップ（ホバー＆クリック共通） */
+    /* 役職能力説明ツールチップ */
     .role-tooltip {
       position: fixed;
       z-index: 300;
@@ -374,21 +312,10 @@
       animation: popTooltip 0.14s ease-out forwards;
     }
 
-    .role-tooltip.camp-g {
-      border-color: #2ea043;
-    }
-
-    .role-tooltip.camp-r {
-      border-color: #da3633;
-    }
-
-    .role-tooltip.camp-b {
-      border-color: #388bfd;
-    }
-
-    .role-tooltip.camp-u {
-      border-color: #fbbf24;
-    }
+    .role-tooltip.camp-g { border-color: #2ea043; }
+    .role-tooltip.camp-r { border-color: #da3633; }
+    .role-tooltip.camp-b { border-color: #388bfd; }
+    .role-tooltip.camp-u { border-color: #fbbf24; }
 
     .role-tooltip-head {
       display: flex;
@@ -410,15 +337,8 @@
     }
 
     @keyframes popTooltip {
-      from {
-        opacity: 0;
-        transform: translateY(-4px) scale(0.96);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
+      from { opacity: 0; transform: translateY(-4px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     /* ゲーム開始時の役職ポップアップオーバーレイ */
@@ -447,20 +367,9 @@
       animation: popRoleReveal 0.8s cubic-bezier(0.18, 1.35, 0.4, 1) forwards;
     }
 
-    .role-reveal-card.camp-g {
-      border-color: #2ea043;
-      box-shadow: 0 0 40px rgba(46, 160, 67, 0.45);
-    }
-
-    .role-reveal-card.camp-r {
-      border-color: #da3633;
-      box-shadow: 0 0 40px rgba(218, 54, 51, 0.45);
-    }
-
-    .role-reveal-card.camp-b {
-      border-color: #388bfd;
-      box-shadow: 0 0 40px rgba(56, 139, 253, 0.45);
-    }
+    .role-reveal-card.camp-g { border-color: #2ea043; box-shadow: 0 0 40px rgba(46, 160, 67, 0.45); }
+    .role-reveal-card.camp-r { border-color: #da3633; box-shadow: 0 0 40px rgba(218, 54, 51, 0.45); }
+    .role-reveal-card.camp-b { border-color: #388bfd; box-shadow: 0 0 40px rgba(56, 139, 253, 0.45); }
 
     .role-reveal-lead {
       font-size: 18px;
@@ -487,28 +396,13 @@
       letter-spacing: 0.04em;
     }
 
-    .role-reveal-name.camp-g {
-      color: #56d364;
-    }
-
-    .role-reveal-name.camp-r {
-      color: #ff7b72;
-    }
-
-    .role-reveal-name.camp-b {
-      color: #79c0ff;
-    }
+    .role-reveal-name.camp-g { color: #56d364; }
+    .role-reveal-name.camp-r { color: #ff7b72; }
+    .role-reveal-name.camp-b { color: #79c0ff; }
 
     @keyframes popRoleReveal {
-      0% {
-        opacity: 0;
-        transform: scale(0.45) translateY(24px);
-      }
-
-      100% {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-      }
+      0% { opacity: 0; transform: scale(0.45) translateY(24px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
     }
 
     /* 画面右下フローティング統合ログ */
@@ -634,7 +528,6 @@
       gap: 6px;
     }
 
-    /* ロビー1画面フィット＆4カラム横並びレイアウト */
     body.in-lobby {
       height: 100dvh;
       overflow: hidden;
@@ -725,12 +618,11 @@
       overflow: hidden;
     }
 
-    .lobby-right-stack>.lobby-col {
+    .lobby-right-stack > .lobby-col {
       flex: 1;
       min-height: 0;
     }
 
-    /* 全ての役職欄（カタログ） */
     .catalog-row {
       display: flex;
       align-items: center;
@@ -744,18 +636,9 @@
       margin-bottom: 7px;
     }
 
-    .catalog-row.camp-border-g {
-      border-color: rgba(46, 160, 67, 0.72);
-    }
-
-    .catalog-row.camp-border-r {
-      border-color: rgba(218, 54, 51, 0.72);
-    }
-
-    .catalog-row.camp-border-b {
-      border-color: rgba(56, 139, 253, 0.72);
-    }
-
+    .catalog-row.camp-border-g { border-color: rgba(46, 160, 67, 0.72); }
+    .catalog-row.camp-border-r { border-color: rgba(218, 54, 51, 0.72); }
+    .catalog-row.camp-border-b { border-color: rgba(56, 139, 253, 0.72); }
     .catalog-row.camp-border-dual {
       border-color: rgba(46, 160, 67, 0.72);
       border-right-color: rgba(218, 54, 51, 0.72);
@@ -807,7 +690,6 @@
       font-size: 12px;
     }
 
-    /* 役職構成欄（3陣営セクション） */
     .comp-section {
       background: #121722;
       border: 1px solid #2d3646;
@@ -837,32 +719,18 @@
       margin-bottom: 6px;
     }
 
-    .comp-item-row.camp-border-g {
-      border-color: rgba(46, 160, 67, 0.78);
-    }
+    .comp-item-row.camp-border-g { border-color: rgba(46, 160, 67, 0.78); }
+    .comp-item-row.camp-border-r { border-color: rgba(218, 54, 51, 0.78); }
+    .comp-item-row.camp-border-b { border-color: rgba(56, 139, 253, 0.78); }
 
-    .comp-item-row.camp-border-r {
-      border-color: rgba(218, 54, 51, 0.78);
-    }
-
-    .comp-item-row.camp-border-b {
-      border-color: rgba(56, 139, 253, 0.78);
-    }
-
-    /* 設定欄（コンパクトカラー＆特殊モード＆ランダム設定） */
     .color-grid-compact {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
       gap: 5px;
     }
 
-    .color-grid-compact .color-chip {
-      padding: 4px 2px;
-    }
-
-    .color-grid-compact .color-chip span {
-      font-size: 10px;
-    }
+    .color-grid-compact .color-chip { padding: 4px 2px; }
+    .color-grid-compact .color-chip span { font-size: 10px; }
 
     .setting-box {
       background: #121722;
@@ -889,7 +757,6 @@
       margin-top: 5px;
     }
 
-    /* コメント欄 */
     .lobby-chat-list {
       flex: 1;
       min-height: 0;
@@ -950,14 +817,6 @@
       font-size: 11px;
     }
 
-    /* 13色カラーピッカー */
-    .color-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
-      gap: 8px;
-      margin-top: 8px;
-    }
-
     .color-chip {
       display: flex;
       flex-direction: column;
@@ -993,7 +852,7 @@
       font-weight: bold;
     }
 
-    /* 四角い役職アイコン（中身白黒・枠が陣営色） */
+    /* 四角い役職アイコン */
     .role-sq-icon {
       width: 34px;
       height: 34px;
@@ -1008,45 +867,15 @@
       position: relative;
     }
 
-    .role-sq-icon.xs {
-      width: 20px;
-      height: 20px;
-      border-radius: 5px;
-      border-width: 1.8px;
-    }
+    .role-sq-icon.xs { width: 20px; height: 20px; border-radius: 5px; border-width: 1.8px; }
+    .role-sq-icon.sm { width: 26px; height: 26px; border-radius: 7px; }
+    .role-sq-icon.lg { width: 68px; height: 68px; border-radius: 16px; border-width: 3.5px; }
 
-    .role-sq-icon.sm {
-      width: 26px;
-      height: 26px;
-      border-radius: 7px;
-    }
-
-    .role-sq-icon.lg {
-      width: 68px;
-      height: 68px;
-      border-radius: 16px;
-      border-width: 3.5px;
-    }
-
-    .role-sq-icon.camp-g {
-      border: 2.5px solid #2ea043;
-    }
-
-    .role-sq-icon.camp-r {
-      border: 2.5px solid #da3633;
-    }
-
-    .role-sq-icon.camp-b {
-      border: 2.5px solid #388bfd;
-    }
-
-    .role-sq-icon.camp-u {
-      border: 2.5px solid #fbbf24;
-    }
-
-    .role-sq-icon.camp-n {
-      border: 2.5px solid #64748b;
-    }
+    .role-sq-icon.camp-g { border: 2.5px solid #2ea043; }
+    .role-sq-icon.camp-r { border: 2.5px solid #da3633; }
+    .role-sq-icon.camp-b { border: 2.5px solid #388bfd; }
+    .role-sq-icon.camp-u { border: 2.5px solid #fbbf24; }
+    .role-sq-icon.camp-n { border: 2.5px solid #64748b; }
 
     .role-sq-icon.xs.camp-g,
     .role-sq-icon.xs.camp-r,
@@ -1125,7 +954,7 @@
       margin-left: 2px;
     }
 
-    /* 楕円ビレッジエリア（周囲の大地と一体化した村の地面） */
+    /* 楕円ビレッジエリア */
     .village-stage {
       flex: 1;
       display: flex;
@@ -1175,7 +1004,6 @@
       background: radial-gradient(ellipse at center, rgba(30, 41, 59, 0.45) 0%, rgba(15, 23, 42, 0.08) 100%);
     }
 
-    /* 決着時のシーン遷移オーバーレイ */
     .finish-overlay {
       position: absolute;
       inset: 0;
@@ -1195,7 +1023,7 @@
       margin: 0 0 8px;
     }
 
-    /* 中央広場（ステータス＆全体行動） */
+    /* 中央広場 */
     .village-center {
       position: absolute;
       top: 50%;
@@ -1255,7 +1083,7 @@
     }
 
     .village-wrap.night-mode .skip-count-pill {
-      background: #1e293b;
+      background: #1e263b;
       border-color: #475569;
       color: #cbd5e1;
     }
@@ -1321,7 +1149,7 @@
       box-shadow: 0 2px 6px rgba(217, 119, 6, 0.5);
     }
 
-    /* 立体的な家のグラフィック */
+    /* 立体的な家のグラフィック（窓明かり＆ドア開閉対応） */
     .house-graphic {
       position: relative;
       width: 62px;
@@ -1371,15 +1199,89 @@
       justify-content: center;
       position: relative;
       box-shadow: inset -6px 0 8px rgba(0, 0, 0, 0.3);
+      transition: box-shadow 0.45s ease, border-color 0.45s ease;
     }
 
-    .house-door {
+    /* 家の窓（左右2枚） */
+    .house-window {
+      position: absolute;
+      top: 6px;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      transition: background 0.45s ease, box-shadow 0.45s ease, border-color 0.45s ease;
+    }
+
+    .house-window.win-left { left: 5px; }
+    .house-window.win-right { right: 5px; }
+
+    /* 夜の窓明かり（生存者が在宅している夜、暖かく灯る） */
+    .village-wrap.night-mode .house-node:not(.dead):not(.bombed).window-lit .house-window {
+      background: radial-gradient(circle, #fef08a 15%, #f59e0b 95%);
+      border-color: #fde047;
+      box-shadow: 0 0 8px rgba(253, 224, 71, 0.95), 0 0 14px rgba(245, 158, 11, 0.65);
+      animation: windowFlicker 3.2s ease-in-out infinite alternate;
+    }
+
+    /* 行動決定済みの家は窓が少し落ち着いた琥珀色に */
+    .village-wrap.night-mode .house-node:not(.dead):not(.bombed).window-dim .house-window {
+      background: #92400e;
+      border-color: #b45309;
+      box-shadow: 0 0 4px rgba(217, 119, 6, 0.45);
+    }
+
+    @keyframes windowFlicker {
+      0% { opacity: 0.88; }
+      50% { opacity: 1; }
+      100% { opacity: 0.92; }
+    }
+
+    /* ドア枠＆開閉する扉 */
+    .house-door-frame {
       width: 13px;
       height: 18px;
-      background: #0f172a;
+      background: #050811;
       border-radius: 5px 5px 0 0;
       border: 1px solid #64748b;
       border-bottom: none;
+      position: relative;
+      overflow: visible;
+      perspective: 40px;
+      transition: background 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .house-door-leaf {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border-radius: 4px 4px 0 0;
+      transform-origin: left center;
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), background 0.38s ease;
+    }
+
+    .house-door-leaf::after {
+      content: '';
+      position: absolute;
+      right: 2px;
+      top: 9px;
+      width: 2px;
+      height: 2px;
+      border-radius: 50%;
+      background: #fbbf24;
+    }
+
+    /* ドアが開いた状態：奥から暖かい光が漏れ、扉が左に開く */
+    .house-node.door-open .house-door-frame {
+      background: radial-gradient(circle at center, #fef08a 10%, #f59e0b 90%);
+      box-shadow: 0 0 12px rgba(253, 224, 71, 0.9);
+      border-color: #fde047;
+    }
+
+    .house-node.door-open .house-door-leaf {
+      transform: rotateY(-74deg);
+      background: #334155;
     }
 
     .house-icon-overlay {
@@ -1388,6 +1290,7 @@
       right: -10px;
       font-size: 16px;
       filter: drop-shadow(0 1px 2px #000);
+      z-index: 3;
     }
 
     /* ボマーに爆破されたボロボロの家 */
@@ -1403,7 +1306,7 @@
       border-style: dashed;
     }
 
-    .house-node.bombed .house-door {
+    .house-node.bombed .house-door-frame {
       transform: rotate(18deg) translate(2px, 2px);
       background: #000;
       border-color: #3f3f46;
@@ -1428,20 +1331,9 @@
     }
 
     @keyframes riseSmoke {
-      0% {
-        opacity: 0.2;
-        transform: translate(-50%, 4px) scale(0.8);
-      }
-
-      50% {
-        opacity: 0.85;
-        transform: translate(-45%, -6px) scale(1.1);
-      }
-
-      100% {
-        opacity: 0;
-        transform: translate(-55%, -16px) scale(1.3);
-      }
+      0% { opacity: 0.2; transform: translate(-50%, 4px) scale(0.8); }
+      50% { opacity: 0.85; transform: translate(-45%, -6px) scale(1.1); }
+      100% { opacity: 0; transform: translate(-55%, -16px) scale(1.3); }
     }
 
     .house-name {
@@ -1465,35 +1357,12 @@
       border-color: #2d3748;
     }
 
-    .house-node.is-me .house-name {
-      border-color: #16a34a;
-      color: #15803d;
-    }
-
-    .village-wrap.night-mode .house-node.is-me .house-name {
-      border-color: var(--g);
-      color: #7ee787;
-    }
-
-    .house-node.is-mate .house-name {
-      border-color: #dc2626;
-      color: #b91c1c;
-    }
-
-    .village-wrap.night-mode .house-node.is-mate .house-name {
-      border-color: var(--r);
-      color: #ffa198;
-    }
-
-    .house-node.is-known-b .house-name {
-      border-color: #2563eb;
-      color: #1d4ed8;
-    }
-
-    .village-wrap.night-mode .house-node.is-known-b .house-name {
-      border-color: var(--b);
-      color: #79c0ff;
-    }
+    .house-node.is-me .house-name { border-color: #16a34a; color: #15803d; }
+    .village-wrap.night-mode .house-node.is-me .house-name { border-color: var(--g); color: #7ee787; }
+    .house-node.is-mate .house-name { border-color: #dc2626; color: #b91c1c; }
+    .village-wrap.night-mode .house-node.is-mate .house-name { border-color: var(--r); color: #ffa198; }
+    .house-node.is-known-b .house-name { border-color: #2563eb; color: #1d4ed8; }
+    .village-wrap.night-mode .house-node.is-known-b .house-name { border-color: var(--b); color: #79c0ff; }
 
     .house-sub {
       font-size: 10px;
@@ -1503,11 +1372,20 @@
       margin-top: 1px;
     }
 
-    .village-wrap.night-mode .house-sub {
-      color: var(--muted);
+    .village-wrap.night-mode .house-sub { color: var(--muted); }
+
+    .house-dead-reveal {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      margin-bottom: 2px;
+      padding: 1px 5px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid #475569;
     }
 
-    /* インベスティゲーターが調べた結果アイコン（家の下に常設表示） */
     .house-inv-results {
       display: inline-flex;
       align-items: center;
@@ -1521,7 +1399,7 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
     }
 
-    /* 大きなキャラクタースプライト（歩行モーション＆入退室） */
+    /* キャラクタースプライト */
     .char-node {
       position: absolute;
       transform: translate(-50%, -50%) scale(var(--depth-scale, 1));
@@ -1534,7 +1412,6 @@
         transform 0.45s ease;
     }
 
-    /* キャラクターの足元の地面接地影 */
     .char-ground-shadow {
       position: absolute;
       bottom: 12px;
@@ -1558,7 +1435,6 @@
       width: 46px;
     }
 
-    /* 家に入るとき（昼→夜）：玄関にたどり着いてからドアの中へ小さく吸い込まれて消える */
     .char-node.entering-house {
       opacity: 0;
       transform: translate(-50%, -50%) scale(0.26);
@@ -1569,7 +1445,6 @@
         transform 0.4s ease 2.95s;
     }
 
-    /* 夜の行動で家のドアに入るとき（訪問実行時・帰宅後の入室時） */
     .char-node.night-entering-door {
       opacity: 0;
       transform: translate(-50%, -50%) scale(0.26);
@@ -1581,7 +1456,6 @@
       z-index: 44 !important;
     }
 
-    /* 夜の行動で帰宅するとき：自分の家の玄関まで歩いてドアの中へ吸い込まれて消える */
     .char-node.night-returning {
       opacity: 0;
       transform: translate(-50%, -50%) scale(0.26);
@@ -1593,7 +1467,6 @@
       z-index: 44 !important;
     }
 
-    /* 夜の歩行・アクション移動用トランジション（往路） */
     .char-node.night-acting {
       opacity: 1;
       transition: left 2.3s cubic-bezier(0.25, 0.08, 0.38, 0.98),
@@ -1603,7 +1476,6 @@
       z-index: 44 !important;
     }
 
-    /* 家のドアから手前に出てくる短い歩行（ポリス成功時・殺害後の退室時） */
     .char-node.night-step-out {
       opacity: 1;
       transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1),
@@ -1613,7 +1485,6 @@
       z-index: 45 !important;
     }
 
-    /* 進行方向に合わせた向き反転＆足踏み歩行アニメーション */
     .char-sprite {
       display: flex;
       align-items: center;
@@ -1639,41 +1510,20 @@
     }
 
     @keyframes walkBodyBob {
-      0% {
-        transform: translateY(0px) rotate(-3deg);
-      }
-
-      100% {
-        transform: translateY(-4.5px) rotate(4deg);
-      }
+      0% { transform: translateY(0px) rotate(-3deg); }
+      100% { transform: translateY(-4.5px) rotate(4deg); }
     }
 
     @keyframes walkFootLeft {
-      0% {
-        transform: translate(-3px, -5px) rotate(-18deg);
-      }
-
-      50% {
-        transform: translate(4px, 0px) rotate(12deg);
-      }
-
-      100% {
-        transform: translate(-3px, -5px) rotate(-18deg);
-      }
+      0% { transform: translate(-3px, -5px) rotate(-18deg); }
+      50% { transform: translate(4px, 0px) rotate(12deg); }
+      100% { transform: translate(-3px, -5px) rotate(-18deg); }
     }
 
     @keyframes walkFootRight {
-      0% {
-        transform: translate(4px, 0px) rotate(12deg);
-      }
-
-      50% {
-        transform: translate(-3px, -5px) rotate(-18deg);
-      }
-
-      100% {
-        transform: translate(4px, 0px) rotate(12deg);
-      }
+      0% { transform: translate(4px, 0px) rotate(12deg); }
+      50% { transform: translate(-3px, -5px) rotate(-18deg); }
+      100% { transform: translate(4px, 0px) rotate(12deg); }
     }
 
     .char-node.inside-house {
@@ -1682,18 +1532,12 @@
       pointer-events: none;
     }
 
-    .char-node.is-dead {
-      cursor: default;
-    }
-
+    .char-node.is-dead { cursor: default; }
     .char-node.is-dead:not(.is-ash) .char-sprite {
       transform: rotate(90deg);
       filter: grayscale(0.45) brightness(0.75);
     }
-
-    .char-node.is-dead .char-tag {
-      display: none;
-    }
+    .char-node.is-dead .char-tag { display: none; }
 
     .char-tag {
       font-size: 10px;
@@ -1710,7 +1554,6 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
     }
 
-    /* 追放時の3段階演出（7.4s）：真ん中に行く → 役職表示 → 完全に村の外へ吹っ飛ぶ */
     .char-node.exile-anim {
       z-index: 46 !important;
       pointer-events: none;
@@ -1718,43 +1561,13 @@
     }
 
     @keyframes exileThreeStep {
-      0% {
-        left: var(--sx);
-        top: var(--sy);
-        transform: translate(-50%, -50%) scale(1.1) rotate(0deg);
-        opacity: 1;
-      }
-
-      24% {
-        left: 50%;
-        top: 52%;
-        transform: translate(-50%, -50%) scale(1.34) rotate(0deg);
-        opacity: 1;
-      }
-
-      68% {
-        left: 50%;
-        top: 52%;
-        transform: translate(-50%, -50%) scale(1.34) rotate(0deg);
-        opacity: 1;
-      }
-
-      75% {
-        left: 50%;
-        top: 52%;
-        transform: translate(-50%, -50%) scale(1.34) rotate(-25deg);
-        opacity: 1;
-      }
-
-      100% {
-        left: 135%;
-        top: -35%;
-        transform: translate(-50%, -50%) scale(0.25) rotate(1260deg);
-        opacity: 0;
-      }
+      0% { left: var(--sx); top: var(--sy); transform: translate(-50%, -50%) scale(1.1) rotate(0deg); opacity: 1; }
+      24% { left: 50%; top: 52%; transform: translate(-50%, -50%) scale(1.34) rotate(0deg); opacity: 1; }
+      68% { left: 50%; top: 52%; transform: translate(-50%, -50%) scale(1.34) rotate(0deg); opacity: 1; }
+      75% { left: 50%; top: 52%; transform: translate(-50%, -50%) scale(1.34) rotate(-25deg); opacity: 1; }
+      100% { left: 135%; top: -35%; transform: translate(-50%, -50%) scale(0.25) rotate(1260deg); opacity: 0; }
     }
 
-    /* 追放時に中央で役職アイコンと名前を表示するポップアップ */
     .exile-role-popup {
       position: absolute;
       left: 50%;
@@ -1776,27 +1589,11 @@
     }
 
     @keyframes exilePopupFade {
-
-      0%,
-      21% {
-        opacity: 0;
-        transform: translate(-50%, -40%) scale(0.6);
-      }
-
-      28%,
-      68% {
-        opacity: 1;
-        transform: translate(-50%, -50%) scale(1.06);
-      }
-
-      76%,
-      100% {
-        opacity: 0;
-        transform: translate(-50%, -60%) scale(0.8);
-      }
+      0%, 21% { opacity: 0; transform: translate(-50%, -40%) scale(0.6); }
+      28%, 68% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+      76%, 100% { opacity: 0; transform: translate(-50%, -60%) scale(0.8); }
     }
 
-    /* 朝の死体発見ズーム・ねずみ調査の役職ポップアップ（4.6s） */
     .death-reveal-popup {
       position: absolute;
       transform: translate(-50%, -125%);
@@ -1816,26 +1613,11 @@
     }
 
     @keyframes popDeathRole {
-
-      0%,
-      22% {
-        opacity: 0;
-        transform: translate(-50%, -105%) scale(0.5);
-      }
-
-      34%,
-      88% {
-        opacity: 1;
-        transform: translate(-50%, -128%) scale(1.06);
-      }
-
-      100% {
-        opacity: 0;
-        transform: translate(-50%, -138%) scale(0.9);
-      }
+      0%, 22% { opacity: 0; transform: translate(-50%, -105%) scale(0.5); }
+      34%, 88% { opacity: 1; transform: translate(-50%, -128%) scale(1.06); }
+      100% { opacity: 0; transform: translate(-50%, -138%) scale(0.9); }
     }
 
-    /* 朝のねずみ指さしオーバーレイ */
     .rat-point-svg {
       position: absolute;
       inset: 0;
@@ -1853,9 +1635,7 @@
     }
 
     @keyframes dashFlow {
-      to {
-        stroke-dashoffset: -8.6;
-      }
+      to { stroke-dashoffset: -8.6; }
     }
 
     .rat-point-hand {
@@ -1869,16 +1649,10 @@
     }
 
     @keyframes pointPulse {
-      from {
-        transform: translate(-50%, -50%) scale(0.95);
-      }
-
-      to {
-        transform: translate(-50%, -50%) scale(1.25);
-      }
+      from { transform: translate(-50%, -50%) scale(0.95); }
+      to { transform: translate(-50%, -50%) scale(1.25); }
     }
 
-    /* トラッカーの足跡トレイル */
     .tracker-footprint {
       position: absolute;
       transform: translate(-50%, -50%);
@@ -1890,18 +1664,10 @@
     }
 
     @keyframes popFootprint {
-      from {
-        opacity: 0;
-        transform: translate(-50%, -50%) scale(0.3);
-      }
-
-      to {
-        opacity: 1;
-        transform: translate(-50%, -50%) scale(1);
-      }
+      from { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
     }
 
-    /* ボマー爆破の巨大爆発エフェクト */
     .bomb-blast-fx {
       position: absolute;
       transform: translate(-50%, -50%);
@@ -1920,33 +1686,13 @@
     }
 
     @keyframes bombBlastAnim {
-      0% {
-        opacity: 0;
-        transform: translate(-50%, -50%) scale(0.2);
-      }
-
-      20% {
-        opacity: 1;
-        transform: translate(-50%, -50%) scale(1.35);
-      }
-
-      45% {
-        opacity: 1;
-        transform: translate(-50%, -50%) scale(1.1);
-      }
-
-      85% {
-        opacity: 1;
-        transform: translate(-50%, -55%) scale(1.2);
-      }
-
-      100% {
-        opacity: 0;
-        transform: translate(-50%, -65%) scale(0.9);
-      }
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+      20% { opacity: 1; transform: translate(-50%, -50%) scale(1.35); }
+      45% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+      85% { opacity: 1; transform: translate(-50%, -55%) scale(1.2); }
+      100% { opacity: 0; transform: translate(-50%, -65%) scale(0.9); }
     }
 
-    /* 夜の役職行動モーション用フローティングエフェクト（アイコンのみ） */
     .night-motion-fx {
       position: absolute;
       transform: translate(-50%, -115%);
@@ -1974,7 +1720,6 @@
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.75);
     }
 
-    /* サバイバーの盾が割れるアニメーション */
     .shield-break-wrap {
       position: relative;
       width: 68px;
@@ -1995,65 +1740,26 @@
     }
 
     @keyframes breakLeft {
-      0% {
-        transform: translate(0, 0) rotate(0deg) scale(1);
-        opacity: 1;
-      }
-
-      35% {
-        transform: translate(0, 0) rotate(0deg) scale(1.15);
-        opacity: 1;
-      }
-
-      100% {
-        transform: translate(-22px, 16px) rotate(-36deg) scale(0.8);
-        opacity: 0;
-      }
+      0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+      35% { transform: translate(0, 0) rotate(0deg) scale(1.15); opacity: 1; }
+      100% { transform: translate(-22px, 16px) rotate(-36deg) scale(0.8); opacity: 0; }
     }
 
     @keyframes breakRight {
-      0% {
-        transform: translate(0, 0) rotate(0deg) scale(1);
-        opacity: 1;
-      }
-
-      35% {
-        transform: translate(0, 0) rotate(0deg) scale(1.15);
-        opacity: 1;
-      }
-
-      100% {
-        transform: translate(22px, 16px) rotate(36deg) scale(0.8);
-        opacity: 0;
-      }
+      0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+      35% { transform: translate(0, 0) rotate(0deg) scale(1.15); opacity: 1; }
+      100% { transform: translate(22px, 16px) rotate(36deg) scale(0.8); opacity: 0; }
     }
 
     @keyframes popMotionFx {
-      0% {
-        opacity: 0;
-        transform: translate(-50%, -85%) scale(0.5);
-      }
-
-      16% {
-        opacity: 1;
-        transform: translate(-50%, -118%) scale(1.08);
-      }
-
-      86% {
-        opacity: 1;
-        transform: translate(-50%, -122%) scale(1);
-      }
-
-      100% {
-        opacity: 0;
-        transform: translate(-50%, -132%) scale(0.88);
-      }
+      0% { opacity: 0; transform: translate(-50%, -85%) scale(0.5); }
+      16% { opacity: 1; transform: translate(-50%, -118%) scale(1.08); }
+      86% { opacity: 1; transform: translate(-50%, -122%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -132%) scale(0.88); }
     }
 
     /* リザルト画面 */
-    .result-screen {
-      animation: fadeInScene 0.6s ease forwards;
-    }
+    .result-screen { animation: fadeInScene 0.6s ease forwards; }
 
     .result-banner {
       text-align: center;
@@ -2117,15 +1823,8 @@
     }
 
     @keyframes fadeInScene {
-      from {
-        opacity: 0;
-        transform: translateY(8px);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     /* モーダル */
@@ -2172,128 +1871,35 @@
       color: #eef2f7;
     }
 
-    .guess-grid button.guess-g {
-      background: rgba(46, 160, 67, 0.16);
-      border: 2px solid #2ea043;
-    }
+    .guess-grid button.guess-g { background: rgba(46, 160, 67, 0.16); border: 2px solid #2ea043; }
+    .guess-grid button.guess-r { background: rgba(218, 54, 51, 0.16); border: 2px solid #da3633; }
+    .guess-grid button.guess-b { background: rgba(56, 139, 253, 0.16); border: 2px solid #388bfd; }
 
-    .guess-grid button.guess-r {
-      background: rgba(218, 54, 51, 0.16);
-      border: 2px solid #da3633;
-    }
-
-    .guess-grid button.guess-b {
-      background: rgba(56, 139, 253, 0.16);
-      border: 2px solid #388bfd;
-    }
-
-    /* スマホ表示での重なり・位置ずれ防止 */
     @media (max-width: 560px) {
-      .village-wrap {
-        width: 96vw;
-        height: min(68dvh, 460px);
-      }
-
-      .house-node {
-        width: 64px;
-      }
-
-      .house-graphic {
-        width: 44px;
-        height: 36px;
-      }
-
-      .house-ground-shadow {
-        width: 46px;
-        height: 10px;
-      }
-
-      .house-roof {
-        border-left-width: 24px;
-        border-right-width: 24px;
-        border-bottom-width: 15px;
-        left: -2px;
-      }
-
-      .house-body {
-        width: 36px;
-        height: 21px;
-      }
-
-      .house-door {
-        width: 10px;
-        height: 13px;
-      }
-
-      .house-icon-overlay {
-        font-size: 12px;
-        top: -5px;
-        right: -6px;
-      }
-
-      .vote-pill {
-        font-size: 9px;
-        padding: 0 5px;
-      }
-
-      .house-name {
-        font-size: 9px;
-        padding: 1px 4px;
-      }
-
-      .house-sub {
-        font-size: 8px;
-      }
-
-      .village-center {
-        width: 30%;
-        min-width: 104px;
-        padding: 5px;
-        border-radius: 12px;
-      }
-
-      .phase-label {
-        font-size: 12px;
-      }
-
-      .progress-label {
-        font-size: 9px;
-        margin-bottom: 2px;
-      }
-
-      .skip-count-pill {
-        font-size: 9px;
-        padding: 0 6px;
-      }
-
-      .center-actions button {
-        padding: 4px 4px;
-        font-size: 10px;
-      }
-
-      .char-node {
-        width: 42px;
-      }
-
-      .char-node .char-sprite svg {
-        width: 38px;
-        height: 38px;
-      }
-
-      .char-tag {
-        font-size: 8px;
-        max-width: 54px;
-      }
-
-      .floating-log-panel {
-        width: 240px;
-        right: 8px;
-        bottom: 8px;
-      }
-
-      .log-box {
-        max-height: 150px;
-      }
+      .village-wrap { width: 96vw; height: min(68dvh, 460px); }
+      .house-node { width: 64px; }
+      .house-graphic { width: 44px; height: 36px; }
+      .house-ground-shadow { width: 46px; height: 10px; }
+      .house-roof { border-left-width: 24px; border-right-width: 24px; border-bottom-width: 15px; left: -2px; }
+      .house-body { width: 36px; height: 21px; }
+      .house-window { width: 6px; height: 6px; top: 4px; }
+      .house-window.win-left { left: 3px; }
+      .house-window.win-right { right: 3px; }
+      .house-door-frame { width: 10px; height: 13px; }
+      .house-icon-overlay { font-size: 12px; top: -5px; right: -6px; }
+      .vote-pill { font-size: 9px; padding: 0 5px; }
+      .house-name { font-size: 9px; padding: 1px 4px; }
+      .house-sub { font-size: 8px; }
+      .village-center { width: 30%; min-width: 104px; padding: 5px; border-radius: 12px; }
+      .phase-label { font-size: 12px; }
+      .progress-label { font-size: 9px; margin-bottom: 2px; }
+      .skip-count-pill { font-size: 9px; padding: 0 6px; }
+      .center-actions button { padding: 4px 4px; font-size: 10px; }
+      .char-node { width: 42px; }
+      .char-node .char-sprite svg { width: 38px; height: 38px; }
+      .char-tag { font-size: 8px; max-width: 54px; }
+      .floating-log-panel { width: 240px; right: 8px; bottom: 8px; }
+      .log-box { max-height: 150px; }
     }
   </style>
 </head>
@@ -2302,7 +1908,7 @@
   <!-- 役職能力説明ツールチップ -->
   <div id="roleTooltip" class="role-tooltip hidden"></div>
 
-  <!-- 空と大地の背景（昼の太陽・雲・草原、夜の月・星空・夜の大地） -->
+  <!-- 空と大地の背景 -->
   <div id="skyBackdrop" class="sky-backdrop hidden">
     <div id="daySky">
       <div class="sky-sun"></div>
@@ -2331,6 +1937,8 @@
     <div id="topTitleRow" class="row" style="justify-content:space-between; margin-bottom:6px;">
       <h1 style="font-size:18px; margin:0;">🎭 Mask Village</h1>
       <div style="display:flex; gap:6px; align-items:center;">
+        <button id="muteBtn" class="secondary" style="padding:4px 10px; font-size:12px;"
+          onclick="toggleMute()">🔊 SE ON</button>
         <button id="forceBtn" class="secondary hidden" style="padding:4px 10px; font-size:12px;"
           onclick="forceAdvance()">強制進行（ホスト）</button>
         <button id="debugAbortBtn" class="danger hidden" style="padding:4px 10px; font-size:12px;"
@@ -2348,9 +1956,8 @@
       </div>
     </div>
 
-    <!-- ロビー画面（4カラム横並び＆1画面フィット） -->
+    <!-- ロビー画面 -->
     <div id="lobbyScreen" class="hidden">
-      <!-- 1. プレイヤー欄 -->
       <div class="lobby-col">
         <div class="lobby-col-header">
           <h3>👥 プレイヤー（<span id="userCount">0</span>人）</h3>
@@ -2362,7 +1969,6 @@
         </div>
       </div>
 
-      <!-- 2. 全ての役職欄 -->
       <div class="lobby-col">
         <div class="lobby-col-header">
           <h3>🎭 全ての役職</h3>
@@ -2371,7 +1977,6 @@
         <div id="allRolesCatalog" class="lobby-scroll-body"></div>
       </div>
 
-      <!-- 3. 役職構成欄 -->
       <div class="lobby-col">
         <div class="lobby-col-header">
           <h3>📋 役職構成（<span id="slotCountText">0</span>人）</h3>
@@ -2406,9 +2011,7 @@
         </div>
       </div>
 
-      <!-- 4. 設定欄（上）とコメント欄（下）の縦並び -->
       <div class="lobby-right-stack">
-        <!-- 設定欄 -->
         <div class="lobby-col">
           <div class="lobby-col-header">
             <h3>⚙️ 設定</h3>
@@ -2440,7 +2043,6 @@
           </div>
         </div>
 
-        <!-- コメント欄 -->
         <div class="lobby-col">
           <div class="lobby-col-header">
             <h3>💬 コメント</h3>
@@ -2469,7 +2071,6 @@
         <div id="actionStatusText" style="font-size:12px; color:#d97706; font-weight:bold;"></div>
       </div>
 
-      <!-- 楕円ビレッジマップ（地面と一体化した立体配置） -->
       <div class="village-stage">
         <div id="villageWrap" class="village-wrap">
           <div id="finishOverlay" class="finish-overlay hidden">
@@ -2505,8 +2106,7 @@
         <h2 id="resultWinnerTitle"></h2>
         <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">👑 が勝利プレイヤーです</div>
         <button id="resultBackBtn" class="hidden" onclick="backToLobby()">ロビーに戻る</button>
-        <div id="resultWaitHostText" class="hidden" style="font-size:12px; color:var(--muted);">ホストがロビーに戻るのを待っています...
-        </div>
+        <div id="resultWaitHostText" class="hidden" style="font-size:12px; color:var(--muted);">ホストがロビーに戻るのを待っています...</div>
       </div>
 
       <div class="card">
@@ -2557,35 +2157,204 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
-    // ★ サーバーと完全同期するフェーズ遷移タイマー定数（ms）
+    // =========================================================================
+    // 1. Web Audio API プロシージャル効果音エンジン
+    // =========================================================================
+    const SoundFX = (() => {
+      let ctx = null;
+      let muted = localStorage.getItem('mv_muted') === '1';
+
+      function getCtx() {
+        if (muted) return null;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function unlock() {
+        getCtx();
+      }
+
+      function tone(freq, type, startOffset, duration, gainVal, endFreq = null) {
+        const ac = getCtx();
+        if (!ac) return;
+        const now = ac.currentTime + startOffset;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+        }
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(gainVal, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      function noise(duration, startOffset, gainVal, filterFreq = 800, filterType = 'lowpass') {
+        const ac = getCtx();
+        if (!ac) return;
+        const now = ac.currentTime + startOffset;
+        const bufSize = Math.floor(ac.sampleRate * duration);
+        const buffer = ac.createBuffer(1, bufSize, ac.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const src = ac.createBufferSource();
+        src.buffer = buffer;
+
+        const filter = ac.createBiquadFilter();
+        filter.type = filterType;
+        filter.frequency.setValueAtTime(filterFreq, now);
+
+        const gain = ac.createGain();
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(ac.destination);
+        src.start(now);
+        src.stop(now + duration + 0.02);
+      }
+
+      return {
+        unlock,
+        isMuted: () => muted,
+        setMuted(val) {
+          muted = !!val;
+          localStorage.setItem('mv_muted', muted ? '1' : '0');
+          if (!muted) unlock();
+        },
+        click() {
+          tone(680, 'sine', 0, 0.06, 0.07, 920);
+        },
+        vote() {
+          tone(520, 'triangle', 0, 0.08, 0.11, 780);
+          tone(780, 'triangle', 0.07, 0.11, 0.10, 1040);
+        },
+        doorOpen() {
+          tone(210, 'triangle', 0, 0.16, 0.08, 310);
+          noise(0.14, 0.02, 0.04, 950, 'bandpass');
+        },
+        roleReveal() {
+          tone(330, 'triangle', 0.00, 0.28, 0.12);
+          tone(440, 'triangle', 0.10, 0.28, 0.12);
+          tone(554, 'triangle', 0.20, 0.32, 0.13);
+          tone(659, 'sine',     0.30, 0.55, 0.15);
+        },
+        morning() {
+          // 朝の鳥のさえずり風アルペジオ
+          tone(880,  'sine', 0.00, 0.12, 0.09, 1174);
+          tone(1318, 'sine', 0.13, 0.14, 0.09, 1046);
+          tone(1174, 'sine', 0.28, 0.18, 0.10, 1567);
+        },
+        night() {
+          // 夜の静かなベル＋フクロウ風低音
+          tone(440, 'sine',     0.00, 0.45, 0.09, 293);
+          tone(293, 'triangle', 0.22, 0.55, 0.08, 220);
+        },
+        death() {
+          // 不穏な重低音コード
+          tone(130, 'sawtooth', 0.00, 0.65, 0.09, 98);
+          tone(155, 'sawtooth', 0.05, 0.65, 0.08, 110);
+          noise(0.45, 0.0, 0.06, 420, 'lowpass');
+        },
+        rat() {
+          // ねずみのチュウチュウ指さし音
+          tone(1480, 'sine', 0.00, 0.09, 0.09, 1960);
+          tone(1560, 'sine', 0.12, 0.09, 0.09, 2100);
+          tone(1680, 'sine', 0.24, 0.12, 0.10, 2240);
+        },
+        exile() {
+          // 追放の風切り音＆ヒット
+          noise(0.85, 0.15, 0.11, 1200, 'bandpass');
+          tone(380, 'sawtooth', 0.15, 0.70, 0.10, 95);
+        },
+        actionOk() {
+          tone(587, 'sine', 0.00, 0.12, 0.10);
+          tone(880, 'sine', 0.10, 0.22, 0.12);
+        },
+        actionFail() {
+          tone(260, 'sawtooth', 0.00, 0.16, 0.08, 195);
+          tone(195, 'sawtooth', 0.14, 0.24, 0.08, 145);
+        },
+        bomb() {
+          noise(0.95, 0.0, 0.22, 340, 'lowpass');
+          tone(110, 'sawtooth', 0.0, 0.75, 0.18, 36);
+        },
+        lightning() {
+          noise(0.65, 0.0, 0.18, 2400, 'highpass');
+          noise(0.80, 0.08, 0.18, 480, 'lowpass');
+          tone(920, 'sawtooth', 0.0, 0.35, 0.11, 140);
+        },
+        shield() {
+          tone(520, 'triangle', 0.00, 0.12, 0.12, 1040);
+          tone(1040, 'sine',    0.08, 0.28, 0.12, 1320);
+        },
+        victory() {
+          const notes = [523.25, 659.25, 783.99, 1046.50];
+          notes.forEach((f, i) => tone(f, 'triangle', i * 0.12, 0.45, 0.13));
+        }
+      };
+    })();
+
+    document.addEventListener('pointerdown', () => SoundFX.unlock(), { once: true });
+
+    function updateMuteButtonUI() {
+      const btn = document.getElementById('muteBtn');
+      if (!btn) return;
+      const isMuted = SoundFX.isMuted();
+      btn.textContent = isMuted ? '🔇 SE OFF' : '🔊 SE ON';
+    }
+
+    function toggleMute() {
+      SoundFX.setMuted(!SoundFX.isMuted());
+      updateMuteButtonUI();
+      if (!SoundFX.isMuted()) SoundFX.click();
+    }
+
+    updateMuteButtonUI();
+
+    // =========================================================================
+    // 2. 定数・役職データ
+    // =========================================================================
     const PHASE_TIMERS = {
-      roleReveal: 4500,        // 開始時役職表示
-      toDay: 3800,             // 夜→朝（広場集合）
-      toNight: 3500,           // 昼→夜（帰宅入室）
-      nightEvent: 8200,        // 夜の役職行動1件あたり（往路・実行・退室・帰宅入室）
-      nightEmpty: 1500,        // 夜の役職行動0件時
-      morningDeath: 4800,      // 朝の死体発見ズーム1件あたり
-      morningRat: 5200,        // 朝のねずみ指さし1件あたり
-      exile: 7500,             // 昼の追放演出
-      toResult: 2500           // 決着オーバーレイ
+      roleReveal: 4500,
+      toDay: 3800,
+      toNight: 3500,
+      nightEvent: 8200,
+      nightEmpty: 1500,
+      morningDeath: 4800,
+      morningRat: 5200,
+      exile: 7500,
+      toResult: 2500
     };
 
-    // ★ 楕円ビレッジ＆立体配置の調整パラメータ
     const ELLIPSE_CONFIG = {
-      houseRx: 42.0,     // 家の楕円・横半径 (%)
-      houseRy: 38.5,     // 家の楕円・縦半径 (%)
-      plazaRx: 24.5,     // 広場キャラの楕円・横半径 (%)
-      plazaRy: 22.0,     // 広場キャラの楕円・縦半径 (%)
-      deadRx: 31.5,      // 死亡キャラの楕円・横半径 (%)
-      deadRy: 28.5,      // 死亡キャラの楕円・縦半径 (%)
-      minScale: 0.85,    // 一番奥（上側）の家・キャラの縮小率
-      maxScale: 1.13     // 一番手前（下側）の家・キャラの拡大率
+      houseRx: 42.0,
+      houseRy: 38.5,
+      plazaRx: 24.5,
+      plazaRy: 22.0,
+      deadRx: 31.5,
+      deadRy: 28.5,
+      minScale: 0.85,
+      maxScale: 1.13
     };
 
-    // ★ 全役職の能力説明データ
     const ROLE_DESCRIPTIONS = {
       'g:': {name: '緑ランダム', camp: 'g', desc: '緑陣営（村人側）の全役職の中からランダムに抽選されます。全ての赤陣営・危険な第三陣営を追放すれば勝利します。'},
-      'g:rat': {name: 'ねずみ', camp: 'g', desc: '夜に1人を調査し、翌朝になると対象の役職を全員の前で指さして公表します（試合中1回まで）。'},
+      'g:rat': {name: 'ねずみ', camp: 'g', desc: '夜に1人を調査し、翌朝になると対象を指さして公表します（対象の役職は自分だけに判明・試合中1回まで）。'},
       'g:inv': {name: 'インベスティゲーター', camp: 'g', desc: '夜に1人を調査し、その人の役職を含む「2つの役職候補」を突き止めます。結果は対象の家の下にアイコンで残ります。'},
       'g:pol': {name: 'ポリス', camp: 'g', desc: '夜に1人の家の前で見張り、対象が夜に外出しようとしたら阻止して夜の行動を封じます（2夜連続で同じ対象は不可）。'},
       'g:trap': {name: 'トラッパー', camp: 'g', desc: '夜に1人の家に罠を仕掛け、その夜にその家へ最初に訪れた訪問者の行動を阻止します（試合中何度でも使用可能）。'},
@@ -2625,7 +2394,6 @@
       return {name: fallbackName, camp: camp || 'g', desc: '固有の能力を持つ役職です。'};
     }
 
-    // 役職説明ツールチップ制御（ホバー＆クリック両対応）
     let pinnedTooltipAnchor = null;
 
     function showRoleTooltip(anchorEl, camp, role, isPinned = false) {
@@ -2660,9 +2428,7 @@
       tip.style.left = left + 'px';
       tip.style.top = top + 'px';
 
-      if (isPinned) {
-        pinnedTooltipAnchor = anchorEl;
-      }
+      if (isPinned) pinnedTooltipAnchor = anchorEl;
     }
 
     function hideRoleTooltip(force = false) {
@@ -2691,9 +2457,7 @@
     }
 
     function onRoleIconLeave() {
-      if (!pinnedTooltipAnchor) {
-        hideRoleTooltip(false);
-      }
+      if (!pinnedTooltipAnchor) hideRoleTooltip(false);
     }
 
     document.addEventListener('click', (e) => {
@@ -2703,6 +2467,9 @@
       }
     });
 
+    // =========================================================================
+    // 3. クライアント状態管理 & DOM差分キャッシュ
+    // =========================================================================
     const socket = io();
     let uid = localStorage.getItem('mv_uid');
     if (!uid) {
@@ -2715,22 +2482,20 @@
     let currentState = null;
     let joined = false;
     let prevPhase = null;
+    let prevMorningDeathKey = null;
+    let prevMorningRatKey = null;
     let renderedGid = null;
-    let lastTimelineCount = 0;
+    let lastTimelineSig = '';
     let lastFxKey = null;
+    let lastRoleBarSig = '';
 
-    // インベスティゲーターが調査した家の結果（targetId -> [{c, role}, {c, role}]）
     const invHouseResults = new Map();
-
-    // キャラクターの前回X座標と現在の向き（1:右向き, -1:左向き）
     const charLastX = new Map();
     const charFacing = new Map();
     let dayWalkStopTimer = null;
-
-    // その夜に爆破された家を一時的に保持
     let revealedBombedHouses = new Set();
 
-    // 夜の役職行動モーション再生用ステート（1イベント 8200ms）
+    // 夜の歩行＆アクション再生用ステート
     let nightPlaybackTimer = null;
     let nightSubTimers = [];
     let activeNightEvent = null;
@@ -2744,7 +2509,7 @@
     }
 
     function clearNightPlayback() {
-      if (nightPlaybackTimer) {clearInterval(nightPlaybackTimer); nightPlaybackTimer = null;}
+      if (nightPlaybackTimer) { clearInterval(nightPlaybackTimer); nightPlaybackTimer = null; }
       clearNightSubTimers();
       activeNightEvent = null;
       activeNightEventIdx = -1;
@@ -2761,7 +2526,7 @@
       btn.textContent = collapsed ? '▲ 開く' : '▼ 閉じる';
     }
 
-    // ---- Feign風 キャラクターSVG生成（足踏み歩行アニメーション対応） ----
+    // ---- キャラクターSVG生成 ----
     const GRAY_COLOR = {hex: '#64748b', light: '#cbd5e1'};
 
     function renderAshPileSvg(size = 56) {
@@ -2803,7 +2568,6 @@
       `;
     }
 
-    // サバイバーの盾が割れるSVG
     function renderBreakingShieldSvg() {
       return `
         <div class="shield-break-wrap">
@@ -2962,6 +2726,7 @@
     }
 
     function joinGame() {
+      SoundFX.click();
       const name = document.getElementById('nameInput').value.trim() || 'プレイヤー';
       localStorage.setItem('mv_name', name);
       document.getElementById('kickedNotice').classList.add('hidden');
@@ -3013,9 +2778,12 @@
         document.body.classList.remove('in-game', 'is-day', 'is-night');
         document.getElementById('skyBackdrop').classList.add('hidden');
         prevPhase = null;
+        prevMorningDeathKey = null;
+        prevMorningRatKey = null;
         renderedGid = null;
-        lastTimelineCount = 0;
+        lastTimelineSig = '';
         lastFxKey = null;
+        lastRoleBarSig = '';
         charLastX.clear();
         charFacing.clear();
         invHouseResults.clear();
@@ -3029,6 +2797,10 @@
         document.getElementById('debugAbortBtn').classList.add('hidden');
         renderLobby(state, isHost);
       } else if (state.showResult) {
+        if (prevPhase !== 'result') {
+          prevPhase = 'result';
+          SoundFX.victory();
+        }
         document.body.classList.remove('in-game', 'is-day', 'is-night', 'in-lobby');
         document.getElementById('skyBackdrop').classList.add('hidden');
         clearNightPlayback();
@@ -3064,7 +2836,6 @@
       document.getElementById('hostBadge').classList.toggle('hidden', !isHost);
       document.getElementById('userCount').textContent = state.users.filter(u => u.online).length;
 
-      // 1. プレイヤー欄
       document.getElementById('userList').innerHTML = state.users.map(u => {
         const col = COLORS[u.color] || COLORS[0];
         const isTargetHost = u.uid === state.hostUid;
@@ -3092,7 +2863,6 @@
         `;
       }).join('');
 
-      // 2. 全ての役職欄
       const sharedRoles = G.filter(r => r !== 'doc');
       const catalogItems = [
         {kind: 'single', c: 'g', role: 'doc', name: N.doc},
@@ -3138,7 +2908,6 @@
         `;
       }).join('');
 
-      // 3. 役職構成欄
       document.getElementById('slotCountText').textContent = state.slots.length;
       ['g', 'r', 'b'].forEach(camp => {
         const addBtn = document.getElementById(`addRand${camp.toUpperCase()}`);
@@ -3187,7 +2956,6 @@
       startBtn.classList.toggle('hidden', !isHost);
       startBtn.disabled = state.errors.length > 0;
 
-      // 4-上. 設定欄
       const takenByOthers = new Map();
       state.users.forEach(u => {
         if (u.uid !== uid) takenByOthers.set(u.color, u.name);
@@ -3216,7 +2984,6 @@
         renderRandomPoolModalContent(activeRandomPoolCamp);
       }
 
-      // 4-下. コメント欄
       const chatListEl = document.getElementById('lobbyChatList');
       const prevBottom = chatListEl.scrollHeight - chatListEl.scrollTop - chatListEl.clientHeight;
       const msgs = state.chatMessages || [];
@@ -3248,18 +3015,21 @@
       const input = document.getElementById('lobbyChatInput');
       const text = input.value.trim();
       if (!text) return;
+      SoundFX.click();
       socket.emit('sendLobbyChat', text);
       input.value = '';
     }
 
     function toggleSpecialMode(targetMode) {
       if (!currentState || currentState.hostUid !== uid) return;
+      SoundFX.click();
       const curMode = (currentState.settings && currentState.settings.specialMode) || 'none';
       const nextMode = (curMode === targetMode) ? 'none' : targetMode;
       socket.emit('updateConfig', {settings: {specialMode: nextMode}});
     }
 
     function openRandomPoolModal(camp) {
+      SoundFX.click();
       activeRandomPoolCamp = camp;
       renderRandomPoolModalContent(camp);
       document.getElementById('randomPoolModal').classList.remove('hidden');
@@ -3298,6 +3068,7 @@
 
     function toggleRandomPoolRole(camp, role, isChecked) {
       if (!currentState || currentState.hostUid !== uid) return;
+      SoundFX.click();
       const {DEFAULT_RANDOM_POOLS} = currentState.meta;
       const basePool = (currentState.settings && currentState.settings.randomPools && currentState.settings.randomPools[camp])
         ? currentState.settings.randomPools[camp].slice()
@@ -3314,15 +3085,17 @@
       });
     }
 
-    function transferHost(targetUid) {socket.emit('transferHost', targetUid);}
-    function kickUser(targetUid) {socket.emit('kickUser', targetUid);}
+    function transferHost(targetUid) { SoundFX.click(); socket.emit('transferHost', targetUid); }
+    function kickUser(targetUid) { SoundFX.click(); socket.emit('kickUser', targetUid); }
 
     function selectColor(colorId) {
+      SoundFX.click();
       localStorage.setItem('mv_color', colorId);
       socket.emit('selectColor', colorId);
     }
 
     function adjustRoleCount(c, roleStr, delta) {
+      SoundFX.click();
       const role = roleStr || null;
       const slots = currentState.slots.map(s => ({c: s.c, role: s.role || null}));
       if (delta > 0) {
@@ -3334,9 +3107,9 @@
       socket.emit('updateConfig', {totalPlayers: slots.length, slots});
     }
 
-    function startGame() {socket.emit('startGame');}
-    function forceAdvance() {socket.emit('forceAdvance');}
-    function backToLobby() {socket.emit('backToLobby');}
+    function startGame() { SoundFX.click(); socket.emit('startGame'); }
+    function forceAdvance() { SoundFX.click(); socket.emit('forceAdvance'); }
+    function backToLobby() { SoundFX.click(); socket.emit('backToLobby'); }
 
     function renderResult(state, isHost) {
       const {view, meta} = state;
@@ -3381,7 +3154,6 @@
       document.getElementById('resultLogBox').innerHTML = renderTimelineLogs(timeline, players, COLORS);
     }
 
-    // タイムラインログからもインベスティゲーターの調査結果を復元・同期
     function syncInvResultsFromTimeline(view) {
       if (!view || !view.me || view.me.er !== 'inv' || !Array.isArray(view.timeline)) return;
       view.timeline.forEach(entry => {
@@ -3406,33 +3178,66 @@
       activeNightEventIdx = idx;
       nightSubStep = 0;
 
-      // 2500ms: 相手の家に到着（入室＆能力発動）
+      // 0ms: 往路出発（ドアが開く音）
+      SoundFX.doorOpen();
+
+      // 2500ms: 相手の家に到着（入室＆能力発動SE）
       nightSubTimers.push(setTimeout(() => {
         nightSubStep = 1;
-        if (ev && ev.kind === 'bomb_blast' && Array.isArray(ev.targets)) {
-          ev.targets.forEach(tid => revealedBombedHouses.add(tid));
-        }
-        if (ev && ev.kind === 'act' && ev.role === 'inv' && Array.isArray(ev.choiceIcons)) {
-          invHouseResults.set(ev.target, ev.choiceIcons);
+        if (ev) {
+          if (ev.kind === 'bomb_blast') {
+            SoundFX.bomb();
+            if (Array.isArray(ev.targets)) {
+              ev.targets.forEach(tid => revealedBombedHouses.add(tid));
+            }
+          } else if (ev.kind === 'mag_cast' || ev.kind === 'mag_hit' || ev.kind === 'self_ash') {
+            SoundFX.lightning();
+          } else if (ev.kind === 'shield_block') {
+            SoundFX.shield();
+          } else if (ev.kind === 'act') {
+            if (ev.role === 'inv' && Array.isArray(ev.choiceIcons)) {
+              invHouseResults.set(ev.target, ev.choiceIcons);
+            }
+            if (ev.role !== 'pol') {
+              if (ev.result === 'fail' || (ev.role === 'look' && (!ev.visitorIds || ev.visitorIds.length === 0))) {
+                SoundFX.actionFail();
+              } else {
+                SoundFX.actionOk();
+              }
+            }
+          } else if (ev.kind === 'trap_triggered' || ev.kind === 'killed') {
+            SoundFX.actionFail();
+          } else if (ev.kind === 'revived' || ev.kind === 'trap_place') {
+            SoundFX.actionOk();
+          }
         }
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
       }, 2500));
 
-      // 3700ms: 相手の家のドアから外へ出てくる（ステップアウト）
+      // 3700ms: 相手の家のドアから外へ出てくる（ポリス成功時SEなど）
       nightSubTimers.push(setTimeout(() => {
         nightSubStep = 2;
+        if (ev) {
+          if ((ev.kind === 'act' && ev.role === 'pol' && ev.result === 'ok') || ev.kind === 'blocked_pol') {
+            SoundFX.actionOk();
+          }
+        }
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
       }, 3700));
 
       // 4300ms: 自分の家の玄関まで歩いて帰る
       nightSubTimers.push(setTimeout(() => {
         nightSubStep = 3;
+        if (ev && ev.kind === 'act' && ev.role === 'pol' && ev.result !== 'ok') {
+          SoundFX.actionFail();
+        }
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
       }, 4300));
 
       // 7400ms: 自分の家のドアの中へ入って消える
       nightSubTimers.push(setTimeout(() => {
         nightSubStep = 4;
+        SoundFX.doorOpen();
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
       }, 7400));
     }
@@ -3467,7 +3272,6 @@
       }, PHASE_TIMERS.nightEvent);
     }
 
-    // 移動座標からキャラの向き（左向き・右向き）を更新して適用
     function applyCharacterPositionAndFacing(el, key, leftPct, topPct) {
       const prevX = charLastX.get(key);
       if (prevX !== undefined && Math.abs(leftPct - prevX) > 0.35) {
@@ -3483,6 +3287,36 @@
       el.style.top = topPct + '%';
     }
 
+    // 初回だけ家のDOM骨組みを生成（以降は状態差分のみ更新してホバーやクリックを途切れさせない）
+    function ensureHouseElements(players) {
+      const housesLayer = document.getElementById('housesLayer');
+      housesLayer.innerHTML = players.map(p => `
+        <div id="house-${p.id}" class="house-node" onclick="onHouseClick(${p.id})">
+          <div class="house-dead-reveal hidden"></div>
+          <div class="vote-pill hidden"></div>
+          <div class="house-graphic">
+            <div class="house-ground-shadow"></div>
+            <div class="house-smoke hidden">💨</div>
+            <div class="house-roof"></div>
+            <div class="house-body">
+              <div class="house-window win-left"></div>
+              <div class="house-window win-right"></div>
+              <svg class="house-crack-svg hidden" viewBox="0 0 50 30">
+                <path d="M12 2 L18 11 L13 18 L20 28 M36 4 L31 14 L38 22" fill="none" stroke="#71717a" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <div class="house-door-frame">
+                <div class="house-door-leaf"></div>
+              </div>
+              <span class="house-icon-overlay hidden"></span>
+            </div>
+          </div>
+          <div class="house-name">${escapeHtml(p.name)}</div>
+          <div class="house-sub hidden"></div>
+          <div class="house-inv-results hidden" title="インベスティゲーター調査結果"></div>
+        </div>
+      `).join('');
+    }
+
     function renderGame(state, isHost) {
       const {view, submitted, myNightAction, progress, meta, phaseTransition} = state;
       if (!view) return;
@@ -3494,16 +3328,38 @@
       if (renderedGid !== gid) {
         invHouseResults.clear();
         lastFxKey = null;
+        lastTimelineSig = '';
+        lastRoleBarSig = '';
       }
       syncInvResultsFromTimeline(view);
 
-      // サーバーと完全同期した現在の死体ズーム対象・ねずみ指さし対象
       const activeMorningDeath = (phaseTransition === 'morningDeaths' && Array.isArray(view.newDeaths))
         ? (view.newDeaths[view.morningDeathIdx || 0] || null)
         : null;
       const activeMorningRat = (phaseTransition === 'morningRat' && Array.isArray(view.morningRats))
         ? (view.morningRats[view.morningRatIdx || 0] || null)
         : null;
+
+      // フェーズ遷移SE（変化した瞬間のみ再生）
+      const currentPhaseKey = phaseTransition || ph;
+      if (prevPhase !== currentPhaseKey) {
+        if (currentPhaseKey === 'roleReveal') SoundFX.roleReveal();
+        else if (currentPhaseKey === 'toDay') SoundFX.morning();
+        else if (currentPhaseKey === 'toNight') SoundFX.night();
+        else if (currentPhaseKey === 'exile') SoundFX.exile();
+      }
+
+      const mDeathKey = activeMorningDeath ? `${gid}:${day}:${activeMorningDeath.id}` : null;
+      if (mDeathKey && mDeathKey !== prevMorningDeathKey) {
+        SoundFX.death();
+      }
+      prevMorningDeathKey = mDeathKey;
+
+      const mRatKey = activeMorningRat ? `${gid}:${day}:${activeMorningRat.actor}:${activeMorningRat.target}` : null;
+      if (mRatKey && mRatKey !== prevMorningRatKey) {
+        SoundFX.rat();
+      }
+      prevMorningRatKey = mRatKey;
 
       // ゲーム開始時の大きな役職ポップアップ表示
       const revealOverlay = document.getElementById('roleRevealOverlay');
@@ -3521,7 +3377,6 @@
         revealOverlay.classList.add('hidden');
       }
 
-      // 決着オーバーレイは、吊りや夜・朝などのモーション完了後に表示
       const finishOverlay = document.getElementById('finishOverlay');
       if (phaseTransition === 'toResult') {
         finishOverlay.classList.remove('hidden');
@@ -3530,195 +3385,364 @@
         finishOverlay.classList.add('hidden');
       }
 
-      // ホスト用ボタン表示
       document.getElementById('forceBtn').classList.toggle('hidden', !isHost || !!over || !!phaseTransition);
       document.getElementById('debugAbortBtn').classList.toggle('hidden', !isHost);
 
-      // 上部の設定役職アイコン一覧（ホバー＆クリックで能力説明表示）
-      document.getElementById('topRoleBar').innerHTML = (roleBar || []).map(item => `
-        <div class="role-bar-item"
-             data-camp="${item.c}" data-role="${item.role || ''}"
-             onmouseenter="onRoleIconEnter(this)"
-             onmouseleave="onRoleIconLeave()"
-             onclick="onRoleIconClick(event, this)">
-          ${renderRoleIcon(item.c, item.role, 'sm', item.isMe)}
-          ${item.isMe ? '<span class="role-bar-me-tag">自分</span>' : ''}
-        </div>
-      `).join('');
-
-      // 自分の役職アイコン＆ステータス
-      const myHeaderBox = document.getElementById('myRoleHeaderBox');
-      myHeaderBox.dataset.camp = me.camp;
-      myHeaderBox.dataset.role = me.er || '';
-      myHeaderBox.onmouseenter = () => onRoleIconEnter(myHeaderBox);
-      myHeaderBox.onmouseleave = () => onRoleIconLeave();
-      myHeaderBox.onclick = (e) => onRoleIconClick(e, myHeaderBox);
-
-      document.getElementById('myRoleIconWrap').innerHTML = renderRoleIcon(me.camp, me.er, 'md');
-      const badge = document.getElementById('myRoleBadge');
-      badge.textContent = me.label;
-      badge.className = 'badge c-' + me.camp;
-      document.getElementById('myStatus').textContent = me.alive ? '' : (me.isAsh ? '（⚱️ 灰になった）' : '（💀 死亡）');
-
-      // 役職行動再生中（nightAction）は文字を表示しない
-      const statusEl = document.getElementById('actionStatusText');
-      if (phaseTransition === 'nightAction') {
-        statusEl.textContent = '';
-      } else if (phaseTransition === 'morningDeaths') {
-        statusEl.textContent = activeMorningDeath
-          ? `💀 昨晩、${activeMorningDeath.name} が無残な姿で発見された…`
-          : '';
-      } else if (phaseTransition === 'morningRat') {
-        const rActor = activeMorningRat ? (players.find(p => p.id === activeMorningRat.actor)?.name || '') : '';
-        const rTarget = activeMorningRat ? (players.find(p => p.id === activeMorningRat.target)?.name || '') : '';
-        statusEl.textContent = activeMorningRat
-          ? `🐭 ${rActor} が ${rTarget} を調査したと指さしている！`
-          : '';
-      } else if (phaseTransition === 'exile') {
-        statusEl.textContent = `👢 ${lastExile ? lastExile.name : ''} が村から追放！`;
-      } else if (phaseTransition === 'roleReveal') {
-        statusEl.textContent = '🎭 役職確認中...';
-      } else if (phaseTransition === 'toNight') {
-        statusEl.textContent = '🌙 みんな家の中へ戻っています...';
-      } else if (phaseTransition === 'toDay') {
-        statusEl.textContent = '☀️ 朝になりました！広場へ集合';
-      } else if (over || !me.alive) {
-        statusEl.textContent = '';
-      } else if (ph === 'day') {
-        if (myVote !== undefined) {
-          const targetName = myVote >= 0 ? (players.find(p => p.id === myVote)?.name + ' に投票済み') : 'スキップ投票済み';
-          statusEl.textContent = '✔ ' + targetName + '（変更不可）';
-        } else if (me.thiefNotice) {
-          statusEl.textContent = `🎭 昨夜奪った役職は「${me.thiefNotice.label}」でした！`;
-        } else {
-          statusEl.textContent = '家またはキャラをタップして投票';
-        }
-      } else {
-        statusEl.textContent = myNightAction ? '✔ 行動選択済み（変更可）' : '家をタップして行動選択';
-      }
-
-      const wrap = document.getElementById('villageWrap');
-      const showNightVisual = (ph === 'night' || phaseTransition === 'toNight' || phaseTransition === 'nightAction');
-      wrap.classList.toggle('night-mode', showNightVisual);
-      document.body.classList.toggle('is-day', !showNightVisual);
-      document.body.classList.toggle('is-night', showNightVisual);
-      document.getElementById('daySky').classList.toggle('hidden', showNightVisual);
-      document.getElementById('nightSky').classList.toggle('hidden', !showNightVisual);
-
-      document.getElementById('phaseTitle').textContent = `Day ${day} ${showNightVisual ? '🌙 夜' : '☀️ 昼'}`;
-      document.getElementById('progressText').textContent = phaseTransition
-        ? ''
-        : (over ? 'ゲーム終了' : `${ph === 'day' ? '投票' : '行動'}完了: ${progress.done}/${progress.total}人`);
-
-      const skipCountBox = document.getElementById('skipCountBox');
-      if (ph === 'day' && !phaseTransition && !over) {
-        skipCountBox.classList.remove('hidden');
-        skipCountBox.textContent = day === 1
-          ? `スキップ票: ${skipCount || 0}`
-          : `過半数: ${majorityNeeded || 1}票 / スキップ: ${skipCount || 0}`;
-      } else {
-        skipCountBox.classList.add('hidden');
-      }
-
-      renderCenterActions(view, submitted, myNightAction, phaseTransition);
-
-      const housesLayer = document.getElementById('housesLayer');
-      const charsLayer = document.getElementById('charsLayer');
-      const fxLayer = document.getElementById('fxLayer');
-      const count = players.length;
-
-      const nightTargetId = (ph === 'night' && myNightAction && myNightAction.t != null) ? myNightAction.t : null;
-      const dayTargetId = (ph === 'day' && myVote != null && myVote >= 0) ? myVote : null;
-
-      let housesHtml = '';
-      let fxHtml = '';
-
-      if (renderedGid !== gid) {
-        renderedGid = gid;
-        charsLayer.innerHTML = players.map(p => `
-          <div id="char-${p.id}" class="char-node" onclick="onHouseClick(${p.id})">
-            <div class="char-ground-shadow"></div>
-            <div class="char-sprite"></div>
-            <div class="char-tag"></div>
-          </div>
-        `).join('') + [0, 1].map(gi => `
-          <div id="guest-char-${gi}" class="char-node inside-house" style="pointer-events:none;">
-            <div class="char-ground-shadow"></div>
-            <div class="char-sprite">${renderCharacterSvg(GRAY_COLOR, false, 56, false)}</div>
+      // 上部の設定役職アイコン一覧（差分がある時のみ書き換え）
+      const roleBarSig = JSON.stringify(roleBar || []);
+      if (roleBarSig !== lastRoleBarSig) {
+        lastRoleBarSig = roleBarSig;
+        document.getElementById('topRoleBar').innerHTML = (roleBar || []).map(item => `
+          <div class="role-bar-item"
+               data-camp="${item.c}" data-role="${item.role || ''}"
+               onmouseenter="onRoleIconEnter(this)"
+               onmouseleave="onRoleIconLeave()"
+               onclick="onRoleIconClick(event, this)">
+            ${renderRoleIcon(item.c, item.role, 'sm', item.isMe)}
+            ${item.isMe ? '<span class="role-bar-me-tag">自分</span>' : ''}
           </div>
         `).join('');
       }
 
-      const currentPhaseKey = phaseTransition || ph;
-      const isEnteringDay = (phaseTransition === 'toDay' && prevPhase !== 'toDay');
-      const isEnteringNight = (phaseTransition === 'toNight' && prevPhase !== 'toNight');
-      const isExiling = (phaseTransition === 'exile' && lastExile != null);
-      const isNightMotion = (phaseTransition === 'nightAction');
-      const isMorningDeaths = (phaseTransition === 'morningDeaths');
-      const isMorningRat = (phaseTransition === 'morningRat');
+      // 自分の役職バッジ
+      const headerBox = document.getElementById('myRoleHeaderBox');
+      headerBox.dataset.camp = me.camp;
+      headerBox.dataset.role = me.er || '';
+      headerBox.onmouseenter = () => onRoleIconEnter(headerBox);
+      headerBox.onmouseleave = () => onRoleIconLeave();
+      headerBox.onclick = (e) => onRoleIconClick(e, headerBox);
 
-      // 各プレイヤーの座標・奥行き計算
+      document.getElementById('myRoleIconWrap').innerHTML = renderRoleIcon(me.camp, me.er, 'sm');
+      const badge = document.getElementById('myRoleBadge');
+      badge.className = 'badge c-' + me.camp;
+      badge.textContent = me.label;
+      document.getElementById('myStatus').textContent = me.alive ? '🟢' : (me.isAsh ? '⚱️' : '💀');
+
+      const actionStatus = document.getElementById('actionStatusText');
+      if (over || phaseTransition) {
+        actionStatus.textContent = '';
+      } else if (!me.alive) {
+        actionStatus.textContent = '💀 観戦中（全員の役職表示）';
+      } else if (ph === 'day') {
+        if (day === 1) {
+          actionStatus.textContent = submitted ? '⏳ 夜へ移行待機中' : '☀️ 初日（投票なし）';
+        } else {
+          actionStatus.textContent = submitted ? '✅ 投票完了' : `🗳️ 投票中（過半数 ${majorityNeeded}票）`;
+        }
+      } else {
+        actionStatus.textContent = submitted ? '✅ 行動決定済み' : '🌙 行動選択中';
+      }
+
+      // 昼・夜ビジュアルと中央広場
+      const wrap = document.getElementById('villageWrap');
+      const centerEl = document.getElementById('villageCenter');
+      const daySkyEl = document.getElementById('daySky');
+      const nightSkyEl = document.getElementById('nightSky');
+
+      const isNightLook = (ph === 'night' && phaseTransition !== 'toDay');
+      wrap.classList.toggle('night-mode', isNightLook);
+      document.body.classList.toggle('is-night', isNightLook);
+      document.body.classList.toggle('is-day', !isNightLook);
+      daySkyEl.classList.toggle('hidden', isNightLook);
+      nightSkyEl.classList.toggle('hidden', !isNightLook);
+
+      const isNightAct = phaseTransition === 'nightAction';
+      const isMorningDeath = phaseTransition === 'morningDeaths';
+      const isMorningRat = phaseTransition === 'morningRat';
+      centerEl.classList.toggle('dimmed-center', isNightAct || isMorningDeath || isMorningRat || phaseTransition === 'exile');
+
+      const phaseTitle = document.getElementById('phaseTitle');
+      const progressText = document.getElementById('progressText');
+      const skipCountBox = document.getElementById('skipCountBox');
+      const centerActions = document.getElementById('centerActions');
+
+      skipCountBox.classList.add('hidden');
+
+      if (phaseTransition === 'roleReveal') {
+        phaseTitle.textContent = '🎭 役職配布中...';
+        progressText.textContent = '';
+        centerActions.innerHTML = '';
+      } else if (phaseTransition === 'toDay') {
+        phaseTitle.textContent = `🌅 ${day}日目 朝が来ました`;
+        progressText.textContent = '';
+        centerActions.innerHTML = '';
+      } else if (phaseTransition === 'morningRat') {
+        phaseTitle.textContent = '🐭 ねずみの告発';
+        progressText.textContent = '';
+        centerActions.innerHTML = '';
+      } else if (phaseTransition === 'morningDeaths') {
+        phaseTitle.textContent = '💀 昨晩の犠牲者';
+        progressText.textContent = '';
+        centerActions.innerHTML = '';
+      } else if (phaseTransition === 'exile') {
+        phaseTitle.textContent = '⚖️ 追放執行';
+        progressText.textContent = '';
+        centerActions.innerHTML = '';
+      } else if (phaseTransition === 'toNight') {
+        phaseTitle.textContent = `🌙 ${day}日目 夜になりました`;
+        progressText.textContent = '';
+        centerActions.innerHTML = '';
+      } else if (phaseTransition === 'nightAction') {
+        phaseTitle.textContent = `🌙 ${day}日目 夜の行動中...`;
+        progressText.textContent = '';
+        centerActions.innerHTML = '';
+      } else if (over) {
+        phaseTitle.textContent = '🏁 決着';
+        progressText.textContent = '';
+        centerActions.innerHTML = '';
+      } else if (ph === 'day') {
+        phaseTitle.textContent = `☀️ ${day}日目 昼`;
+        if (day === 1) {
+          progressText.textContent = `夜へ進行: ${progress.done}/${progress.total}`;
+          centerActions.innerHTML = (me.alive && !submitted)
+            ? `<button onclick="submitDaySkip()">🌙 夜へ進む</button>`
+            : '';
+        } else {
+          progressText.textContent = `投票: ${progress.done}/${progress.total} (過半数${majorityNeeded})`;
+          if (skipCount > 0) {
+            skipCountBox.textContent = `スキップ: ${skipCount}票`;
+            skipCountBox.classList.remove('hidden');
+          }
+          centerActions.innerHTML = (me.alive && !submitted)
+            ? `<button class="secondary" onclick="submitDaySkip()">⏭️ スキップ</button>`
+            : '';
+        }
+      } else {
+        phaseTitle.textContent = `🌙 ${day}日目 夜`;
+        progressText.textContent = `完了: ${progress.done}/${progress.total}`;
+        let btns = '';
+        if (me.alive) {
+          if (submitted) {
+            btns += `<button class="secondary" onclick="cancelNightAction()">↩️ 取り消す</button>`;
+          } else {
+            if (me.er === 'bom' && me.bombs > 0) {
+              btns += `<button class="danger" onclick="submitBombDetonate()">💥 起爆(${me.bombs})</button>`;
+            }
+            if (me.sur && (me.uses.sur || 0) < 3) {
+              btns += `<button onclick="submitSurvivorShield()">🛡️ シールド(${3 - (me.uses.sur || 0)})</button>`;
+            }
+            btns += `<button class="secondary" onclick="submitNightSkip()">💤 何もしない</button>`;
+          }
+        }
+        centerActions.innerHTML = btns;
+      }
+
+      // 立体楕円マップ上の座標計算
+      const n = players.length;
       const posMap = new Map();
-      players.forEach((p, idx) => {
-        const angle = (2 * Math.PI * idx / count) - (Math.PI / 2);
-        const cos = Math.cos(angle);
-        const sin = Math.sin(angle);
-        const depthRatio = (sin + 1) / 2;
-        const depthScale = ELLIPSE_CONFIG.minScale + depthRatio * (ELLIPSE_CONFIG.maxScale - ELLIPSE_CONFIG.minScale);
-        const zBase = Math.round(10 + depthRatio * 18);
-
-        const doorLeft = 50 + ELLIPSE_CONFIG.houseRx * cos;
-        const doorTop = 50 + ELLIPSE_CONFIG.houseRy * sin + 2.2;
-        const frontLeft = 50 + (ELLIPSE_CONFIG.houseRx - 8.5) * cos;
-        const frontTop = 50 + (ELLIPSE_CONFIG.houseRy - 8.0) * sin;
-        const targetStopLeft = 50 + (ELLIPSE_CONFIG.houseRx - 5.2) * cos;
-        const targetStopTop = 50 + (ELLIPSE_CONFIG.houseRy - 5.0) * sin;
-        const policeStopLeft = 50 + (ELLIPSE_CONFIG.houseRx - 11.8) * cos;
-        const policeStopTop = 50 + (ELLIPSE_CONFIG.houseRy - 11.2) * sin;
+      players.forEach((p, i) => {
+        const angle = (2 * Math.PI * i / n) - Math.PI / 2;
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+        const depthNorm = (sinA + 1) / 2;
+        const depthScale = ELLIPSE_CONFIG.minScale + depthNorm * (ELLIPSE_CONFIG.maxScale - ELLIPSE_CONFIG.minScale);
+        const zOrder = Math.round(10 + depthNorm * 22);
 
         posMap.set(p.id, {
-          hLeft: 50 + ELLIPSE_CONFIG.houseRx * cos,
-          hTop: 50 + ELLIPSE_CONFIG.houseRy * sin,
-          doorLeft,
-          doorTop,
-          frontLeft,
-          frontTop,
-          targetStopLeft,
-          targetStopTop,
-          policeStopLeft,
-          policeStopTop,
-          pLeft: 50 + ELLIPSE_CONFIG.plazaRx * cos,
-          pTop: 50 + ELLIPSE_CONFIG.plazaRy * sin,
-          dLeft: Math.max(12, Math.min(88, 50 + ELLIPSE_CONFIG.deadRx * cos)),
-          dTop: Math.max(14, Math.min(86, 50 + ELLIPSE_CONFIG.deadRy * sin)),
+          hLeft: 50 + ELLIPSE_CONFIG.houseRx * cosA,
+          hTop: 50 + ELLIPSE_CONFIG.houseRy * sinA,
+          pLeft: 50 + ELLIPSE_CONFIG.plazaRx * cosA,
+          pTop: 50 + ELLIPSE_CONFIG.plazaRy * sinA,
+          dLeft: 50 + ELLIPSE_CONFIG.deadRx * cosA,
+          dTop: 50 + ELLIPSE_CONFIG.deadRy * sinA,
           depthScale,
-          zBase
+          zOrder
         });
       });
 
-      // カメラズーム制御
-      const centerBox = document.getElementById('villageCenter');
-      centerBox.classList.toggle('dimmed-center', isExiling || isMorningDeaths || isMorningRat);
+      const housesLayer = document.getElementById('housesLayer');
+      const charsLayer = document.getElementById('charsLayer');
+      const fxLayer = document.getElementById('fxLayer');
 
-      let nextFxKey = 'none';
-
-      if (isExiling) {
-        wrap.style.transform = 'scale(1.22)';
-      } else if (isMorningDeaths && activeMorningDeath) {
-        const dPos = posMap.get(activeMorningDeath.id);
-        if (dPos) {
-          const tx = (50 - dPos.dLeft) * 0.45;
-          const ty = (50 - dPos.dTop) * 0.45;
-          wrap.style.transform = `scale(1.38) translate(${tx}%, ${ty}%)`;
-          nextFxKey = `mdeath:${gid}:${day}:${activeMorningDeath.id}`;
-          fxHtml += `
-            <div class="death-reveal-popup" style="left:${dPos.dLeft}%; top:${dPos.dTop}%;">
-              <div style="font-size:10px; color:#fca5a5; font-weight:bold;">${escapeHtml(activeMorningDeath.name)}</div>
-              ${renderRoleIcon(activeMorningDeath.c, activeMorningDeath.role, 'md', false)}
-              <div style="font-size:13px; font-weight:900; color:#fbbf24;">${activeMorningDeath.roleText}</div>
+      // 初回または別ゲーム開始時のみDOM生成（以降は状態差分更新）
+      if (renderedGid !== gid || housesLayer.children.length !== n) {
+        renderedGid = gid;
+        ensureHouseElements(players);
+        charsLayer.innerHTML = players.map(p => {
+          const col = COLORS[p.color] || COLORS[0];
+          return `
+            <div id="char-${p.id}" class="char-node" onclick="onHouseClick(${p.id})">
+              <div class="char-ground-shadow"></div>
+              <div class="char-sprite">${renderCharacterSvg(col, !p.alive, 52, p.isAsh)}</div>
+              <div class="char-tag">${escapeHtml(p.name)}</div>
             </div>
           `;
+        }).join('');
+      }
+
+      // 誰の家のドアを開けるべきか判定（夜の往路・帰宅・朝の外出しなど）
+      const openDoorHouses = new Set();
+      if (phaseTransition === 'toDay') {
+        players.forEach(p => { if (p.alive) openDoorHouses.add(p.id); });
+      } else if (phaseTransition === 'toNight') {
+        players.forEach(p => { if (p.alive) openDoorHouses.add(p.id); });
+      } else if (isNightAct && activeNightEvent) {
+        const ev = activeNightEvent;
+        if (ev.actor !== undefined && (nightSubStep === 0 || nightSubStep === 3 || nightSubStep === 4)) {
+          openDoorHouses.add(ev.actor);
         }
+        if (ev.target !== undefined && (nightSubStep === 1 || nightSubStep === 2)) {
+          openDoorHouses.add(ev.target);
+        }
+        if (ev.kind === 'trap_triggered' && ev.house !== undefined) {
+          openDoorHouses.add(ev.house);
+        }
+      }
+
+      // 家の差分更新（DOMノード自体は維持し、クラス・属性・中身のみ更新）
+      players.forEach((p) => {
+        const houseEl = document.getElementById(`house-${p.id}`);
+        if (!houseEl) return;
+        const pos = posMap.get(p.id);
+        const col = COLORS[p.color] || COLORS[0];
+        const isMe = p.id === me.id;
+        const isTargetSelected = (ph === 'night' && !phaseTransition && myNightAction && myNightAction.t === p.id);
+        const vCount = (ph === 'day' && day > 1 && !over && !phaseTransition && p.alive) ? (tally[p.id] || 0) : 0;
+        const showVotePill = (ph === 'day' && day > 1 && !over && !phaseTransition && p.alive);
+        const isHouseBombedVisually = p.bombed && (!isNightAct || revealedBombedHouses.has(p.id));
+
+        houseEl.style.left = pos.hLeft + '%';
+        houseEl.style.top = pos.hTop + '%';
+        houseEl.style.zIndex = pos.zOrder;
+        houseEl.style.setProperty('--depth-scale', pos.depthScale.toFixed(3));
+
+        // 夜の窓明かり制御
+        let windowClass = '';
+        if (isNightLook && p.alive && !isHouseBombedVisually) {
+          if (ph === 'night' && !phaseTransition && isMe && submitted) {
+            windowClass = 'window-dim';
+          } else {
+            windowClass = 'window-lit';
+          }
+        }
+
+        houseEl.className = [
+          'house-node',
+          p.alive ? '' : 'dead',
+          isHouseBombedVisually ? 'bombed' : '',
+          isMe ? 'is-me' : '',
+          p.mate ? 'is-mate' : '',
+          p.knownFactionCamp === 'b' ? 'is-known-b' : '',
+          isTargetSelected ? 'selected-target' : '',
+          openDoorHouses.has(p.id) ? 'door-open' : '',
+          windowClass
+        ].filter(Boolean).join(' ');
+
+        const roofEl = houseEl.querySelector('.house-roof');
+        if (roofEl) roofEl.style.borderBottomColor = col.hex;
+
+        const smokeEl = houseEl.querySelector('.house-smoke');
+        if (smokeEl) smokeEl.classList.toggle('hidden', !isHouseBombedVisually);
+
+        const crackEl = houseEl.querySelector('.house-crack-svg');
+        if (crackEl) crackEl.classList.toggle('hidden', !isHouseBombedVisually);
+
+        // 観戦者（死亡後）用の全プレイヤー役職アイコン表示
+        const deadRevEl = houseEl.querySelector('.house-dead-reveal');
+        if (deadRevEl) {
+          if (p.deadReveal) {
+            deadRevEl.classList.remove('hidden');
+            const newDeadRevHtml = `
+              ${renderRoleIcon(p.deadReveal.c, p.deadReveal.role, 'xs', false)}
+              <span style="font-size:9px; font-weight:bold; color:#e2e8f0;">${p.deadReveal.t}</span>
+            `;
+            if (deadRevEl.dataset.sig !== newDeadRevHtml) {
+              deadRevEl.dataset.sig = newDeadRevHtml;
+              deadRevEl.innerHTML = newDeadRevHtml;
+            }
+          } else {
+            deadRevEl.classList.add('hidden');
+            deadRevEl.dataset.sig = '';
+          }
+        }
+
+        // 投票バッジ
+        const votePillEl = houseEl.querySelector('.vote-pill');
+        if (votePillEl) {
+          if (showVotePill) {
+            votePillEl.classList.remove('hidden');
+            votePillEl.classList.toggle('has-votes', vCount > 0);
+            votePillEl.textContent = `${vCount}票`;
+          } else {
+            votePillEl.classList.add('hidden');
+          }
+        }
+
+        // ステータスアイコン（💀 / 🚪 / ✅）
+        const overlayEl = houseEl.querySelector('.house-icon-overlay');
+        if (overlayEl) {
+          let overlayIcon = '';
+          if (!p.alive) overlayIcon = p.exiled ? '🚪' : '💀';
+          else if (ph === 'day' && !phaseTransition && myVote === p.id) overlayIcon = '✅';
+          else if (isTargetSelected) overlayIcon = '🎯';
+
+          if (overlayIcon) {
+            overlayEl.textContent = overlayIcon;
+            overlayEl.classList.remove('hidden');
+          } else {
+            overlayEl.classList.add('hidden');
+          }
+        }
+
+        // サブタグ（追放・役職判明・自分）
+        const subEl = houseEl.querySelector('.house-sub');
+        if (subEl) {
+          const tags = [];
+          if (isMe) tags.push('自分');
+          if (p.exiled) tags.push('追放');
+          else if (p.rev && !p.deadReveal) tags.push(p.rev.t);
+          else {
+            if (p.mate) tags.push('仲間');
+            if (p.knownFactionCamp === 'r') tags.push('赤陣営');
+            if (p.knownFactionCamp === 'b') tags.push('第三陣営');
+          }
+          if (tags.length > 0) {
+            subEl.textContent = tags.join(' / ');
+            subEl.classList.remove('hidden');
+          } else {
+            subEl.classList.add('hidden');
+          }
+        }
+
+        // インベスティゲーターの調査結果アイコン
+        const invEl = houseEl.querySelector('.house-inv-results');
+        if (invEl) {
+          const invIcons = invHouseResults.get(p.id);
+          if (me.er === 'inv' && invIcons && invIcons.length > 0) {
+            const invSig = JSON.stringify(invIcons);
+            if (invEl.dataset.sig !== invSig) {
+              invEl.dataset.sig = invSig;
+              invEl.innerHTML = invIcons.map(ic => renderRoleIcon(ic.c, ic.role, 'xs', false)).join('');
+            }
+            invEl.classList.remove('hidden');
+          } else {
+            invEl.classList.add('hidden');
+          }
+        }
+      });
+
+      // ズーム演出＆エフェクト計算
+      wrap.style.transform = 'scale(1) translate(0%, 0%)';
+      let fxHtml = '';
+      let nextFxKey = null;
+
+      if (phaseTransition === 'exile' && lastExile) {
+        const exPos = posMap.get(lastExile.id);
+        if (exPos) {
+          const exEl = document.getElementById(`char-${lastExile.id}`);
+          if (exEl) {
+            exEl.style.setProperty('--sx', exPos.pLeft + '%');
+            exEl.style.setProperty('--sy', exPos.pTop + '%');
+            exEl.className = 'char-node exile-anim';
+          }
+        }
+        fxHtml += `
+          <div class="exile-role-popup">
+            ${renderRoleIcon(lastExile.c, lastExile.role, 'md')}
+            <div style="font-size:15px; font-weight:900;">${escapeHtml(lastExile.name)}</div>
+            <div style="font-size:13px; color:#fbbf24; font-weight:bold;">役職: ${lastExile.roleText}</div>
+          </div>
+        `;
       } else if (isMorningRat && activeMorningRat) {
         const tPos = posMap.get(activeMorningRat.target);
         if (tPos) {
@@ -3731,846 +3755,566 @@
           const handX = 50 + (tPos.pLeft - 50) * 0.48;
           const handY = 52 + (tPos.pTop - 52) * 0.48;
           nextFxKey = `mrat:${gid}:${day}:${activeMorningRat.actor}:${activeMorningRat.target}`;
+          const rolePopupHtml = activeMorningRat.role ? `
+            <div class="death-reveal-popup" style="left:${tPos.pLeft}%; top:${Math.max(12, tPos.pTop - 16)}%;">
+              ${renderRoleIcon(activeMorningRat.c, activeMorningRat.role, 'md')}
+              <div style="font-size:13px; font-weight:900; color:#fbbf24;">${activeMorningRat.roleText || ''}</div>
+            </div>
+          ` : '';
           fxHtml += `
             <svg class="rat-point-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
               <line class="rat-point-line" x1="50" y1="52" x2="${tPos.pLeft}" y2="${tPos.pTop}"/>
             </svg>
             <div class="rat-point-hand" style="left:${handX}%; top:${handY}%;">👉</div>
-            <div class="death-reveal-popup" style="left:${tPos.pLeft}%; top:${Math.max(12, tPos.pTop - 16)}%;">
-              ${renderRoleIcon(activeMorningRat.c, activeMorningRat.role, 'md')}
-              <div style="font-size:13px; font-weight:900; color:#fbbf24;">${activeMorningRat.roleText || ''}</div>
+            ${rolePopupHtml}
+          `;
+        }
+      } else if (isMorningDeath && activeMorningDeath) {
+        const dPos = posMap.get(activeMorningDeath.id);
+        if (dPos) {
+          const tx = (50 - dPos.dLeft) * 0.58;
+          const ty = (50 - dPos.dTop) * 0.58;
+          wrap.style.transform = `scale(1.38) translate(${tx}%, ${ty}%)`;
+          nextFxKey = `mdeath:${gid}:${day}:${activeMorningDeath.id}`;
+          fxHtml += `
+            <div class="death-reveal-popup" style="left:${dPos.dLeft}%; top:${Math.max(12, dPos.dTop - 16)}%;">
+              ${renderRoleIcon(activeMorningDeath.c, activeMorningDeath.role, 'md')}
+              <div style="font-size:13px; font-weight:900;">${escapeHtml(activeMorningDeath.name)}</div>
+              <div style="font-size:12px; color:#ff7b72; font-weight:bold;">${activeMorningDeath.roleText}</div>
             </div>
           `;
         }
-      } else {
-        wrap.style.transform = 'scale(1) translate(0%, 0%)';
-      }
-
-      // 追放時の役職表示ポップアップ
-      if (isExiling) {
-        nextFxKey = `exile:${gid}:${day}:${lastExile.id}`;
-        fxHtml += `
-          <div class="exile-role-popup">
-            <div style="font-size:11px; color:#cbd5e1; font-weight:bold;">${escapeHtml(lastExile.name)} の正体</div>
-            ${renderRoleIcon(lastExile.c, lastExile.role, 'md', false)}
-            <div style="font-size:15px; font-weight:900; color:#fbbf24;">${lastExile.roleText}</div>
-          </div>
-        `;
-      }
-
-      const charOverrides = new Map();
-      let guestOverride = null;
-
-      if (isNightMotion && activeNightEvent) {
+      } else if (isNightAct && activeNightEvent) {
         const ev = activeNightEvent;
-        const isOk = ev.result === 'ok';
-        const polCamp = ev.camp || 'g';
-        const trkCamp = ev.camp || 'g';
-
-        // エフェクトDOMの再生成を1イベントにつき1回に制限
-        let fxStepGroup = 0;
-        if (ev.kind === 'act' && ev.role === 'pol') {
-          fxStepGroup = isOk ? (nightSubStep >= 2 ? 2 : 0) : (nightSubStep >= 3 ? 3 : 0);
-        } else if (ev.kind === 'blocked_pol') {
-          fxStepGroup = nightSubStep >= 2 ? 2 : 0;
-        } else if (ev.kind === 'trap_place' || ev.kind === 'trap_triggered') {
-          fxStepGroup = (nightSubStep === 1 || nightSubStep === 2) ? 1 : 0;
-        } else if (ev.kind === 'mag_cast') {
-          fxStepGroup = nightSubStep === 0 ? 1 : ((nightSubStep >= 1 && nightSubStep <= 3) ? 2 : 0);
-        } else {
-          fxStepGroup = (nightSubStep >= 1 && nightSubStep <= 3) ? 1 : 0;
-        }
-        nextFxKey = fxStepGroup > 0 ? `night:${gid}:${day}:${activeNightEventIdx}:${fxStepGroup}` : 'none';
-
+        let focusId = null;
         if (ev.kind === 'bomb_blast') {
-          const targets = ev.targets || [];
-          const killedSet = new Set(ev.killedTargets || []);
-          targets.forEach(tid => {
-            const tPos = posMap.get(tid);
-            if (!tPos) return;
-            if (killedSet.has(tid)) {
-              charOverrides.set(tid, {
-                left: tPos.frontLeft,
-                top: tPos.frontTop,
-                mode: 'acting',
-                walking: false,
-                inside: false,
-                deadLook: nightSubStep >= 1,
-                ashLook: false
-              });
-            }
-            if (nightSubStep >= 1 && nightSubStep <= 3) {
+          focusId = (ev.targets && ev.targets.length) ? ev.targets[0] : me.id;
+        } else if (ev.kind === 'trap_triggered') {
+          focusId = ev.house;
+        } else {
+          focusId = (ev.target !== undefined) ? ev.target : (ev.actor !== undefined ? ev.actor : me.id);
+        }
+        const fPos = posMap.get(focusId);
+        if (fPos) {
+          const tx = (50 - fPos.hLeft) * 0.45;
+          const ty = (50 - fPos.hTop) * 0.45;
+          wrap.style.transform = `scale(1.25) translate(${tx}%, ${ty}%)`;
+        }
+
+        if (ev.kind === 'bomb_blast' && nightSubStep >= 1) {
+          nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
+          (ev.targets || []).forEach(tid => {
+            const bPos = posMap.get(tid);
+            if (bPos) {
               fxHtml += `
-                <div class="bomb-blast-fx" style="left:${tPos.hLeft}%; top:${tPos.hTop}%;">
+                <div class="bomb-blast-fx" style="left:${bPos.hLeft}%; top:${bPos.hTop}%;">
                   <div class="bomb-blast-fire">💥🔥</div>
-                  <div class="night-motion-badge" style="border-color:#ef4444;">
-                    ${renderRoleIcon('b', 'bom', 'sm', false)}
-                  </div>
                 </div>
               `;
             }
           });
-        } else if (ev.kind === 'trap_place') {
-          const aPos = posMap.get(ev.actor);
-          const tPos = posMap.get(ev.target);
-          if (aPos && tPos) {
-            if (nightSubStep === 0) {
-              charOverrides.set(ev.actor, {left: tPos.frontLeft, top: tPos.frontTop, mode: 'acting', walking: true, inside: false, deadLook: false, ashLook: false});
-            } else if (nightSubStep === 1 || nightSubStep === 2) {
-              charOverrides.set(ev.actor, {left: tPos.frontLeft, top: tPos.frontTop, mode: 'acting', walking: false, inside: false, deadLook: false, ashLook: false});
-              fxHtml += `
-                <div class="night-motion-fx" style="left:${tPos.frontLeft}%; top:${tPos.frontTop}%;">
-                  <div class="night-motion-badge" style="border-color:#2ea043;">
-                    ${renderRoleIcon('g', 'trap', 'sm', false)}
-                  </div>
-                </div>
-              `;
-            } else if (nightSubStep === 3) {
-              charOverrides.set(ev.actor, {left: aPos.doorLeft, top: aPos.doorTop, mode: 'returning', walking: true, inside: false, deadLook: false, ashLook: false});
-            } else {
-              charOverrides.set(ev.actor, {left: aPos.doorLeft, top: aPos.doorTop, mode: 'entering-door', walking: false, inside: false, deadLook: false, ashLook: false});
-            }
-          }
-        } else if (ev.kind === 'trap_triggered') {
-          const hPos = posMap.get(ev.house != null ? ev.house : ev.visitorId);
-          const vPos = posMap.get(ev.visitorId);
-          if (hPos && vPos) {
-            if (nightSubStep === 0) {
-              guestOverride = {left: hPos.frontLeft, top: hPos.frontTop, mode: 'acting', walking: true, inside: false};
-            } else if (nightSubStep === 1 || nightSubStep === 2) {
-              guestOverride = {left: hPos.frontLeft, top: hPos.frontTop, mode: 'acting', walking: false, inside: false};
-              fxHtml += `
-                <div class="night-motion-fx" style="left:${hPos.frontLeft}%; top:${hPos.frontTop}%;">
-                  <div class="night-motion-badge" style="border-color:#da3633;">
-                    ${renderRoleIcon('g', 'trap', 'sm', false)}
-                  </div>
-                </div>
-              `;
-            } else if (nightSubStep === 3) {
-              guestOverride = {left: vPos.doorLeft, top: vPos.doorTop, mode: 'returning', walking: true, inside: false};
-            } else {
-              guestOverride = {left: vPos.doorLeft, top: vPos.doorTop, mode: 'entering-door', walking: false, inside: false};
-            }
-          }
-        } else if (ev.kind === 'act') {
-          const aPos = posMap.get(ev.actor);
-          const tPos = posMap.get(ev.target);
-          if (aPos && tPos) {
-            if (ev.role === 'pol') {
-              if (nightSubStep === 0) {
-                charOverrides.set(ev.actor, {left: tPos.policeStopLeft, top: tPos.policeStopTop, mode: 'acting', walking: true, inside: false, deadLook: false, ashLook: false});
-              } else if (nightSubStep === 1) {
-                charOverrides.set(ev.actor, {left: tPos.policeStopLeft, top: tPos.policeStopTop, mode: 'acting', walking: false, inside: false, deadLook: false, ashLook: false});
-              } else if (nightSubStep === 2 || nightSubStep === 3) {
-                charOverrides.set(ev.actor, {left: tPos.policeStopLeft, top: tPos.policeStopTop, mode: 'acting', walking: false, inside: false, deadLook: false, ashLook: false});
-                if (isOk) {
-                  charOverrides.set(ev.target, {left: tPos.targetStopLeft, top: tPos.targetStopTop, mode: 'step-out', walking: false, inside: false, deadLook: false, ashLook: false});
-                  fxHtml += `
-                    <div class="night-motion-fx" style="left:${tPos.policeStopLeft}%; top:${tPos.policeStopTop}%;">
-                      <div class="night-motion-badge" style="border-color:#2ea043;">
-                        ${renderRoleIcon(polCamp, 'pol', 'sm', false)}
-                        <span>⭕</span>
-                      </div>
-                    </div>
-                  `;
-                } else if (nightSubStep === 3) {
-                  fxHtml += `
-                    <div class="night-motion-fx" style="left:${tPos.policeStopLeft}%; top:${tPos.policeStopTop}%;">
-                      <div class="night-motion-badge" style="border-color:#94a3b8;">
-                        ${renderRoleIcon(polCamp, 'pol', 'sm', false)}
-                        <span>❌</span>
-                      </div>
-                    </div>
-                  `;
-                }
-              } else {
-                charOverrides.set(ev.actor, {left: aPos.doorLeft, top: aPos.doorTop, mode: 'returning', walking: true, inside: false, deadLook: false, ashLook: false});
-                if (isOk) {
-                  charOverrides.set(ev.target, {left: tPos.doorLeft, top: tPos.doorTop, mode: 'returning', walking: true, inside: false, deadLook: false, ashLook: false});
-                }
-              }
-            } else if (ev.role === 'trk') {
-              if (nightSubStep === 0) {
-                charOverrides.set(ev.actor, {left: tPos.frontLeft, top: tPos.frontTop, mode: 'acting', walking: true, inside: false, deadLook: false, ashLook: false});
-              } else if (nightSubStep >= 1 && nightSubStep <= 3) {
-                charOverrides.set(ev.actor, {left: tPos.frontLeft, top: tPos.frontTop, mode: 'acting', walking: false, inside: false, deadLook: false, ashLook: false});
-                const destIds = ev.destIds || [];
-                if (isOk && destIds.length > 0) {
-                  destIds.forEach(did => {
-                    const dPos = posMap.get(did);
-                    if (!dPos) return;
-                    for (let s = 1; s <= 5; s++) {
-                      const r = s / 6;
-                      const fx = tPos.hLeft + (dPos.hLeft - tPos.hLeft) * r;
-                      const fy = tPos.hTop + (dPos.hTop - tPos.hTop) * r;
-                      fxHtml += `<div class="tracker-footprint" style="left:${fx}%; top:${fy}%; animation-delay:${(s * 0.14).toFixed(2)}s;">👣</div>`;
-                    }
-                  });
-                }
-                fxHtml += `
-                  <div class="night-motion-fx" style="left:${tPos.frontLeft}%; top:${tPos.frontTop}%;">
-                    <div class="night-motion-badge" style="border-color:${isOk ? '#2ea043' : '#94a3b8'};">
-                      ${renderRoleIcon(trkCamp, 'trk', 'sm', false)}
-                      <span>${isOk ? '⭕' : '❌'}</span>
-                    </div>
-                  </div>
-                `;
-              } else {
-                charOverrides.set(ev.actor, {left: aPos.doorLeft, top: aPos.doorTop, mode: 'returning', walking: true, inside: false, deadLook: false, ashLook: false});
-              }
-            } else if (ev.role === 'doc' || ev.isKill || ev.role === '' || ev.role === 'sk' || ev.role === 'thf') {
-              if (nightSubStep === 0) {
-                charOverrides.set(ev.actor, {left: tPos.frontLeft, top: tPos.frontTop, mode: 'acting', walking: true, inside: false, deadLook: false, ashLook: false});
-              } else if (nightSubStep === 1 || nightSubStep === 2) {
-                charOverrides.set(ev.actor, {left: tPos.doorLeft, top: tPos.doorTop, mode: 'entering-door', walking: false, inside: false, deadLook: false, ashLook: false});
-                const borderCol = isOk ? (ev.role === 'doc' ? '#2ea043' : '#da3633') : '#94a3b8';
-                fxHtml += `
-                  <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${tPos.hTop}%;">
-                    <div class="night-motion-badge" style="border-color:${borderCol};">
-                      ${ev.role ? renderRoleIcon(ev.camp, ev.role, 'sm', false) : renderRoleIcon('n', 'skull', 'sm', false)}
-                      <span>${isOk ? '⭕' : '❌'}</span>
-                    </div>
-                  </div>
-                `;
-              } else if (nightSubStep === 3) {
-                charOverrides.set(ev.actor, {
-                  left: tPos.frontLeft,
-                  top: tPos.frontTop,
-                  startLeft: tPos.doorLeft,
-                  startTop: tPos.doorTop,
-                  mode: 'step-out',
-                  walking: false,
-                  inside: false,
-                  deadLook: false,
-                  ashLook: false
-                });
-              } else {
-                charOverrides.set(ev.actor, {left: aPos.doorLeft, top: aPos.doorTop, mode: 'returning', walking: true, inside: false, deadLook: false, ashLook: false});
-              }
-            } else {
-              if (nightSubStep === 0) {
-                charOverrides.set(ev.actor, {left: tPos.frontLeft, top: tPos.frontTop, mode: 'acting', walking: true, inside: false, deadLook: false, ashLook: false});
-              } else if (nightSubStep >= 1 && nightSubStep <= 3) {
-                charOverrides.set(ev.actor, {left: tPos.frontLeft, top: tPos.frontTop, mode: 'acting', walking: false, inside: false, deadLook: false, ashLook: false});
-                let badgeExtra = '';
-                let borderCol = '#fbbf24';
-                if (ev.role === 'inv' && Array.isArray(ev.choiceIcons)) {
-                  badgeExtra = ev.choiceIcons.map(ic => renderRoleIcon(ic.c, ic.role, 'sm', false)).join('');
-                } else if (ev.role === 'look') {
-                  const vids = ev.visitorIds || [];
-                  if (vids.length > 0) {
-                    badgeExtra = vids.map(vid => {
-                      const vp = players.find(x => x.id === vid);
-                      const vc = vp ? (COLORS[vp.color] || COLORS[0]) : COLORS[0];
-                      return renderCharacterSvg(vc, false, 24, false);
-                    }).join('');
-                    borderCol = '#2ea043';
-                  } else {
-                    badgeExtra = `<span>❌</span>`;
-                    borderCol = '#94a3b8';
-                  }
-                } else {
-                  badgeExtra = `<span>${isOk ? '⭕' : '❌'}</span>`;
-                  borderCol = isOk ? '#2ea043' : '#94a3b8';
-                }
-                fxHtml += `
-                  <div class="night-motion-fx" style="left:${tPos.frontLeft}%; top:${tPos.frontTop}%;">
-                    <div class="night-motion-badge" style="border-color:${borderCol};">
-                      ${renderRoleIcon(ev.camp || 'g', ev.role, 'sm', false)}
-                      ${badgeExtra}
-                    </div>
-                  </div>
-                `;
-              } else {
-                charOverrides.set(ev.actor, {left: aPos.doorLeft, top: aPos.doorTop, mode: 'returning', walking: true, inside: false, deadLook: false, ashLook: false});
-              }
-            }
-          }
-        } else if (ev.kind === 'self_act') {
-          const aPos = posMap.get(ev.actor);
-          if (aPos) {
-            if (nightSubStep === 0) {
-              charOverrides.set(ev.actor, {left: aPos.frontLeft, top: aPos.frontTop, mode: 'acting', walking: true, inside: false, deadLook: false, ashLook: false});
-            } else if (nightSubStep >= 1 && nightSubStep <= 3) {
-              charOverrides.set(ev.actor, {left: aPos.frontLeft, top: aPos.frontTop, mode: 'acting', walking: false, inside: false, deadLook: false, ashLook: false});
-              if (ev.role === 'sur') {
-                fxHtml += `
-                  <div class="night-motion-fx" style="left:${aPos.frontLeft}%; top:${aPos.frontTop}%;">
-                    ${renderBreakingShieldSvg()}
-                    <div class="night-motion-badge" style="border-color:#388bfd;">
-                      ${renderRoleIcon('b', 'sur', 'sm', false)}
-                    </div>
-                  </div>
-                `;
-              }
-            } else {
-              charOverrides.set(ev.actor, {left: aPos.doorLeft, top: aPos.doorTop, mode: 'returning', walking: true, inside: false, deadLook: false, ashLook: false});
-            }
-          }
-        } else if (ev.kind === 'killed') {
-          const vPos = posMap.get(ev.target);
-          if (vPos) {
-            if (nightSubStep === 0) {
-              guestOverride = {left: vPos.frontLeft, top: vPos.frontTop, mode: 'acting', walking: true, inside: false};
-            } else if (nightSubStep === 1 || nightSubStep === 2) {
-              guestOverride = {left: vPos.doorLeft, top: vPos.doorTop, mode: 'entering-door', walking: false, inside: false};
-              fxHtml += `
-                <div class="night-motion-fx" style="left:${vPos.hLeft}%; top:${vPos.hTop}%;">
-                  <div class="night-motion-badge" style="border-color:#da3633;">
-                    ${ev.role ? renderRoleIcon(ev.camp, ev.role, 'sm', false) : renderRoleIcon('n', 'skull', 'sm', false)}
-                  </div>
-                </div>
-              `;
-            } else if (nightSubStep === 3) {
-              guestOverride = {
-                left: vPos.frontLeft,
-                top: vPos.frontTop,
-                startLeft: vPos.doorLeft,
-                startTop: vPos.doorTop,
-                mode: 'step-out',
-                walking: false,
-                inside: false
-              };
-              charOverrides.set(ev.target, {left: vPos.frontLeft, top: vPos.frontTop, mode: 'acting', walking: false, inside: false, deadLook: true, ashLook: false});
-            } else {
-              guestOverride = {left: 50, top: 50, mode: 'returning', walking: true, inside: false};
-              charOverrides.set(ev.target, {left: vPos.frontLeft, top: vPos.frontTop, mode: 'acting', walking: false, inside: false, deadLook: true, ashLook: false});
-            }
-          }
-        } else if (ev.kind === 'self_ash') {
-          const vPos = posMap.get(ev.target);
-          if (vPos) {
-            const isDown = nightSubStep >= 1;
-            charOverrides.set(ev.target, {left: vPos.frontLeft, top: vPos.frontTop, mode: 'acting', walking: nightSubStep === 0, inside: false, deadLook: isDown, ashLook: isDown});
-            if (nightSubStep >= 1 && nightSubStep <= 3) {
-              fxHtml += `
-                <div class="night-motion-fx" style="left:${vPos.frontLeft}%; top:${vPos.frontTop}%;">
-                  <div class="night-motion-badge" style="border-color:#da3633;">
-                    ${renderRoleIcon('b', 'mag', 'sm', false)}
-                    <span>❌</span>
-                  </div>
-                </div>
-              `;
-            }
-          }
-        } else if (ev.kind === 'revived') {
-          const vPos = posMap.get(ev.target);
-          if (vPos) {
-            if (nightSubStep === 0) {
-              guestOverride = {left: vPos.frontLeft, top: vPos.frontTop, mode: 'acting', walking: true, inside: false};
-            } else if (nightSubStep === 1 || nightSubStep === 2) {
-              guestOverride = {left: vPos.doorLeft, top: vPos.doorTop, mode: 'entering-door', walking: false, inside: false};
-              fxHtml += `
-                <div class="night-motion-fx" style="left:${vPos.hLeft}%; top:${vPos.hTop}%;">
-                  <div class="night-motion-badge" style="border-color:#2ea043;">
-                    ${renderRoleIcon('g', 'doc', 'sm', false)}
-                    <span>${ev.saved ? '⭕' : '❌'}</span>
-                  </div>
-                </div>
-              `;
-            } else if (nightSubStep === 3) {
-              guestOverride = {
-                left: vPos.frontLeft,
-                top: vPos.frontTop,
-                startLeft: vPos.doorLeft,
-                startTop: vPos.doorTop,
-                mode: 'step-out',
-                walking: false,
-                inside: false
-              };
-            } else {
-              guestOverride = {left: 50, top: 50, mode: 'returning', walking: true, inside: false};
-            }
-          }
-        } else if (ev.kind === 'blocked_pol') {
-          const vPos = posMap.get(ev.target);
-          if (vPos) {
-            if (nightSubStep === 0) {
-              guestOverride = {left: vPos.policeStopLeft, top: vPos.policeStopTop, mode: 'acting', walking: true, inside: false};
-            } else if (nightSubStep === 1) {
-              guestOverride = {left: vPos.policeStopLeft, top: vPos.policeStopTop, mode: 'acting', walking: false, inside: false};
-            } else if (nightSubStep === 2 || nightSubStep === 3) {
-              guestOverride = {left: vPos.policeStopLeft, top: vPos.policeStopTop, mode: 'acting', walking: false, inside: false};
-              charOverrides.set(ev.target, {left: vPos.targetStopLeft, top: vPos.targetStopTop, mode: 'step-out', walking: false, inside: false, deadLook: false, ashLook: false});
-              fxHtml += `
-                <div class="night-motion-fx" style="left:${vPos.policeStopLeft}%; top:${vPos.policeStopTop}%;">
-                  <div class="night-motion-badge" style="border-color:#2ea043;">
-                    ${renderRoleIcon('g', 'pol', 'sm', false)}
-                    <span>⭕</span>
-                  </div>
-                </div>
-              `;
-            } else {
-              guestOverride = {left: 50, top: 50, mode: 'returning', walking: true, inside: false};
-              charOverrides.set(ev.target, {left: vPos.doorLeft, top: vPos.doorTop, mode: 'returning', walking: true, inside: false, deadLook: false, ashLook: false});
-            }
-          }
-        } else if (ev.kind === 'mag_cast') {
-          const aPos = posMap.get(ev.actor);
-          const tPos = posMap.get(ev.target);
-          if (aPos && tPos) {
-            if (nightSubStep === 0) {
-              // 自分の家の目の前に出て魔術書を取り出す
-              charOverrides.set(ev.actor, {left: aPos.frontLeft, top: aPos.frontTop, mode: 'acting', walking: false, inside: false, deadLook: false, ashLook: false});
-              fxHtml += `
-                <div class="night-motion-fx" style="left:${aPos.frontLeft}%; top:${aPos.frontTop}%;">
-                  <div class="night-motion-badge" style="border-color:#388bfd;">
-                    ${renderRoleIcon('b', 'mag', 'sm', false)}
-                    <span>📖</span>
-                  </div>
-                </div>
-              `;
-            } else if (nightSubStep >= 1 && nightSubStep <= 3) {
-              if (ev.success) {
-                // 当たったら相手の家に落雷
-                charOverrides.set(ev.actor, {left: aPos.frontLeft, top: aPos.frontTop, mode: 'acting', walking: false, inside: false, deadLook: false, ashLook: false});
-                fxHtml += `
-                  <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${tPos.hTop}%;">
-                    <div class="bomb-blast-fire">⚡🌩️</div>
-                    <div class="night-motion-badge" style="border-color:#388bfd;">
-                      ${renderRoleIcon('b', 'mag', 'sm', false)}
-                      <span>⭕</span>
-                    </div>
-                  </div>
-                `;
-              } else {
-                // 外れたら自分自身に落雷して灰になる
-                charOverrides.set(ev.actor, {left: aPos.frontLeft, top: aPos.frontTop, mode: 'acting', walking: false, inside: false, deadLook: true, ashLook: true});
-                fxHtml += `
-                  <div class="night-motion-fx" style="left:${aPos.frontLeft}%; top:${aPos.frontTop}%;">
-                    <div class="bomb-blast-fire">⚡🌩️</div>
-                    <div class="night-motion-badge" style="border-color:#da3633;">
-                      ${renderRoleIcon('b', 'mag', 'sm', false)}
-                      <span>❌</span>
-                    </div>
-                  </div>
-                `;
-              }
-            } else {
-              if (ev.success) {
-                charOverrides.set(ev.actor, {left: aPos.doorLeft, top: aPos.doorTop, mode: 'returning', walking: true, inside: false, deadLook: false, ashLook: false});
-              } else {
-                charOverrides.set(ev.actor, {left: aPos.frontLeft, top: aPos.frontTop, mode: 'acting', walking: false, inside: false, deadLook: true, ashLook: true});
-              }
-            }
-          }
-        } else if (ev.kind === 'mag_hit') {
-          const vPos = posMap.get(ev.target);
-          if (vPos && nightSubStep >= 1 && nightSubStep <= 3) {
+        } else if (ev.kind === 'trap_triggered' && nightSubStep >= 1) {
+          const hPos = posMap.get(ev.house);
+          if (hPos) {
+            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
             fxHtml += `
-              <div class="night-motion-fx" style="left:${vPos.hLeft}%; top:${vPos.hTop}%;">
-                <div class="bomb-blast-fire">⚡🌩️</div>
-                <div class="night-motion-badge" style="border-color:#388bfd;">
-                  ${renderRoleIcon('b', 'mag', 'sm', false)}
+              <div class="night-motion-fx" style="left:${hPos.hLeft}%; top:${Math.max(10, hPos.hTop - 12)}%;">
+                <div class="night-motion-badge" style="border-color:#da3633; color:#ff7b72;">
+                  ${renderRoleIcon('g', 'trap', 'sm')}
+                  <span>❌</span>
                 </div>
               </div>
             `;
           }
-        } else if (ev.kind === 'shield_block') {
-          const vPos = posMap.get(ev.target);
-          if (vPos) {
-            if (nightSubStep === 0) {
-              guestOverride = {left: vPos.frontLeft, top: vPos.frontTop, mode: 'acting', walking: true, inside: false};
-            } else if (nightSubStep >= 1 && nightSubStep <= 3) {
-              guestOverride = {left: vPos.frontLeft, top: vPos.frontTop, mode: 'acting', walking: false, inside: false};
-              fxHtml += `
-                <div class="night-motion-fx" style="left:${vPos.hLeft}%; top:${vPos.hTop}%;">
-                  <div class="night-motion-badge" style="border-color:#388bfd;">
-                    ${renderRoleIcon('b', 'sur', 'sm', false)}
-                    <span>🛡️</span>
-                  </div>
+        } else if (ev.kind === 'blocked_pol' && nightSubStep >= 2) {
+          const tPos = posMap.get(ev.target);
+          if (tPos) {
+            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
+            fxHtml += `
+              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${Math.max(10, tPos.hTop - 12)}%;">
+                <div class="night-motion-badge" style="border-color:#da3633; color:#ff7b72;">
+                  ${renderRoleIcon('g', 'pol', 'sm')}
+                  <span>❌</span>
                 </div>
-              `;
-            } else {
-              guestOverride = {left: 50, top: 50, mode: 'returning', walking: true, inside: false};
-            }
-          }
-        }
-      }
-
-      const guestEl0 = document.getElementById('guest-char-0');
-      if (guestEl0) {
-        if (guestOverride) {
-          const wasHidden = (guestEl0.classList.contains('inside-house') || guestEl0.classList.contains('night-entering-door'))
-            && (guestOverride.mode === 'acting' || guestOverride.mode === 'step-out');
-          if (wasHidden) {
-            const sx = guestOverride.startLeft !== undefined ? guestOverride.startLeft : 50;
-            const sy = guestOverride.startTop !== undefined ? guestOverride.startTop : 50;
-            guestEl0.style.transition = 'none';
-            guestEl0.classList.remove('inside-house', 'night-acting', 'night-returning', 'night-entering-door', 'night-step-out', 'is-walking');
-            applyCharacterPositionAndFacing(guestEl0, 'guest-0', sx, sy);
-            void guestEl0.offsetWidth;
-            guestEl0.style.transition = '';
-          }
-          guestEl0.style.zIndex = 46;
-          guestEl0.classList.toggle('night-acting', guestOverride.mode === 'acting');
-          guestEl0.classList.toggle('night-returning', guestOverride.mode === 'returning');
-          guestEl0.classList.toggle('night-entering-door', guestOverride.mode === 'entering-door');
-          guestEl0.classList.toggle('night-step-out', guestOverride.mode === 'step-out');
-          guestEl0.classList.toggle('is-walking', !!guestOverride.walking);
-          guestEl0.classList.toggle('inside-house', !!guestOverride.inside);
-          applyCharacterPositionAndFacing(guestEl0, 'guest-0', guestOverride.left, guestOverride.top);
-        } else {
-          guestEl0.style.transition = 'none';
-          guestEl0.classList.remove('night-acting', 'night-returning', 'night-entering-door', 'night-step-out', 'is-walking');
-          guestEl0.classList.add('inside-house');
-          applyCharacterPositionAndFacing(guestEl0, 'guest-0', 50, 50);
-          void guestEl0.offsetWidth;
-          guestEl0.style.transition = '';
-        }
-      }
-
-      const newDeathsList = view.newDeaths || [];
-      const pendingDeathSet = new Set(newDeathsList.map(d => d.id));
-      const currentMorningDeathIdx = view.morningDeathIdx || 0;
-
-      players.forEach((p) => {
-        const pos = posMap.get(p.id);
-        const {hLeft, hTop, doorLeft, doorTop, pLeft, pTop, dLeft, dTop, depthScale, zBase} = pos;
-
-        const pColor = COLORS[p.color] || COLORS[0];
-        const isMe = p.id === me.id;
-        const isSelected = (nightTargetId === p.id) || (dayTargetId === p.id);
-        const votes = tally[p.id] || 0;
-
-        const isBeingExiled = isExiling && lastExile.id === p.id;
-        const isGhostTargetNow = isExiling && lastExile.ghostVictimId === p.id;
-        const isNewlyDead = pendingDeathSet.has(p.id);
-        const canAppearInNight = isNightMotion && (p.alive || isNewlyDead);
-
-        let hiddenBeforeDeathReveal = false;
-        if (isNewlyDead) {
-          if (phaseTransition === 'toDay' || isMorningRat) {
-            hiddenBeforeDeathReveal = true;
-          } else if (isMorningDeaths) {
-            const myDeathOrder = newDeathsList.findIndex(d => d.id === p.id);
-            if (myDeathOrder > currentMorningDeathIdx) {
-              hiddenBeforeDeathReveal = true;
-            }
-          }
-        }
-
-        let visualAlive = p.alive || isBeingExiled || isGhostTargetNow || canAppearInNight;
-        let visualAsh = !!p.isAsh && !canAppearInNight;
-
-        const ov = charOverrides.get(p.id);
-        if (ov) {
-          visualAlive = !ov.deadLook;
-          visualAsh = !!ov.ashLook;
-        }
-
-        const isHouseBombed = isNightMotion
-          ? (!!p.bombed && revealedBombedHouses.has(p.id))
-          : !!p.bombed;
-
-        const isCurrentZoomDeath = isMorningDeaths && activeMorningDeath && activeMorningDeath.id === p.id;
-        const hideDeathRoleYet = (phaseTransition === 'toDay' || isMorningDeaths) && isNewlyDead && !isCurrentZoomDeath && hiddenBeforeDeathReveal;
-
-        const isKnownR = p.mate || p.knownFactionCamp === 'r';
-        const isKnownB = p.knownFactionCamp === 'b';
-
-        let overlayIcon = '';
-        if (!visualAlive) overlayIcon = visualAsh ? '⚱️' : '🪦';
-        else if (nightTargetId === p.id) overlayIcon = '🎯';
-        else if (dayTargetId === p.id) overlayIcon = '🗳️';
-        else if (isKnownR) overlayIcon = '🔪';
-        else if (isKnownB) overlayIcon = '⚡';
-
-        const revealedRoleText = p.deadReveal ? p.deadReveal.t : '';
-        const knownCampText = p.mate
-          ? '仲間'
-          : (p.knownFactionCamp === 'r' ? '赤陣営' : (p.knownFactionCamp === 'b' ? '青陣営' : ''));
-        const subText = !visualAlive
-          ? (hideDeathRoleYet ? '???' : (p.rev ? p.rev.t : '死亡'))
-          : (isMe ? 'あなた' : (revealedRoleText || knownCampText));
-
-        // 死んだ人目線：昼夜問わず全員の役職を家の上に表示
-        const deadRevealHtml = p.deadReveal ? `
-          <div style="display:inline-flex; align-items:center; justify-content:center; gap:3px; margin-bottom:2px; padding:1px 5px; border-radius:6px; background:rgba(15,23,42,0.88); border:1px solid #475569;">
-            ${renderRoleIcon(p.deadReveal.c, p.deadReveal.role, 'xs', false)}
-            <span style="font-size:10px; font-weight:bold; color:#f8fafc;">${p.deadReveal.t}</span>
-          </div>
-        ` : '';
-
-        const invChoices = invHouseResults.get(p.id);
-        const invResultHtml = (invChoices && invChoices.length > 0) ? `
-          <div class="house-inv-results" title="インベスティゲーター調査結果">
-            ${invChoices.map(ic => renderRoleIcon(ic.c, ic.role, 'xs', false)).join('')}
-          </div>
-        ` : '';
-
-        const bombedCrackHtml = isHouseBombed ? `
-          <svg class="house-crack-svg" viewBox="0 0 50 30">
-            <path d="M12 2 L18 11 L13 18 L20 28 M36 4 L31 14 L38 22" fill="none" stroke="#71717a" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-        ` : '';
-
-        housesHtml += `
-          <div class="house-node ${visualAlive ? '' : 'dead'} ${isHouseBombed ? 'bombed' : ''} ${isMe ? 'is-me' : ''} ${isKnownR ? 'is-mate' : ''} ${isKnownB ? 'is-known-b' : ''} ${isSelected ? 'selected-target' : ''}"
-               style="left:${hLeft}%; top:${hTop}%; z-index:${zBase}; --depth-scale:${depthScale.toFixed(3)};"
-               onclick="onHouseClick(${p.id})">
-            ${deadRevealHtml}
-            ${ph === 'day' && !phaseTransition ? `<div class="vote-pill ${votes > 0 ? 'has-votes' : ''}">🗳️ ${votes}</div>` : ''}
-            <div class="house-graphic">
-              <div class="house-ground-shadow"></div>
-              ${isHouseBombed ? `<div class="house-smoke">💨</div>` : ''}
-              <div class="house-roof" style="border-bottom-color:${visualAlive ? pColor.hex : '#4b5563'};"></div>
-              <div class="house-body">
-                ${bombedCrackHtml}
-                <div class="house-door"></div>
-                ${overlayIcon ? `<span class="house-icon-overlay">${overlayIcon}</span>` : ''}
               </div>
-            </div>
-            <div class="house-name">${escapeHtml(p.name)}</div>
-            ${subText ? `<div class="house-sub">${subText}</div>` : ''}
-            ${invResultHtml}
-          </div>
-        `;
+            `;
+          }
+        } else if (ev.kind === 'shield_block' && nightSubStep >= 1) {
+          const tPos = posMap.get(ev.target);
+          if (tPos) {
+            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
+            const atkIcon = ev.role ? renderRoleIcon(ev.camp || 'n', ev.role, 'sm') : renderRoleIcon('n', 'skull', 'sm');
+            fxHtml += `
+              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${Math.max(10, tPos.hTop - 12)}%;">
+                <div class="night-motion-badge" style="border-color:#388bfd;">
+                  ${renderRoleIcon('b', 'sur', 'sm')}
+                  <span>🛡️</span>
+                  ${atkIcon}
+                </div>
+              </div>
+            `;
+          }
+        } else if (ev.kind === 'killed' && nightSubStep >= 1) {
+          const tPos = posMap.get(ev.target);
+          if (tPos) {
+            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
+            const killerBadge = ev.role
+              ? renderRoleIcon(ev.camp || 'n', ev.role, 'sm')
+              : renderRoleIcon('n', 'skull', 'sm');
+            fxHtml += `
+              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${Math.max(10, tPos.hTop - 12)}%;">
+                <div class="night-motion-badge" style="border-color:#da3633;">
+                  ${killerBadge}
+                  <span style="color:#ff7b72; font-size:18px;">💀</span>
+                </div>
+              </div>
+            `;
+          }
+        } else if (ev.kind === 'revived' && nightSubStep >= 1) {
+          const tPos = posMap.get(ev.target);
+          if (tPos) {
+            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
+            fxHtml += `
+              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${Math.max(10, tPos.hTop - 12)}%;">
+                <div class="night-motion-badge" style="border-color:#2ea043;">
+                  ${renderRoleIcon('g', 'doc', 'sm')}
+                  <span style="color:#56d364; font-size:18px;">💚</span>
+                </div>
+              </div>
+            `;
+          }
+        } else if (ev.kind === 'mag_hit' && nightSubStep >= 1) {
+          const tPos = posMap.get(ev.target);
+          if (tPos) {
+            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
+            fxHtml += `
+              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${Math.max(10, tPos.hTop - 12)}%;">
+                <div class="night-motion-badge" style="border-color:#388bfd;">
+                  ${renderRoleIcon('b', 'mag', 'sm')}
+                  <span style="color:#fbbf24; font-size:20px;">⚡💀</span>
+                </div>
+              </div>
+            `;
+          }
+        } else if (ev.kind === 'self_act' && nightSubStep >= 1) {
+          const aPos = posMap.get(ev.actor);
+          if (aPos) {
+            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
+            fxHtml += `
+              <div class="night-motion-fx" style="left:${aPos.hLeft}%; top:${Math.max(10, aPos.hTop - 12)}%;">
+                <div class="night-motion-badge" style="border-color:#388bfd;">
+                  ${renderRoleIcon('b', 'sur', 'sm')}
+                  <span>🛡️</span>
+                </div>
+              </div>
+            `;
+          }
+        } else if (ev.kind === 'self_ash' && nightSubStep >= 1) {
+          const aPos = posMap.get(ev.actor);
+          if (aPos) {
+            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
+            fxHtml += `
+              <div class="night-motion-fx" style="left:${aPos.hLeft}%; top:${Math.max(10, aPos.hTop - 12)}%;">
+                <div class="night-motion-badge" style="border-color:#388bfd; color:#ff7b72;">
+                  ${renderRoleIcon('b', 'mag', 'sm')}
+                  <span>⚡❌</span>
+                </div>
+              </div>
+            `;
+          }
+        } else if (ev.kind === 'mag_cast' && nightSubStep >= 1) {
+          const tPos = posMap.get(ev.target);
+          if (tPos) {
+            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
+            fxHtml += `
+              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${Math.max(10, tPos.hTop - 12)}%;">
+                <div class="night-motion-badge" style="border-color:${ev.success ? '#388bfd' : '#da3633'};">
+                  ${renderRoleIcon('b', 'mag', 'sm')}
+                  <span style="font-size:20px;">${ev.success ? '⚡⭕' : '⚡❌'}</span>
+                </div>
+              </div>
+            `;
+          }
+        } else if (ev.kind === 'trap_place' && nightSubStep >= 1) {
+          const tPos = posMap.get(ev.target);
+          if (tPos) {
+            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
+            fxHtml += `
+              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${Math.max(10, tPos.hTop - 12)}%;">
+                <div class="night-motion-badge" style="border-color:#2ea043;">
+                  ${renderRoleIcon('g', 'trap', 'sm')}
+                  <span>⭕</span>
+                </div>
+              </div>
+            `;
+          }
+        } else if (ev.kind === 'act' && ev.role === 'pol' && nightSubStep >= 2) {
+          const tPos = posMap.get(ev.target);
+          if (tPos) {
+            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
+            const isOk = ev.result === 'ok';
+            fxHtml += `
+              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${Math.max(10, tPos.hTop - 12)}%;">
+                <div class="night-motion-badge" style="border-color:${isOk ? '#2ea043' : '#da3633'}; color:${isOk ? '#56d364' : '#ff7b72'};">
+                  ${renderRoleIcon(ev.camp || 'g', 'pol', 'sm')}
+                  <span>${isOk ? '⭕' : '❌'}</span>
+                </div>
+              </div>
+            `;
+          }
+        } else if (ev.kind === 'act' && ev.role !== 'pol' && nightSubStep >= 1) {
+          const tPos = posMap.get(ev.target);
+          if (tPos) {
+            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
+            let badgeInner = '';
 
-        const el = document.getElementById('char-' + p.id);
-        if (!el) return;
-
-        const spriteEl = el.querySelector('.char-sprite');
-        const tagEl = el.querySelector('.char-tag');
-        const spriteStateKey = `${p.color}:${visualAlive ? 1 : 0}:${visualAsh ? 1 : 0}`;
-        if (spriteEl.dataset.state !== spriteStateKey) {
-          spriteEl.dataset.state = spriteStateKey;
-          spriteEl.innerHTML = renderCharacterSvg(pColor, !visualAlive, 56, visualAsh);
-        }
-        tagEl.style.color = pColor.light;
-        tagEl.textContent = p.name;
-
-        el.style.setProperty('--depth-scale', depthScale.toFixed(3));
-        el.style.zIndex = zBase + 4;
-        el.classList.toggle('is-dead', !visualAlive);
-        el.classList.toggle('is-ash', !visualAlive && visualAsh);
-
-        if (isBeingExiled) {
-          el.classList.remove('inside-house', 'entering-house', 'night-acting', 'night-returning', 'night-entering-door', 'night-step-out', 'is-walking');
-          el.style.setProperty('--sx', pLeft + '%');
-          el.style.setProperty('--sy', pTop + '%');
-          el.classList.add('exile-anim');
-        } else {
-          el.classList.remove('exile-anim');
-          if (p.exiled && !visualAlive) {
-            el.classList.remove('entering-house', 'night-acting', 'night-returning', 'night-entering-door', 'night-step-out', 'is-walking');
-            el.classList.add('inside-house');
-          } else if (hiddenBeforeDeathReveal) {
-            el.style.transition = 'none';
-            el.classList.remove('entering-house', 'night-acting', 'night-returning', 'night-entering-door', 'night-step-out', 'is-walking');
-            el.classList.add('inside-house');
-            applyCharacterPositionAndFacing(el, p.id, dLeft, dTop);
-            void el.offsetWidth;
-            el.style.transition = '';
-          } else if (ov) {
-            const wasInsideOrDoor = (el.classList.contains('inside-house') || el.classList.contains('night-entering-door'))
-              && ov.mode === 'step-out';
-            if (wasInsideOrDoor) {
-              const sx = ov.startLeft !== undefined ? ov.startLeft : doorLeft;
-              const sy = ov.startTop !== undefined ? ov.startTop : doorTop;
-              el.style.transition = 'none';
-              el.classList.remove('inside-house', 'entering-house', 'night-acting', 'night-returning', 'night-entering-door', 'night-step-out', 'is-walking');
-              applyCharacterPositionAndFacing(el, p.id, sx, sy);
-              void el.offsetWidth;
-              el.style.transition = '';
+            if (ev.isKill) {
+              const kIcon = ev.role
+                ? renderRoleIcon(ev.camp || 'n', ev.role, 'sm')
+                : renderRoleIcon('n', 'skull', 'sm');
+              badgeInner = `${kIcon} <span>⭕</span>`;
+            } else if (ev.role === 'inv') {
+              const icons = (ev.choiceIcons || []).map(ic => renderRoleIcon(ic.c, ic.role, 'sm')).join('');
+              badgeInner = `${renderRoleIcon(ev.camp || 'g', 'inv', 'sm')} ${icons}`;
+            } else if (ev.role === 'look') {
+              const vis = ev.visitorIds || [];
+              if (vis.length === 0) {
+                badgeInner = `${renderRoleIcon(ev.camp || 'g', 'look', 'sm')} <span style="color:#ff7b72;">❌</span>`;
+              } else {
+                const chars = vis.map(vid => {
+                  const vp = players.find(x => x.id === vid);
+                  const vc = vp ? (COLORS[vp.color] || COLORS[0]) : COLORS[0];
+                  return renderCharacterSvg(vc, false, 24, false);
+                }).join('');
+                badgeInner = `${renderRoleIcon(ev.camp || 'g', 'look', 'sm')} ${chars}`;
+              }
+            } else if (ev.role === 'trk') {
+              const dests = ev.destIds || [];
+              if (dests.length === 0) {
+                badgeInner = `${renderRoleIcon(ev.camp || 'g', 'trk', 'sm')} <span style="color:#ff7b72;">❌</span>`;
+              } else {
+                const chars = dests.map(did => {
+                  const dp = players.find(x => x.id === did);
+                  const dc = dp ? (COLORS[dp.color] || COLORS[0]) : COLORS[0];
+                  return renderCharacterSvg(dc, false, 24, false);
+                }).join('');
+                badgeInner = `${renderRoleIcon(ev.camp || 'g', 'trk', 'sm')} ${chars}`;
+                dests.forEach(did => {
+                  const dPos = posMap.get(did);
+                  if (dPos) {
+                    const steps = 4;
+                    for (let s = 1; s <= steps; s++) {
+                      const ratio = s / (steps + 1);
+                      const fx = tPos.hLeft + (dPos.hLeft - tPos.hLeft) * ratio;
+                      const fy = tPos.hTop + (dPos.hTop - tPos.hTop) * ratio;
+                      fxHtml += `<div class="tracker-footprint" style="left:${fx}%; top:${fy}%; animation-delay:${s * 0.08}s;">👣</div>`;
+                    }
+                  }
+                });
+              }
+            } else {
+              const isOk = ev.result === 'ok';
+              badgeInner = `${renderRoleIcon(ev.camp || 'g', ev.role, 'sm')} <span style="color:${isOk ? '#56d364' : '#ff7b72'};">${isOk ? '⭕' : '❌'}</span>`;
             }
-            el.classList.remove('entering-house');
-            el.classList.toggle('night-acting', ov.mode === 'acting');
-            el.classList.toggle('night-returning', ov.mode === 'returning');
-            el.classList.toggle('night-entering-door', ov.mode === 'entering-door');
-            el.classList.toggle('night-step-out', ov.mode === 'step-out');
-            el.classList.toggle('inside-house', !!ov.inside);
-            el.classList.toggle('is-walking', !!ov.walking);
-            applyCharacterPositionAndFacing(el, p.id, ov.left, ov.top);
-          } else if (isMorningRat && activeMorningRat && activeMorningRat.actor === p.id) {
-            el.classList.remove('inside-house', 'entering-house', 'night-acting', 'night-returning', 'night-entering-door', 'night-step-out', 'is-walking');
-            el.style.zIndex = 48;
-            applyCharacterPositionAndFacing(el, p.id, 50, 52);
-          } else if (!visualAlive) {
-            el.classList.remove('inside-house', 'entering-house', 'night-acting', 'night-returning', 'night-entering-door', 'night-step-out', 'is-walking');
-            applyCharacterPositionAndFacing(el, p.id, dLeft, dTop);
-          } else if (isEnteringDay) {
-            el.style.transition = 'none';
-            el.classList.remove('entering-house', 'night-acting', 'night-returning', 'night-entering-door', 'night-step-out', 'is-walking');
-            applyCharacterPositionAndFacing(el, p.id, doorLeft, doorTop);
-            el.classList.add('inside-house');
-            void el.offsetWidth;
-            el.style.transition = '';
-            applyCharacterPositionAndFacing(el, p.id, pLeft, pTop);
-            el.classList.remove('inside-house');
-            el.classList.add('is-walking');
-          } else if (isEnteringNight) {
-            el.style.transition = 'none';
-            el.classList.remove('inside-house', 'entering-house', 'night-acting', 'night-returning', 'night-entering-door', 'night-step-out');
-            applyCharacterPositionAndFacing(el, p.id, pLeft, pTop);
-            void el.offsetWidth;
-            el.style.transition = '';
-            applyCharacterPositionAndFacing(el, p.id, doorLeft, doorTop);
-            el.classList.add('entering-house', 'is-walking');
-          } else if (phaseTransition === 'toNight') {
-            applyCharacterPositionAndFacing(el, p.id, doorLeft, doorTop);
-            el.classList.add('entering-house', 'is-walking');
-          } else if (ph === 'night' || isNightMotion) {
-            el.classList.remove('entering-house', 'night-acting', 'night-returning', 'night-entering-door', 'night-step-out', 'is-walking');
-            applyCharacterPositionAndFacing(el, p.id, doorLeft, doorTop);
-            el.classList.add('inside-house');
-          } else {
-            el.classList.remove('inside-house', 'entering-house', 'night-acting', 'night-returning', 'night-entering-door', 'night-step-out');
-            if (phaseTransition !== 'toDay') {
+
+            const borderColor = (ev.result === 'fail' || (ev.role === 'look' && !(ev.visitorIds || []).length) || (ev.role === 'trk' && !(ev.destIds || []).length))
+              ? '#da3633'
+              : '#fbbf24';
+
+            fxHtml += `
+              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${Math.max(10, tPos.hTop - 12)}%;">
+                <div class="night-motion-badge" style="border-color:${borderColor};">
+                  ${badgeInner}
+                </div>
+              </div>
+            `;
+          }
+        }
+      }
+
+      if (nextFxKey === null) {
+        if (lastFxKey !== null) {
+          fxLayer.innerHTML = '';
+          lastFxKey = null;
+        }
+      } else if (nextFxKey !== lastFxKey) {
+        fxLayer.innerHTML = fxHtml;
+        lastFxKey = nextFxKey;
+      }
+
+      // キャラクター位置・歩行モーション更新
+      const isDayWalkingStart = (phaseTransition === 'toDay' && prevPhase !== 'toDay');
+      if (isDayWalkingStart) {
+        if (dayWalkStopTimer) clearTimeout(dayWalkStopTimer);
+        dayWalkStopTimer = setTimeout(() => {
+          document.querySelectorAll('.char-node.is-walking').forEach(el => {
+            if (!el.classList.contains('night-acting') && !el.classList.contains('night-returning')) {
               el.classList.remove('is-walking');
             }
-            applyCharacterPositionAndFacing(el, p.id, pLeft, pTop);
+          });
+        }, 3150);
+      }
+
+      players.forEach((p) => {
+        const el = document.getElementById(`char-${p.id}`);
+        if (!el) return;
+        if (phaseTransition === 'exile' && lastExile && p.id === lastExile.id) return;
+
+        const pos = posMap.get(p.id);
+        const col = COLORS[p.color] || COLORS[0];
+        el.style.zIndex = pos.zOrder + 6;
+        el.style.setProperty('--depth-scale', pos.depthScale.toFixed(3));
+
+        const spriteEl = el.querySelector('.char-sprite');
+        const nextSpriteSig = `${p.color}:${p.alive ? 0 : 1}:${p.isAsh ? 1 : 0}`;
+        if (spriteEl && spriteEl.dataset.sig !== nextSpriteSig) {
+          spriteEl.dataset.sig = nextSpriteSig;
+          spriteEl.innerHTML = renderCharacterSvg(col, !p.alive, 52, p.isAsh);
+        }
+
+        if (!p.alive) {
+          const isUnrevealedTonight = (ph === 'night' || phaseTransition === 'nightAction') && !p.rev;
+          if (isUnrevealedTonight) {
+            el.className = 'char-node inside-house';
+            applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop);
+          } else {
+            el.className = p.isAsh ? 'char-node is-dead is-ash' : 'char-node is-dead';
+            applyCharacterPositionAndFacing(el, p.id, pos.dLeft, pos.dTop);
+          }
+          return;
+        }
+
+        if (isNightAct && activeNightEvent) {
+          const ev = activeNightEvent;
+          if ((ev.kind === 'act' || ev.kind === 'mag_cast' || ev.kind === 'trap_place') && p.id === ev.actor) {
+            const tPos = posMap.get(ev.target);
+            if (tPos) {
+              if (nightSubStep === 0) {
+                el.className = 'char-node night-acting is-walking';
+                applyCharacterPositionAndFacing(el, p.id, tPos.hLeft, tPos.hTop + 5);
+                return;
+              } else if (nightSubStep === 1) {
+                el.className = 'char-node night-entering-door';
+                applyCharacterPositionAndFacing(el, p.id, tPos.hLeft, tPos.hTop);
+                return;
+              } else if (nightSubStep === 2) {
+                el.className = 'char-node night-step-out';
+                applyCharacterPositionAndFacing(el, p.id, tPos.hLeft, tPos.hTop + 5);
+                return;
+              } else if (nightSubStep === 3) {
+                el.className = 'char-node night-acting is-walking';
+                applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop + 5);
+                return;
+              } else if (nightSubStep === 4) {
+                el.className = 'char-node night-entering-door';
+                applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop);
+                return;
+              }
+            }
+          }
+
+          if (ev.kind === 'trap_triggered' && p.id === ev.visitorId) {
+            const hPos = posMap.get(ev.house);
+            if (hPos) {
+              if (nightSubStep === 0) {
+                el.className = 'char-node night-acting is-walking';
+                applyCharacterPositionAndFacing(el, p.id, hPos.hLeft, hPos.hTop + 5);
+                return;
+              } else if (nightSubStep === 1) {
+                el.className = 'char-node night-entering-door';
+                applyCharacterPositionAndFacing(el, p.id, hPos.hLeft, hPos.hTop);
+                return;
+              } else if (nightSubStep === 2) {
+                el.className = 'char-node night-step-out';
+                applyCharacterPositionAndFacing(el, p.id, hPos.hLeft, hPos.hTop + 5);
+                return;
+              } else if (nightSubStep === 3) {
+                el.className = 'char-node night-acting is-walking';
+                applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop + 5);
+                return;
+              } else if (nightSubStep === 4) {
+                el.className = 'char-node night-entering-door';
+                applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop);
+                return;
+              }
+            }
+          }
+
+          if (ev.kind === 'blocked_pol' && p.id === ev.target) {
+            if (nightSubStep === 1) {
+              el.className = 'char-node night-step-out';
+              applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop + 6);
+              return;
+            } else if (nightSubStep >= 2) {
+              el.className = 'char-node night-entering-door';
+              applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop);
+              return;
+            }
+          }
+
+          if ((ev.kind === 'self_act' || ev.kind === 'self_ash') && p.id === ev.actor) {
+            if (nightSubStep >= 1 && nightSubStep <= 3) {
+              el.className = 'char-node night-step-out';
+              applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop + 6);
+              return;
+            } else if (nightSubStep === 4) {
+              el.className = 'char-node night-entering-door';
+              applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop);
+              return;
+            }
+          }
+        }
+
+        if (phaseTransition === 'toNight') {
+          el.className = 'char-node entering-house is-walking';
+          applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop);
+        } else if (ph === 'night' && phaseTransition !== 'toDay') {
+          el.className = 'char-node inside-house';
+          applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop);
+        } else {
+          if (isDayWalkingStart) {
+            el.className = 'char-node is-walking';
+            applyCharacterPositionAndFacing(el, p.id, pos.pLeft, pos.pTop);
+          } else if (phaseTransition === 'toDay') {
+            el.classList.remove('entering-house', 'inside-house', 'night-acting', 'night-returning', 'night-step-out', 'night-entering-door', 'is-dead', 'is-ash');
+            applyCharacterPositionAndFacing(el, p.id, pos.pLeft, pos.pTop);
+          } else {
+            el.className = 'char-node';
+            applyCharacterPositionAndFacing(el, p.id, pos.pLeft, pos.pTop);
           }
         }
       });
 
-      if (isEnteringDay) {
-        if (dayWalkStopTimer) clearTimeout(dayWalkStopTimer);
-        dayWalkStopTimer = setTimeout(() => {
-          document.querySelectorAll('.char-node.is-walking').forEach(node => node.classList.remove('is-walking'));
-        }, 3150);
-      }
-
-      housesLayer.innerHTML = housesHtml;
-      if (nextFxKey !== lastFxKey) {
-        lastFxKey = nextFxKey;
-        fxLayer.innerHTML = fxHtml;
-      }
       prevPhase = currentPhaseKey;
 
-      const logBox = document.getElementById('combinedLogBox');
-      const prevScrollBottom = logBox.scrollHeight - logBox.scrollTop - logBox.clientHeight;
-      logBox.innerHTML = renderTimelineLogs(timeline, players, COLORS);
-      if ((timeline && timeline.length !== lastTimelineCount) || prevScrollBottom < 30) {
-        lastTimelineCount = timeline ? timeline.length : 0;
-        logBox.scrollTop = logBox.scrollHeight;
-      }
-    }
-
-    function renderCenterActions(view, submitted, myNightAction, phaseTransition) {
-      const container = document.getElementById('centerActions');
-      const {me, ph, day, over, myVote} = view;
-      if (over || !me.alive || phaseTransition) {
-        container.innerHTML = '';
-        return;
-      }
-
-      if (ph === 'day') {
-        if (myVote !== undefined) {
-          container.innerHTML = `<div style="font-size:10px; color:#16a34a; font-weight:bold;">投票待ち...</div>`;
-        } else if (day === 1) {
-          container.innerHTML = `<button onclick="submitDayVote(-1)">初日確認</button>`;
-        } else {
-          container.innerHTML = `<button class="secondary" onclick="submitDayVote(-1)">スキップ</button>`;
-        }
-        return;
-      }
-
-      let html = '';
-      if (me.sur) {
-        const shUsed = me.uses.sur || 0;
-        if (shUsed < 3) {
-          html += `<button onclick="submitNightAction({sh:1})">🛡️ シールド(${3 - shUsed})</button>`;
+      // 右下フローティング統合ログ（差分更新）
+      const timelineSig = JSON.stringify(timeline || []);
+      if (timelineSig !== lastTimelineSig) {
+        lastTimelineSig = timelineSig;
+        const cBox = document.getElementById('combinedLogBox');
+        const wasAtBottom = (cBox.scrollHeight - cBox.scrollTop - cBox.clientHeight) < 28;
+        cBox.innerHTML = renderTimelineLogs(timeline, players, COLORS);
+        if (wasAtBottom) {
+          cBox.scrollTop = cBox.scrollHeight;
         }
       }
-      if (me.er === 'bom' && me.bombs > 0) {
-        html += `<button class="danger" onclick="submitNightAction({det:1})">💥 起爆(${me.bombs})</button>`;
-      }
-      html += `<button class="secondary" onclick="submitNightAction({})">何もしない</button>`;
-      if (myNightAction) {
-        html += `<button class="danger" style="font-size:10px; padding:3px;" onclick="socket.emit('cancelNightAction')">取消</button>`;
-      }
-      container.innerHTML = html;
     }
 
-    function submitDayVote(targetId) {
-      closeModal();
-      socket.emit('submitAction', targetId);
+    function submitDaySkip() {
+      SoundFX.vote();
+      socket.emit('submitAction', -1);
     }
 
-    function submitNightAction(actionObj) {
-      closeModal();
-      socket.emit('submitAction', actionObj);
+    function submitBombDetonate() {
+      SoundFX.click();
+      socket.emit('submitAction', {det: 1});
     }
 
-    function getGuessCampClass(g, meta) {
-      if (g === 'imp' || g.startsWith('r:') || (meta.R && meta.R.includes(g))) return 'guess-r';
-      if (g === 'fool' || (meta.G && meta.G.includes(g))) return 'guess-g';
-      if (meta.B && meta.B.includes(g)) return 'guess-b';
-      return 'guess-g';
+    function submitSurvivorShield() {
+      SoundFX.click();
+      socket.emit('submitAction', {sh: 1});
+    }
+
+    function submitNightSkip() {
+      SoundFX.click();
+      socket.emit('submitAction', {});
+    }
+
+    function cancelNightAction() {
+      SoundFX.click();
+      socket.emit('cancelNightAction');
     }
 
     function onHouseClick(targetId) {
-      if (!currentState || currentState.mode !== 'game' || currentState.phaseTransition) return;
-      const {view, meta} = currentState;
-      const {me, players, ph, over, myVote} = view;
-      if (over || !me.alive) return;
-
+      if (!currentState || !currentState.view) return;
+      if (currentState.phaseTransition || currentState.view.over) return;
+      const {view, submitted, meta} = currentState;
+      const {me, players, day, ph} = view;
       const target = players.find(p => p.id === targetId);
-      if (!target || !target.alive) return;
+      if (!target || !me.alive || !target.alive) return;
 
-      if (ph === 'night' && target.id === me.id) return;
-
-      const modalTitle = document.getElementById('modalTitle');
-      const modalSub = document.getElementById('modalSub');
-      const modalChoices = document.getElementById('modalChoices');
-
-      modalTitle.textContent = target.id === me.id ? `🏠 あなた（${target.name}）の家` : `🏠 ${target.name} の家`;
+      const {N, TG, LIM, GUESS} = meta;
 
       if (ph === 'day') {
-        if (myVote !== undefined) {
-          modalSub.textContent = 'あなたはすでに投票済みです（昼の投票は変更できません）。';
-          modalChoices.innerHTML = '';
-        } else {
-          const labelTarget = target.id === me.id ? `自分（${target.name}）` : target.name;
-          modalSub.textContent = view.day === 1
-            ? '初日はモデレーター決め投票です（追放は発生しません）。'
-            : `このプレイヤーに投票しますか？（過半数 ${view.majorityNeeded || 1}票で追放・変更不可）`;
-          modalChoices.innerHTML = `
-            <button class="danger" onclick="submitDayVote(${target.id})">🗳️ ${escapeHtml(labelTarget)} に投票する</button>
-          `;
-        }
-        document.getElementById('houseModal').classList.remove('hidden');
+        if (day === 1 || submitted || target.id === me.id) return;
+        SoundFX.vote();
+        socket.emit('submitAction', target.id);
         return;
       }
 
-      modalSub.textContent = '実行する行動を選択してください（全員決定まで変更可能）';
-      const {N, G, TG, LIM, GUESS} = meta;
-      const noRepeat = ['doc', 'pol', 'trk'].includes(me.er);
-      const isRepeatTarget = noRepeat && me.last[me.er] === target.id;
-      const limit = LIM[me.er];
-      const used = me.uses[me.er] || 0;
-      const hasAbility = TG.includes(me.er) && (!limit || used < limit);
+      if (ph === 'night') {
+        if (submitted || target.id === me.id) return;
+        SoundFX.click();
 
-      let choicesHtml = '';
+        if (me.er === 'mag') {
+          openModal(`${target.name} の役職を推理して攻撃`, '正解するとキル、外すと自分が灰になって死亡します', `
+            <div class="guess-grid">
+              ${GUESS.map(r => {
+                const c = meta.G.includes(r) || r === 'fool' ? 'g' : (r === 'imp' ? 'r' : 'b');
+                return `
+                  <button class="guess-${c}" style="display:flex; align-items:center; gap:6px; justify-content:flex-start;"
+                          onclick="confirmNightAction({t:${target.id}, guess:'${r}'})">
+                    ${renderRoleIcon(c, r, 'xs')}
+                    <span>${N[r]}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `);
+          return;
+        }
 
-      if (me.rc === 'r') {
-        choicesHtml += `<button class="danger" onclick="submitNightAction({t:${target.id}, kill:1})">🔪 ${escapeHtml(target.name)} を襲撃（キル）する</button>`;
-      }
+        const choices = [];
+        const limit = LIM[me.er];
+        const used = me.uses[me.er] || 0;
+        const noRepeat = ['doc', 'pol', 'trk'].includes(me.er) && me.last[me.er] === target.id;
+        const canUseAbility = TG.includes(me.er) && (!limit || used < limit) && !noRepeat;
 
-      if (me.er === 'mag') {
-        choicesHtml += `<div style="font-size:12px; color:#79c0ff; margin-top:4px;">⚡ 当てる役職を選択して雷を落とす：</div><div class="guess-grid">`;
-        choicesHtml += GUESS.map(g => {
-          const gName = g.startsWith('r:') ? `赤${N[g.slice(2)]}` : N[g];
-          const campCls = getGuessCampClass(g, meta);
-          return `<button class="${campCls}" onclick="submitNightAction({t:${target.id}, guess:'${g}'})">${gName}</button>`;
-        }).join('');
-        choicesHtml += `</div>`;
-      } else if (hasAbility) {
-        const abilityName = (me.rc === 'r' && G && G.includes(me.er)) ? `赤${N[me.er]}` : N[me.er];
-        if (isRepeatTarget) {
-          choicesHtml += `<button disabled>✨ ${abilityName}（前夜と同じ対象は不可）</button>`;
+        if (canUseAbility) {
+          const remainText = limit ? ` (残り${limit - used}回)` : '';
+          choices.push(`
+            <button style="display:flex; align-items:center; justify-content:center; gap:8px;"
+                    onclick="confirmNightAction({t:${target.id}})">
+              ${renderRoleIcon(me.camp, me.er, 'xs')}
+              <span>${N[me.er]}の能力を使う${remainText}</span>
+            </button>
+          `);
+        }
+
+        if (me.rc === 'r') {
+          choices.push(`
+            <button class="danger" style="display:flex; align-items:center; justify-content:center; gap:8px;"
+                    onclick="confirmNightAction({t:${target.id}, kill:1})">
+              ${renderRoleIcon('r', 'imp', 'xs')}
+              <span>襲撃（キル）する</span>
+            </button>
+          `);
+        }
+
+        if (choices.length === 0) {
+          openModal(target.name, 'この対象には現在使用できる能力がありません。', '');
+        } else if (choices.length === 1) {
+          if (me.rc === 'r' && !canUseAbility) {
+            confirmNightAction({t: target.id, kill: 1});
+          } else {
+            confirmNightAction({t: target.id});
+          }
         } else {
-          const rem = limit ? ` [残り${limit - used}回]` : '';
-          choicesHtml += `<button onclick="submitNightAction({t:${target.id}})">✨ ${abilityName}の能力を使う${rem}</button>`;
+          openModal(`${target.name} への行動を選択`, '使用する能力を選んでください', choices.join(''));
         }
       }
+    }
 
-      if (!choicesHtml) {
-        choicesHtml = `<p style="font-size:13px; color:var(--muted); margin:4px 0;">この家に対して使える能力がありません。</p>`;
-      }
+    function confirmNightAction(payload) {
+      SoundFX.click();
+      closeModal();
+      socket.emit('submitAction', payload);
+    }
 
-      modalChoices.innerHTML = choicesHtml;
+    function openModal(title, sub, choicesHtml) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalSub').textContent = sub;
+      document.getElementById('modalChoices').innerHTML = choicesHtml;
       document.getElementById('houseModal').classList.remove('hidden');
     }
 
