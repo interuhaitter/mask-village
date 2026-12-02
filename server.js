@@ -16,7 +16,7 @@ const PHASE_TIMERS = {
   nightEvent: 8200,
   nightEmpty: 1500,
   morningDeath: 4800,
-  morningRat: 4800,
+  morningRat: 5200,
   exile: 7500,
   toResult: 2500
 };
@@ -60,7 +60,7 @@ const N = {
 
 const CN = { g: '緑', r: '赤', b: '青' };
 const G = ['rat', 'inv', 'pol', 'trap', 'look', 'trk', 'prov', 'doc'];
-const R_SHARED = G.filter(r => r !== 'doc'); // 赤ドクターは存在しないため除外
+const R_SHARED = G.filter(r => r !== 'doc');
 const R = ['blm', 'cln'];
 const B = ['sk', 'mag', 'gho', 'bom', 'thf', 'sur'];
 const TG = ['rat', 'inv', 'pol', 'trap', 'look', 'trk', 'prov', 'doc', 'blm', 'cln', 'sk', 'bom', 'thf'];
@@ -71,11 +71,12 @@ const LIM = {
   thf: 1,
   sur: 3
 };
-const GUESS = ['imp', ...G, 'fool', ...R, ...R_SHARED.map(r => 'r:' + r), ...B];
+// 魔術師の推測候補：赤陣営は「インポスター（imp）」のみでOK
+const GUESS = [...G, 'fool', 'imp', ...B];
 
 const DEFAULT_RANDOM_POOLS = {
   g: [...G, 'fool'],
-  r: [...R, ...R_SHARED], // 赤ランダムに赤ドクターを含めない
+  r: [...R, ...R_SHARED],
   b: [...B]
 };
 
@@ -202,7 +203,6 @@ function resolveRandomSlot(slot) {
   return { c: slot.c, role: rand(pool.length ? pool : DEFAULT_RANDOM_POOLS[slot.c]) };
 }
 
-// バカが思い込む役職は「この村に緑陣営（rc === 'g'）として存在する役職（挑発者・バカ除く）」から選ぶ
 function pickFoolFakeRole(players) {
   const villageGreenRoles = Array.from(new Set(
     players
@@ -290,14 +290,24 @@ function startNewGame() {
     botNameIdx++;
   }
 
-  const shuffledSlots = shuffle(room.slots);
-  const resolvedRoles = shuffledSlots.map(s => resolveRandomSlot(s));
+  const indexedSlots = room.slots.map((s, slotIdx) => ({
+    slotIdx,
+    c: s.c,
+    role: s.role || null
+  }));
+  const shuffledSlots = shuffle(indexedSlots);
+  const resolvedRoles = shuffledSlots.map(s => ({
+    ...resolveRandomSlot(s),
+    slotIdx: s.slotIdx,
+    fromRandom: !s.role
+  }));
 
-  // 全員の真陣営・真役職を先に確定させてから、バカの思い込み役職を村内の緑役職から選ぶ
   players.forEach((p, idx) => {
     const res = resolvedRoles[idx];
     p.rc = res.c;
     p.trueRole = res.role;
+    p.slotIdx = res.slotIdx;
+    p.fromRandom = res.fromRandom;
     p.sur = (res.role === 'sur');
     p.roleHistory.push({ c: p.rc, role: p.trueRole });
   });
@@ -324,7 +334,7 @@ function startNewGame() {
     winners: [],
     specialMode: room.settings.specialMode || 'none',
     players,
-    roleBarBase: room.slots.map(s => ({ c: s.c, role: s.role || null })),
+    roleBarBase: indexedSlots,
     publicLogs: [],
     votes: {},
     nightActions: {},
@@ -670,9 +680,10 @@ function resolveNightPhase() {
 
   const docSavedTargets = new Set();
   const docAttempts = [];
-  const foolDocVisits = []; // ばかドクターの訪問記録（来られた側が認知できるようにするため）
+  const foolDocVisits = [];
   const blockedPlayers = new Set();
   const pendingThiefCopies = [];
+  const pendingProvokes = []; // 挑発者はキルより後に処理
 
   // サバイバーシールド有効化
   g.players.forEach(p => {
@@ -697,43 +708,63 @@ function resolveNightPhase() {
     const target = g.players.find(x => x.id === act.t);
     if (!target || !aliveAtNightStart.has(target.id) || target.id === actor.id) return;
 
-    recordVisit(actor.id, target.id);
-
     if (actor.trueRole === 'sk') {
+      recordVisit(actor.id, target.id);
       target.alive = false;
       target.killedByUnknown = true;
       addPendingKill(target.id, {
         killer: actor,
         role: 'sk',
         camp: 'b',
+        isImpostorKill: false,
         isThief: false,
         forceUnknown: true,
         priority: 1
       });
     } else if (actor.trueRole === 'mag' && act.guess) {
-      const targetActualCode = target.rc === 'r' && R_SHARED.includes(target.trueRole)
-        ? `r:${target.trueRole}`
-        : target.trueRole;
-      const isCorrect = (act.guess === targetActualCode);
+      // 魔術師は相手の家に訪問せず、自分の家の前から雷を落とす
+      const isCorrect = act.guess === 'imp'
+        ? (target.rc === 'r')
+        : (act.guess === target.trueRole);
 
       if (isCorrect) {
-        addPendingKill(target.id, {
-          killer: actor,
-          role: 'mag',
-          camp: 'b',
-          isThief: false,
-          forceUnknown: false,
-          priority: 1
-        });
+        const magEvIdx = actor.nightEvents.push({
+          kind: 'mag_cast', actor: actor.id, target: target.id, success: true
+        }) - 1;
+        queuePrivateLog(actor, g.day, [
+          { type: 'role', c: 'b', role: 'mag' },
+          { type: 'char', id: target.id },
+          { type: 'mark', val: 'ok' }
+        ], magEvIdx);
+
+        if (target.shieldActive) {
+          const shIdx = target.nightEvents.push({
+            kind: 'shield_block', target: target.id, role: 'mag', camp: 'b'
+          }) - 1;
+          queuePrivateLog(target, g.day, [
+            { type: 'role', c: 'b', role: 'sur' },
+            { type: 'role', c: 'b', role: 'mag' },
+            { type: 'mark', val: 'ok' }
+          ], shIdx);
+        } else if (docSavedTargets.has(target.id)) {
+          // 既にドクター待機中なら後段で蘇生
+        } else {
+          target.alive = false;
+          const tMagIdx = target.nightEvents.push({
+            kind: 'mag_hit', target: target.id
+          }) - 1;
+          queuePrivateLog(target, g.day, [
+            { type: 'grayChar' },
+            { type: 'role', c: 'b', role: 'mag' },
+            { type: 'char', id: target.id }
+          ], tMagIdx);
+        }
       } else {
         actor.alive = false;
         actor.isAsh = true;
         const evIdx1 = actor.nightEvents.push({
-          kind: 'act', actor: actor.id, target: target.id, role: 'mag', camp: 'b', result: 'fail'
+          kind: 'mag_cast', actor: actor.id, target: target.id, success: false
         }) - 1;
-        actor.nightEvents.push({
-          kind: 'self_ash', target: actor.id
-        });
         queuePrivateLog(actor, g.day, [
           { type: 'role', c: 'b', role: 'mag' },
           { type: 'char', id: target.id },
@@ -743,7 +774,7 @@ function resolveNightPhase() {
     }
   });
 
-  // 【第2段階】ポリス & トラッパー（回数制限なし）
+  // 【第2段階】ポリス & トラッパー（回数制限なし・キル選択時は除外）
   g.players.forEach(p => {
     if (!p.alive || p.trueRole !== 'fool') return;
     const act = actions[p.id];
@@ -883,7 +914,7 @@ function resolveNightPhase() {
     }
   });
 
-  // 【第3段階】ボマー起爆＆その他役職
+  // 【第3段階】ボマー起爆＆その他役職（赤ポリス・赤トラッパーのキルも含む）
   const checkAndTriggerHouseTrap = (visitor, targetId) => {
     const traps = activeHouseTraps.get(targetId);
     if (traps && traps.length > 0) {
@@ -950,8 +981,9 @@ function resolveNightPhase() {
     }
   });
 
+  // sk / mag 以外は全員ここでチェック（赤pol / 赤trap のキル行動もここで処理）
   const remainingActors = shuffle(
-    g.players.filter(p => p.alive && !['sk', 'mag', 'pol', 'trap'].includes(p.trueRole))
+    g.players.filter(p => p.alive && !['sk', 'mag'].includes(p.trueRole))
   );
 
   const infoChecks = [];
@@ -960,6 +992,12 @@ function resolveNightPhase() {
     if (!actor.alive || blockedPlayers.has(actor.id)) return;
     const act = actions[actor.id];
     if (!act || act.t === undefined || act.t === null) return;
+
+    // 緑ポリス・緑トラッパーの通常能力は第2段階で処理済み
+    if ((actor.trueRole === 'pol' || actor.trueRole === 'trap') && !act.kill) return;
+    // バカのpol/trapも第2段階で処理済み
+    if (actor.trueRole === 'fool' && (actor.er === 'pol' || actor.er === 'trap')) return;
+
     const target = g.players.find(x => x.id === act.t);
     if (!target || !aliveAtNightStart.has(target.id) || target.id === actor.id) return;
 
@@ -983,7 +1021,6 @@ function resolveNightPhase() {
           { type: 'char', id: target.id },
           { type: 'mark', val: randomRes }
         ], evIdx);
-        // 来られた側にも「ドクターが訪問してきた」ことがわかるように記録
         foolDocVisits.push({ target });
       } else {
         const evIdx = actor.nightEvents.push({
@@ -998,11 +1035,13 @@ function resolveNightPhase() {
       return;
     }
 
+    // 赤陣営のキル行動（ドクロアイコン統一）
     if (actor.rc === 'r' && act.kill) {
       addPendingKill(target.id, {
         killer: actor,
         role: actor.trueRole,
         camp: 'r',
+        isImpostorKill: true,
         isThief: false,
         forceUnknown: false,
         priority: 2
@@ -1023,16 +1062,8 @@ function resolveNightPhase() {
       docAttempts.push({ actor, targetId: target.id, evObj: docEvObj, evIdx });
     } else if (r === 'prov') {
       if ((actor.uses.prov || 0) >= (LIM.prov || 2)) return;
-      actor.uses.prov = (actor.uses.prov || 0) + 1;
-      target.extraVotes += 2;
-      const evIdx = actor.nightEvents.push({
-        kind: 'act', actor: actor.id, target: target.id, role: 'prov', camp: actor.camp, result: 'ok'
-      }) - 1;
-      queuePrivateLog(actor, g.day, [
-        { type: 'role', c: actor.camp, role: 'prov' },
-        { type: 'char', id: target.id },
-        { type: 'mark', val: 'ok' }
-      ], evIdx);
+      // 挑発者はキル精算後に生存していた場合のみ発動
+      pendingProvokes.push({ actor, target });
     } else if (r === 'blm') {
       if ((actor.uses.blm || 0) >= (LIM.blm || 2)) return;
       actor.uses.blm = (actor.uses.blm || 0) + 1;
@@ -1072,6 +1103,7 @@ function resolveNightPhase() {
         killer: actor,
         role: 'thf',
         camp: 'b',
+        isImpostorKill: false,
         isThief: true,
         forceUnknown: false,
         priority: 2
@@ -1110,41 +1142,68 @@ function resolveNightPhase() {
     if (target.shieldActive) {
       killList.forEach(k => {
         const kIdx = k.killer.nightEvents.push({
-          kind: 'act', actor: k.killer.id, target: target.id, role: k.role, camp: k.camp, result: 'ok'
+          kind: 'act',
+          actor: k.killer.id,
+          target: target.id,
+          role: k.isImpostorKill ? '' : k.role,
+          camp: k.isImpostorKill ? 'n' : k.camp,
+          isKill: true,
+          result: 'ok'
         }) - 1;
+        const killerIcon = k.isImpostorKill
+          ? { type: 'skull' }
+          : { type: 'role', c: k.camp, role: k.role };
         queuePrivateLog(k.killer, g.day, [
-          { type: 'role', c: k.camp, role: k.role },
+          killerIcon,
           { type: 'char', id: target.id },
           { type: 'mark', val: 'ok' }
         ], kIdx);
+
+        // サバイバー側にも「襲撃を盾で防いだ」演出とログを出す
+        const shIdx = target.nightEvents.push({
+          kind: 'shield_block',
+          target: target.id,
+          role: k.isImpostorKill ? '' : k.role,
+          camp: k.isImpostorKill ? 'n' : k.camp
+        }) - 1;
+        queuePrivateLog(target, g.day, [
+          { type: 'role', c: 'b', role: 'sur' },
+          killerIcon,
+          { type: 'mark', val: 'ok' }
+        ], shIdx);
       });
       return;
     }
 
     killList.forEach(k => {
       const kIdx = k.killer.nightEvents.push({
-        kind: 'act', actor: k.killer.id, target: target.id, role: k.role, camp: k.camp, result: 'ok'
+        kind: 'act',
+        actor: k.killer.id,
+        target: target.id,
+        role: k.isImpostorKill ? '' : k.role,
+        camp: k.isImpostorKill ? 'n' : k.camp,
+        isKill: true,
+        result: 'ok'
       }) - 1;
+      const killerIcon = k.isImpostorKill
+        ? { type: 'skull' }
+        : { type: 'role', c: k.camp, role: k.role };
       queuePrivateLog(k.killer, g.day, [
-        { type: 'role', c: k.camp, role: k.role },
+        killerIcon,
         { type: 'char', id: target.id },
         { type: 'mark', val: 'ok' }
       ], kIdx);
 
-      const isImpostorKill = (k.camp === 'r');
       const tKillIdx = target.nightEvents.push({
         kind: 'killed',
         target: target.id,
-        role: isImpostorKill ? '' : k.role,
-        camp: isImpostorKill ? 'n' : k.camp
+        role: k.isImpostorKill ? '' : k.role,
+        camp: k.isImpostorKill ? 'n' : k.camp
       }) - 1;
 
-      const causeIcon = isImpostorKill
-        ? { type: 'skull' }
-        : { type: 'role', c: k.camp, role: k.role };
       queuePrivateLog(target, g.day, [
         { type: 'grayChar' },
-        causeIcon,
+        killerIcon,
         { type: 'char', id: target.id }
       ], tKillIdx);
     });
@@ -1176,6 +1235,21 @@ function resolveNightPhase() {
     });
   });
 
+  // 挑発者：キル精算後に生存していれば発動（キルされた場合は発動しない）
+  pendingProvokes.forEach(({ actor, target }) => {
+    if (!actor.alive) return;
+    actor.uses.prov = (actor.uses.prov || 0) + 1;
+    target.extraVotes += 2;
+    const evIdx = actor.nightEvents.push({
+      kind: 'act', actor: actor.id, target: target.id, role: 'prov', camp: actor.camp, result: 'ok'
+    }) - 1;
+    queuePrivateLog(actor, g.day, [
+      { type: 'role', c: actor.camp, role: 'prov' },
+      { type: 'char', id: target.id },
+      { type: 'mark', val: 'ok' }
+    ], evIdx);
+  });
+
   // 本物のドクターの結果確定
   docAttempts.forEach(({ actor, targetId, evObj, evIdx }) => {
     const isRevived = revivedSuccessTargets.has(targetId);
@@ -1187,7 +1261,7 @@ function resolveNightPhase() {
     ], evIdx);
   });
 
-  // ばかドクターが訪問した対象側にも「ドクターが来た」ことを通知（モーション＆個人ログ）
+  // ばかドクター訪問通知
   foolDocVisits.forEach(({ target }) => {
     if (!target || !target.alive) return;
     if (revivedSuccessTargets.has(target.id)) return;
@@ -1261,7 +1335,27 @@ function resolveNightPhase() {
         { type: 'char', id: target.id },
         { type: 'mark', val: 'ok' }
       ], evIdx);
-      nextMorningRats.push({ actor: actor.id, target: target.id, isFool });
+
+      // バカのねずみは村内のランダムな別役職を表示
+      let revealedC = target.rc;
+      let revealedRole = target.trueRole;
+      if (isFool) {
+        const fakePool = [
+          ...G.map(x => ({ c: 'g', role: x })),
+          ...R.map(x => ({ c: 'r', role: x })),
+          ...B.map(x => ({ c: 'b', role: x }))
+        ].filter(x => !(x.c === target.rc && x.role === target.trueRole));
+        const pick = rand(fakePool);
+        revealedC = pick.c;
+        revealedRole = pick.role;
+      }
+      nextMorningRats.push({
+        actor: actor.id,
+        target: target.id,
+        c: revealedC,
+        role: revealedRole,
+        roleText: roleLabel(revealedC, revealedRole)
+      });
     } else if (r === 'look') {
       let visitorIds = [];
       if (!isFool) {
@@ -1371,7 +1465,13 @@ function startMorningSequence(gid) {
     });
 
     if (validRats.length > 0) {
-      g.morningRats = validRats.map(r => ({ actor: r.actor, target: r.target }));
+      g.morningRats = validRats.map(r => ({
+        actor: r.actor,
+        target: r.target,
+        c: r.c,
+        role: r.role,
+        roleText: r.roleText
+      }));
       playMorningRats(gid, 0);
       return;
     }
@@ -1391,7 +1491,8 @@ function playMorningRats(gid, idx) {
     addPublicLog(g.day, [
       { type: 'role', c: 'g', role: 'rat' },
       { type: 'char', id: rInfo.actor },
-      { type: 'char', id: rInfo.target }
+      { type: 'char', id: rInfo.target },
+      { type: 'role', c: rInfo.c, role: rInfo.role }
     ]);
     broadcastState();
 
@@ -1484,9 +1585,10 @@ function checkGameOver() {
     }
   }
 
+  // 赤陣営勝利条件：他陣営の生存人数が赤陣営より少なくなった時（同数では終了しない）
   if (aliveR.length > 0 && aliveSK.length === 0 && aliveMag.length === 0 && aliveBom.length === 0) {
     const nonR = alive.length - aliveR.length;
-    if (aliveR.length >= nonR) {
+    if (aliveR.length > nonR) {
       const winners = new Set(g.players.filter(p => p.rc === 'r').map(p => p.id));
       alive.filter(p => p.sur).forEach(p => winners.add(p.id));
       g.players.filter(p => p.ghostWon).forEach(p => winners.add(p.id));
@@ -1535,24 +1637,24 @@ function buildPlayerView(uid) {
 
   const timeline = [...g.publicLogs, ...mePlayer.privateLogs].sort((a, b) => a.day - b.day);
 
-  // 自分が死んでいる時は昼・夜を問わず全員の役職が見える
   const isMeDead = !mePlayer.alive;
   const spMode = g.specialMode || 'none';
 
   const playersView = g.players.map(p => {
     const isMate = (mePlayer.rc === 'r' && p.rc === 'r' && p.id !== mePlayer.id);
 
-    let knownFactionTag = '';
+    // 狂信・囁く狂人モードは具体的な役職ではなく陣営のみ表示
+    let knownFactionCamp = '';
     if (p.id !== mePlayer.id) {
       if (spMode === 'fanatic') {
         if (mePlayer.rc === 'b' && p.rc === 'r') {
-          knownFactionTag = `赤:${roleLabel(p.rc, p.trueRole)}`;
+          knownFactionCamp = 'r';
         }
       } else if (spMode === 'whisper') {
         if (mePlayer.rc === 'b' && p.rc === 'r') {
-          knownFactionTag = `赤:${roleLabel(p.rc, p.trueRole)}`;
+          knownFactionCamp = 'r';
         } else if (mePlayer.rc === 'r' && p.rc === 'b') {
-          knownFactionTag = `青:${roleLabel(p.rc, p.trueRole)}`;
+          knownFactionCamp = 'b';
         }
       }
     }
@@ -1577,30 +1679,45 @@ function buildPlayerView(uid) {
       isAsh: p.isAsh,
       bombed: p.bombed,
       mate: isMate,
-      knownFactionTag,
+      knownFactionCamp,
       rev: p.rev || null,
       deadReveal,
       fullRoleData
     };
   });
 
-  let mySlotIdx = g.roleBarBase.findIndex(
-    slot => slot.c === mePlayer.camp && slot.role === mePlayer.er
-  );
-  if (mySlotIdx === -1) {
-    mySlotIdx = g.roleBarBase.findIndex(
-      slot => slot.c === mePlayer.camp && slot.role === null
-    );
-  }
+  // 上部役職バー：自分以外の場所は 緑 → 赤 → 青 の順、各陣営内はランダムが一番左・確定役は右（同じ役職が隣同士）
+  const campOrder = { g: 0, r: 1, b: 2 };
   const otherSlots = [];
   let mySlotItem = null;
-  g.roleBarBase.forEach((slot, idx) => {
-    if (idx === mySlotIdx) {
-      mySlotItem = { c: slot.c, role: slot.role, isMe: true };
+
+  g.roleBarBase.forEach(slot => {
+    if (slot.slotIdx === mePlayer.slotIdx) {
+      mySlotItem = {
+        c: mePlayer.camp,
+        role: mePlayer.er,
+        isMe: true
+      };
     } else {
-      otherSlots.push({ c: slot.c, role: slot.role, isMe: false });
+      otherSlots.push({
+        c: slot.c,
+        role: slot.role,
+        isMe: false
+      });
     }
   });
+
+  otherSlots.sort((a, b) => {
+    const ca = campOrder[a.c] ?? 9;
+    const cb = campOrder[b.c] ?? 9;
+    if (ca !== cb) return ca - cb;
+    const aRand = !a.role;
+    const bRand = !b.role;
+    if (aRand !== bRand) return aRand ? -1 : 1;
+    if (!a.role && !b.role) return 0;
+    return String(a.role).localeCompare(String(b.role));
+  });
+
   const roleBar = mySlotItem ? [...otherSlots, mySlotItem] : otherSlots;
 
   const bombsCount = g.players.filter(x => x.alive && x.bombPlanted).length;

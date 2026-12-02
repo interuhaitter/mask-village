@@ -666,6 +666,23 @@
       }
     }
 
+    @media (max-width: 640px) {
+      body.in-lobby {
+        height: auto;
+        min-height: 100dvh;
+        overflow-y: auto;
+      }
+
+      #lobbyScreen {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+      }
+
+      .lobby-col {
+        max-height: 360px;
+      }
+    }
+
     .lobby-col {
       background: var(--card);
       border: 1px solid #2d3646;
@@ -1094,18 +1111,6 @@
       line-height: 1;
     }
 
-    /* ロビー役職リスト（まとめ表示） */
-    .role-group-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #121722;
-      border: 1px solid #2d3646;
-      border-radius: 10px;
-      padding: 6px 10px;
-      margin-bottom: 6px;
-    }
-
     .role-group-left {
       display: flex;
       align-items: center;
@@ -1118,16 +1123,6 @@
       font-weight: 800;
       color: #fbbf24;
       margin-left: 2px;
-    }
-
-    .role-group-btns {
-      display: flex;
-      gap: 6px;
-    }
-
-    .role-group-btns button {
-      padding: 4px 11px;
-      font-size: 15px;
     }
 
     /* 楕円ビレッジエリア（周囲の大地と一体化した村の地面） */
@@ -1146,7 +1141,6 @@
       width: min(95vw, 1120px);
       height: min(74dvh, 660px);
       margin: 0 auto;
-      /* 周囲の草原と自然に溶け込む広場の地面グラデーション */
       background: radial-gradient(ellipse at center, #fefce8 0%, #f0fdf4 44%, #bbf7d0 74%, rgba(134, 239, 172, 0.25) 100%);
       border-radius: 50%;
       border: 2px solid rgba(255, 255, 255, 0.38);
@@ -1158,7 +1152,6 @@
     }
 
     .village-wrap.night-mode {
-      /* 夜の地面とシームレスに馴染む夜間の村広場 */
       background: radial-gradient(ellipse at center, #1d2a42 0%, #142034 48%, #0e1829 78%, rgba(14, 24, 41, 0.3) 100%);
       border-color: rgba(148, 163, 184, 0.14);
       box-shadow: inset 0 0 48px rgba(4, 8, 18, 0.65);
@@ -1492,6 +1485,16 @@
       color: #ffa198;
     }
 
+    .house-node.is-known-b .house-name {
+      border-color: #2563eb;
+      color: #1d4ed8;
+    }
+
+    .village-wrap.night-mode .house-node.is-known-b .house-name {
+      border-color: var(--b);
+      color: #79c0ff;
+    }
+
     .house-sub {
       font-size: 10px;
       color: #475569;
@@ -1578,7 +1581,6 @@
       z-index: 44 !important;
     }
 
-    /* 夜の行動で帰宅するとき：不透明のまま自分の家の玄関までしっかり歩いて戻る */
     /* 夜の行動で帰宅するとき：自分の家の玄関まで歩いてドアの中へ吸い込まれて消える */
     .char-node.night-returning {
       opacity: 0;
@@ -1794,7 +1796,7 @@
       }
     }
 
-    /* 朝の死体発見ズーム後の役職ポップアップ（4.6s） */
+    /* 朝の死体発見ズーム・ねずみ調査の役職ポップアップ（4.6s） */
     .death-reveal-popup {
       position: absolute;
       transform: translate(-50%, -125%);
@@ -2419,11 +2421,11 @@
               <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">👁️ 特殊モード（ホストのみ変更可）</div>
               <label class="mode-check-label">
                 <input type="checkbox" id="chkFanaticMode" onchange="toggleSpecialMode('fanatic')">
-                <span>狂信者モード（青役職から赤役職が全員わかる）</span>
+                <span>狂信者モード（青役職から赤陣営が全員わかる）</span>
               </label>
               <label class="mode-check-label">
                 <input type="checkbox" id="chkWhisperMode" onchange="toggleSpecialMode('whisper')">
-                <span>囁く狂人モード（青役職と赤役職がお互い全員わかる）</span>
+                <span>囁く狂人モード（青役職と赤陣営がお互い全員わかる）</span>
               </label>
             </div>
 
@@ -2563,7 +2565,7 @@
       nightEvent: 8200,        // 夜の役職行動1件あたり（往路・実行・退室・帰宅入室）
       nightEmpty: 1500,        // 夜の役職行動0件時
       morningDeath: 4800,      // 朝の死体発見ズーム1件あたり
-      morningRat: 4800,        // 朝のねずみ指さし1件あたり
+      morningRat: 5200,        // 朝のねずみ指さし1件あたり
       exile: 7500,             // 昼の追放演出
       toResult: 2500           // 決着オーバーレイ
     };
@@ -2583,21 +2585,22 @@
     // ★ 全役職の能力説明データ
     const ROLE_DESCRIPTIONS = {
       'g:': {name: '緑ランダム', camp: 'g', desc: '緑陣営（村人側）の全役職の中からランダムに抽選されます。全ての赤陣営・危険な第三陣営を追放すれば勝利します。'},
-      'g:rat': {name: 'ねずみ', camp: 'g', desc: '夜に1人を調査し、翌朝になると対象が「誰の家を訪れたか（または外出していないか）」を全員の前で指さして公表します（試合中1回まで）。'},
+      'g:rat': {name: 'ねずみ', camp: 'g', desc: '夜に1人を調査し、翌朝になると対象の役職を全員の前で指さして公表します（試合中1回まで）。'},
       'g:inv': {name: 'インベスティゲーター', camp: 'g', desc: '夜に1人を調査し、その人の役職を含む「2つの役職候補」を突き止めます。結果は対象の家の下にアイコンで残ります。'},
       'g:pol': {name: 'ポリス', camp: 'g', desc: '夜に1人の家の前で見張り、対象が夜に外出しようとしたら阻止して夜の行動を封じます（2夜連続で同じ対象は不可）。'},
-      'g:trap': {name: 'トラッパー', camp: 'g', desc: '夜に1人の家に罠を仕掛け、その夜にその家へ最初に訪れた訪問者の行動を阻止します（試合中2回まで）。'},
+      'g:trap': {name: 'トラッパー', camp: 'g', desc: '夜に1人の家に罠を仕掛け、その夜にその家へ最初に訪れた訪問者の行動を阻止します（試合中何度でも使用可能）。'},
       'g:look': {name: 'ルックアウト', camp: 'g', desc: '夜に1人の家を見張り、その夜にその家を訪れた全プレイヤーを目撃して確認できます（試合中何度でも使用可能）。'},
       'g:trk': {name: 'トラッカー', camp: 'g', desc: '夜に1人を追跡し、その人が夜にどの家へ移動したか足跡を辿って特定します（2夜連続で同じ対象は不可・試合中何度でも使用可能）。'},
       'g:prov': {name: '挑発者', camp: 'g', desc: '夜に1人を挑発し、翌朝の時点で対象に事前に2票が入った状態にします（試合中2回まで）。昼には通常通り投票も可能です。'},
       'g:doc': {name: 'ドクター', camp: 'g', desc: '夜に1人を治療し、その夜に襲撃されて死亡するのを防ぎます（2夜連続で同じ対象は不可）。'},
       'g:fool': {name: 'バカ', camp: 'g', desc: '村の中にいる緑役職（挑発者以外）のいずれかだと思い込んでいますが、実際には誤った結果や空振りの能力しか発動しない特殊枠です。'},
       'r:': {name: '赤ランダム', camp: 'r', desc: '赤陣営（インポスター側）の全役職の中からランダムに抽選されます。'},
+      'r:imp': {name: 'インポスター', camp: 'r', desc: '赤陣営の殺害能力を持つメンバーです。'},
       'r:blm': {name: 'ブレイマー', camp: 'r', desc: 'インポスターの襲撃能力に加え、夜に1人を塗り替えて死亡時・インベ・ねずみ等の判定結果を赤役職として表示させます（試合中2回まで）。'},
       'r:cln': {name: 'クリーナー', camp: 'r', desc: 'インポスターの襲撃能力に加え、夜に掃除した対象が死亡した際に正体を「???（黄色枠の？アイコン）」として隠蔽できます。'},
       'b:': {name: '青ランダム', camp: 'b', desc: '緑とも赤とも異なる独自の勝利条件を持つ第三陣営の全役職の中からランダムに抽選されます。'},
       'b:sk': {name: 'シリアルキラー', camp: 'b', desc: '夜に1人を襲撃（キル）できる単独殺人鬼です。キルした相手の死体は正体不明（???）になります。最後まで生き残ると単独勝利します。'},
-      'b:mag': {name: '魔術師', camp: 'b', desc: '夜に1人の役職を推理して当てると雷を落として倒します。推理を外すと自分が灰になって死亡します。'},
+      'b:mag': {name: '魔術師', camp: 'b', desc: '夜に1人の役職を推理して当てると雷を落として倒します（赤陣営は「インポスター」で正解）。推理を外すと自分が灰になって死亡します。'},
       'b:gho': {name: 'ゴースト', camp: 'b', desc: '昼の投票で追放（処刑）されると勝利条件を達成し、さらに自分に投票した相手1人を道連れにします。'},
       'b:bom': {name: 'ボマー', camp: 'b', desc: '夜に1人の家へ爆弾を仕掛け、別の夜に「起爆」を選ぶと爆弾を仕掛けた全ての家をまとめて爆破します。'},
       'b:thf': {name: 'シーフ', camp: 'b', desc: '夜に1人を殺害してその役職をコピーします（試合中1回まで）。ドクター蘇生等で殺害を阻まれるとコピーできず、奪った役職は翌朝に判明します。'},
@@ -2634,15 +2637,15 @@
 
       tip.className = `role-tooltip camp-${c}`;
       tip.innerHTML = `
-    <div class="role-tooltip-head">
-      ${renderRoleIcon(c, role, 'sm', false)}
-      <div>
-        <div class="role-tooltip-title">${info.name}</div>
-        <span class="badge c-${c}" style="font-size:10px; padding:1px 6px; margin-top:2px;">${campNames[c] || ''}</span>
-      </div>
-    </div>
-    <div class="role-tooltip-desc">${info.desc}</div>
-  `;
+        <div class="role-tooltip-head">
+          ${renderRoleIcon(c, role, 'sm', false)}
+          <div>
+            <div class="role-tooltip-title">${info.name}</div>
+            <span class="badge c-${c}" style="font-size:10px; padding:1px 6px; margin-top:2px;">${campNames[c] || ''}</span>
+          </div>
+        </div>
+        <div class="role-tooltip-desc">${info.desc}</div>
+      `;
       tip.classList.remove('hidden');
 
       const rect = anchorEl.getBoundingClientRect();
@@ -2763,17 +2766,17 @@
 
     function renderAshPileSvg(size = 56) {
       return `
-    <svg width="${size}" height="${size}" viewBox="0 0 64 64" style="display:block; margin:0 auto; filter:drop-shadow(0 3px 4px rgba(0,0,0,0.5));">
-      <ellipse cx="32" cy="54" rx="24" ry="6" fill="#475569"/>
-      <path d="M10 53 Q18 34 32 30 Q46 34 54 53 Z" fill="#94a3b8" stroke="#334155" stroke-width="2"/>
-      <path d="M17 53 Q24 39 32 36 Q40 39 47 53 Z" fill="#cbd5e1"/>
-      <path d="M23 44 Q28 41 34 45 M35 41 Q40 43 44 48" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round"/>
-      <circle cx="14" cy="55" r="1.8" fill="#94a3b8"/>
-      <circle cx="51" cy="54" r="2" fill="#94a3b8"/>
-      <circle cx="28" cy="24" r="1.4" fill="#cbd5e1" opacity="0.7"/>
-      <circle cx="36" cy="21" r="1.2" fill="#94a3b8" opacity="0.6"/>
-    </svg>
-  `;
+        <svg width="${size}" height="${size}" viewBox="0 0 64 64" style="display:block; margin:0 auto; filter:drop-shadow(0 3px 4px rgba(0,0,0,0.5));">
+          <ellipse cx="32" cy="54" rx="24" ry="6" fill="#475569"/>
+          <path d="M10 53 Q18 34 32 30 Q46 34 54 53 Z" fill="#94a3b8" stroke="#334155" stroke-width="2"/>
+          <path d="M17 53 Q24 39 32 36 Q40 39 47 53 Z" fill="#cbd5e1"/>
+          <path d="M23 44 Q28 41 34 45 M35 41 Q40 43 44 48" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="14" cy="55" r="1.8" fill="#94a3b8"/>
+          <circle cx="51" cy="54" r="2" fill="#94a3b8"/>
+          <circle cx="28" cy="24" r="1.4" fill="#cbd5e1" opacity="0.7"/>
+          <circle cx="36" cy="21" r="1.2" fill="#94a3b8" opacity="0.6"/>
+        </svg>
+      `;
     }
 
     function renderCharacterSvg(colorObj, isDead, size = 56, isAsh = false) {
@@ -2784,36 +2787,36 @@
       const eyes = isDead
         ? `<path d="M22 25 L27 30 M27 25 L22 30 M37 25 L42 30 M42 25 L37 30" stroke="#111" stroke-width="2.5" stroke-linecap="round"/>`
         : `<circle cx="26" cy="27" r="2.8" fill="#111"/><circle cx="40" cy="27" r="2.8" fill="#111"/>
-       <circle cx="27" cy="26" r="1" fill="#fff"/><circle cx="41" cy="26" r="1" fill="#fff"/>`;
+           <circle cx="27" cy="26" r="1" fill="#fff"/><circle cx="41" cy="26" r="1" fill="#fff"/>`;
       return `
-    <svg width="${size}" height="${size}" viewBox="0 0 64 64" style="display:block; margin:0 auto; overflow:visible; filter:drop-shadow(0 3px 4px rgba(0,0,0,0.45));">
-      <ellipse class="char-foot-l" cx="24" cy="56" rx="6.2" ry="4" fill="#1e293b"/>
-      <ellipse class="char-foot-r" cx="40" cy="56" rx="6.2" ry="4" fill="#1e293b"/>
-      <g class="char-body-group">
-        <path d="M16 54 C14 36, 16 12, 32 12 C48 12, 50 36, 48 54 Z" fill="${c.hex}" stroke="#0f172a" stroke-width="2.5"/>
-        <ellipse cx="33" cy="28" rx="13" ry="11" fill="${c.light}" stroke="#0f172a" stroke-width="2"/>
-        <path d="M17 38 Q32 45 47 38" fill="none" stroke="#0f172a" stroke-width="2.2"/>
-        ${eyes}
-        <path d="M29 32 Q33 37 37 32 Q33 30 29 32 Z" fill="#ffb300" stroke="#0f172a" stroke-width="1.5"/>
-      </g>
-    </svg>
-  `;
+        <svg width="${size}" height="${size}" viewBox="0 0 64 64" style="display:block; margin:0 auto; overflow:visible; filter:drop-shadow(0 3px 4px rgba(0,0,0,0.45));">
+          <ellipse class="char-foot-l" cx="24" cy="56" rx="6.2" ry="4" fill="#1e293b"/>
+          <ellipse class="char-foot-r" cx="40" cy="56" rx="6.2" ry="4" fill="#1e293b"/>
+          <g class="char-body-group">
+            <path d="M16 54 C14 36, 16 12, 32 12 C48 12, 50 36, 48 54 Z" fill="${c.hex}" stroke="#0f172a" stroke-width="2.5"/>
+            <ellipse cx="33" cy="28" rx="13" ry="11" fill="${c.light}" stroke="#0f172a" stroke-width="2"/>
+            <path d="M17 38 Q32 45 47 38" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+            ${eyes}
+            <path d="M29 32 Q33 37 37 32 Q33 30 29 32 Z" fill="#ffb300" stroke="#0f172a" stroke-width="1.5"/>
+          </g>
+        </svg>
+      `;
     }
 
     // サバイバーの盾が割れるSVG
     function renderBreakingShieldSvg() {
       return `
-    <div class="shield-break-wrap">
-      <svg width="64" height="64" viewBox="0 0 64 64" style="overflow:visible;">
-        <g class="shield-half-left">
-          <path d="M32 8 L14 15 V30 C14 42 22 50 32 54 L29 38 L34 26 L30 16 Z" fill="#388bfd" stroke="#ffffff" stroke-width="2.2"/>
-        </g>
-        <g class="shield-half-right">
-          <path d="M32 8 L50 15 V30 C50 42 42 50 32 54 L29 38 L34 26 L30 16 Z" fill="#1d4ed8" stroke="#ffffff" stroke-width="2.2"/>
-        </g>
-      </svg>
-    </div>
-  `;
+        <div class="shield-break-wrap">
+          <svg width="64" height="64" viewBox="0 0 64 64" style="overflow:visible;">
+            <g class="shield-half-left">
+              <path d="M32 8 L14 15 V30 C14 42 22 50 32 54 L29 38 L34 26 L30 16 Z" fill="#388bfd" stroke="#ffffff" stroke-width="2.2"/>
+            </g>
+            <g class="shield-half-right">
+              <path d="M32 8 L50 15 V30 C50 42 42 50 32 54 L29 38 L34 26 L30 16 Z" fill="#1d4ed8" stroke="#ffffff" stroke-width="2.2"/>
+            </g>
+          </svg>
+        </div>
+      `;
     }
 
     // ---- 四角い役職アイコンSVG生成 ----
@@ -2900,10 +2903,10 @@
       const cls = sizeMode === 'xs' ? 'xs' : (sizeMode === 'sm' ? 'sm' : (sizeMode === 'lg' ? 'lg' : ''));
       const px = sizeMode === 'xs' ? 13 : (sizeMode === 'sm' ? 18 : (sizeMode === 'lg' ? 46 : 24));
       return `
-    <span class="role-sq-icon camp-${effectiveCamp} ${cls} ${isMineSlot ? 'is-mine-slot' : ''}">
-      <svg width="${px}" height="${px}" viewBox="0 0 32 32">${svgInner}</svg>
-    </span>
-  `;
+        <span class="role-sq-icon camp-${effectiveCamp} ${cls} ${isMineSlot ? 'is-mine-slot' : ''}">
+          <svg width="${px}" height="${px}" viewBox="0 0 32 32">${svgInner}</svg>
+        </span>
+      `;
     }
 
     // 統合タイムラインログのレンダリング
@@ -2922,19 +2925,19 @@
             const col = p ? (COLORS[p.color] || COLORS[0]) : COLORS[0];
             const pName = p ? p.name : '?';
             return `
-          <span class="log-char-chip">
-            ${renderCharacterSvg(col, false, 20, false)}
-            <span style="color:${col.light};">${pName}</span>
-          </span>
-        `;
+              <span class="log-char-chip">
+                ${renderCharacterSvg(col, false, 20, false)}
+                <span style="color:${col.light};">${pName}</span>
+              </span>
+            `;
           }
           if (ic.type === 'grayChar') {
             return `
-          <span class="log-char-chip">
-            ${renderCharacterSvg(GRAY_COLOR, false, 20, false)}
-            <span style="color:#94a3b8;">誰か</span>
-          </span>
-        `;
+              <span class="log-char-chip">
+                ${renderCharacterSvg(GRAY_COLOR, false, 20, false)}
+                <span style="color:#94a3b8;">誰か</span>
+              </span>
+            `;
           }
           if (ic.type === 'role') return renderRoleIcon(ic.c, ic.role, 'sm', false);
           if (ic.type === 'skull') return renderRoleIcon('n', 'skull', 'sm', false);
@@ -2949,12 +2952,12 @@
         }).join('');
 
         return `
-      <div class="log-entry ${isPriv ? 'is-private' : ''}">
-        <span class="log-day-tag">D${entry.day}</span>
-        ${isPriv ? `<span class="log-priv-tag" title="個人ログ">🔒</span>` : ''}
-        ${iconsHtml ? `<div class="log-icons-row">${iconsHtml}</div>` : ''}
-      </div>
-    `;
+          <div class="log-entry ${isPriv ? 'is-private' : ''}">
+            <span class="log-day-tag">D${entry.day}</span>
+            ${isPriv ? `<span class="log-priv-tag" title="個人ログ">🔒</span>` : ''}
+            ${iconsHtml ? `<div class="log-icons-row">${iconsHtml}</div>` : ''}
+          </div>
+        `;
       }).join('');
     }
 
@@ -3026,8 +3029,7 @@
         document.getElementById('debugAbortBtn').classList.add('hidden');
         renderLobby(state, isHost);
       } else if (state.showResult) {
-        document.body.classList.remove('in-game', 'is-day', 'is-night');
-        document.body.classList.remove('in-lobby');
+        document.body.classList.remove('in-game', 'is-day', 'is-night', 'in-lobby');
         document.getElementById('skyBackdrop').classList.add('hidden');
         clearNightPlayback();
         closeModal();
@@ -3053,7 +3055,7 @@
     let lastLobbyChatCount = 0;
 
     function renderLobby(state, isHost) {
-      const {COLORS, N, G, B, DEFAULT_RANDOM_POOLS} = state.meta;
+      const {COLORS, N, G, B} = state.meta;
       const meUser = state.users.find(u => u.uid === uid);
       if (meUser && typeof meUser.color === 'number') {
         localStorage.setItem('mv_color', meUser.color);
@@ -3070,28 +3072,28 @@
         let hostControls = '';
         if (isHost && !isMe) {
           hostControls = `
-        <div class="lobby-user-actions">
-          ${u.online ? `<button class="secondary" onclick="transferHost('${u.uid}')">👑 譲渡</button>` : ''}
-          <button class="danger" onclick="kickUser('${u.uid}')">キック</button>
-        </div>
-      `;
+            <div class="lobby-user-actions">
+              ${u.online ? `<button class="secondary" onclick="transferHost('${u.uid}')">👑 譲渡</button>` : ''}
+              <button class="danger" onclick="kickUser('${u.uid}')">キック</button>
+            </div>
+          `;
         }
         return `
-      <div class="lobby-user-row">
-        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-          <span style="display:inline-block; width:12px; height:12px; border-radius:50%; background:${col.hex}; border:1px solid #fff; flex-shrink:0;"></span>
-          <strong style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${u.name}</strong>
-          ${isTargetHost ? '<span class="badge c-b">👑</span>' : ''}
-          ${isMe ? '<span style="font-size:11px; color:var(--muted);">(あなた)</span>' : ''}
-          ${u.online ? '' : '<span style="font-size:11px; color:#ff7b72;">(オフ)</span>'}
-        </div>
-        ${hostControls}
-      </div>
-    `;
+          <div class="lobby-user-row" style="border-color:${col.hex};">
+            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+              <span style="display:inline-block; width:12px; height:12px; border-radius:50%; background:${col.hex}; border:1px solid #fff; flex-shrink:0;"></span>
+              <strong style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(u.name)}</strong>
+              ${isTargetHost ? '<span class="badge c-b">👑</span>' : ''}
+              ${isMe ? '<span style="font-size:11px; color:var(--muted);">(あなた)</span>' : ''}
+              ${u.online ? '' : '<span style="font-size:11px; color:#ff7b72;">(オフ)</span>'}
+            </div>
+            ${hostControls}
+          </div>
+        `;
       }).join('');
 
-      // 2. 全ての役職欄（ドクター、ばか、クリーナー、ブレイマー、その他の緑赤共通役職、青役職）
-      const sharedRoles = G.filter(r => r !== 'doc'); // rat, inv, pol, trap, look, trk, prov
+      // 2. 全ての役職欄
+      const sharedRoles = G.filter(r => r !== 'doc');
       const catalogItems = [
         {kind: 'single', c: 'g', role: 'doc', name: N.doc},
         {kind: 'single', c: 'g', role: 'fool', name: N.fool},
@@ -3107,36 +3109,36 @@
         if (isHost) {
           if (item.kind === 'dual') {
             btnsHtml = `
-          <div class="catalog-btns">
-            <button class="btn-add-g" title="緑（イノセント）として追加" onclick="adjustRoleCount('g', '${item.role}', 1)">＋</button>
-            <button class="btn-add-r" title="赤（インポスター）として追加" onclick="adjustRoleCount('r', '${item.role}', 1)">＋</button>
-          </div>
-        `;
+              <div class="catalog-btns">
+                <button class="btn-add-g" title="緑（イノセント）として追加" onclick="adjustRoleCount('g', '${item.role}', 1)">＋</button>
+                <button class="btn-add-r" title="赤（インポスター）として追加" onclick="adjustRoleCount('r', '${item.role}', 1)">＋</button>
+              </div>
+            `;
           } else {
             const cls = item.c === 'g' ? 'btn-add-g' : (item.c === 'r' ? 'btn-add-r' : 'btn-add-b');
             btnsHtml = `
-          <div class="catalog-btns">
-            <button class="${cls}" onclick="adjustRoleCount('${item.c}', '${item.role}', 1)">＋</button>
-          </div>
-        `;
+              <div class="catalog-btns">
+                <button class="${cls}" onclick="adjustRoleCount('${item.c}', '${item.role}', 1)">＋</button>
+              </div>
+            `;
           }
         }
         return `
-      <div class="catalog-row">
-        <div class="catalog-left"
-             data-camp="${iconCamp}" data-role="${item.role}"
-             onmouseenter="onRoleIconEnter(this)"
-             onmouseleave="onRoleIconLeave()"
-             onclick="onRoleIconClick(event, this)">
-          ${renderRoleIcon(iconCamp, item.role, 'sm')}
-          <span class="catalog-name">${item.name}</span>
-        </div>
-        ${btnsHtml}
-      </div>
-    `;
+          <div class="catalog-row ${item.kind === 'dual' ? 'camp-border-dual' : 'camp-border-' + item.c}">
+            <div class="catalog-left"
+                 data-camp="${iconCamp}" data-role="${item.role}"
+                 onmouseenter="onRoleIconEnter(this)"
+                 onmouseleave="onRoleIconLeave()"
+                 onclick="onRoleIconClick(event, this)">
+              ${renderRoleIcon(iconCamp, item.role, 'sm')}
+              <span class="catalog-name">${item.name}</span>
+            </div>
+            ${btnsHtml}
+          </div>
+        `;
       }).join('');
 
-      // 3. 役職構成欄（イノセント・インポスター・ニュートラルに分離）
+      // 3. 役職構成欄
       document.getElementById('slotCountText').textContent = state.slots.length;
       ['g', 'r', 'b'].forEach(camp => {
         const addBtn = document.getElementById(`addRand${camp.toUpperCase()}`);
@@ -3162,21 +3164,21 @@
           listEl.innerHTML = `<div style="font-size:11px; color:var(--muted); padding:3px 4px;">なし</div>`;
         } else {
           listEl.innerHTML = groups.map(g => `
-        <div class="comp-item-row">
-          <div class="role-group-left"
-               data-camp="${g.c}" data-role="${g.role || ''}"
-               onmouseenter="onRoleIconEnter(this)"
-               onmouseleave="onRoleIconLeave()"
-               onclick="onRoleIconClick(event, this)">
-            ${renderRoleIcon(g.c, g.role, 'sm')}
-            <span style="font-size:12px; font-weight:bold;">${g.label}</span>
-            <span class="role-count-tag" style="font-size:13px;">×${g.count}</span>
-          </div>
-          ${isHost ? `
-            <button class="secondary" style="padding:2px 9px; font-size:14px;" onclick="adjustRoleCount('${g.c}', '${g.role || ''}', -1)">−</button>
-          ` : ''}
-        </div>
-      `).join('');
+            <div class="comp-item-row camp-border-${g.c}">
+              <div class="role-group-left"
+                   data-camp="${g.c}" data-role="${g.role || ''}"
+                   onmouseenter="onRoleIconEnter(this)"
+                   onmouseleave="onRoleIconLeave()"
+                   onclick="onRoleIconClick(event, this)">
+                ${renderRoleIcon(g.c, g.role, 'sm')}
+                <span style="font-size:12px; font-weight:bold;">${g.label}</span>
+                <span class="role-count-tag" style="font-size:13px;">×${g.count}</span>
+              </div>
+              ${isHost ? `
+                <button class="secondary" style="padding:2px 9px; font-size:14px;" onclick="adjustRoleCount('${g.c}', '${g.role || ''}', -1)">−</button>
+              ` : ''}
+            </div>
+          `).join('');
         }
       });
 
@@ -3185,7 +3187,7 @@
       startBtn.classList.toggle('hidden', !isHost);
       startBtn.disabled = state.errors.length > 0;
 
-      // 4-上. 設定欄（色・特殊モード・ランダム設定）
+      // 4-上. 設定欄
       const takenByOthers = new Map();
       state.users.forEach(u => {
         if (u.uid !== uid) takenByOthers.set(u.color, u.name);
@@ -3194,12 +3196,12 @@
         const isSelected = meUser && meUser.color === c.id;
         const owner = takenByOthers.get(c.id);
         return `
-      <div class="color-chip ${isSelected ? 'selected' : ''} ${owner ? 'taken' : ''}"
-           onclick="${owner ? '' : `selectColor(${c.id})`}">
-        ${renderCharacterSvg(c, false, 30)}
-        <span>${c.name}</span>
-      </div>
-    `;
+          <div class="color-chip ${isSelected ? 'selected' : ''} ${owner ? 'taken' : ''}"
+               onclick="${owner ? '' : `selectColor(${c.id})`}">
+            ${renderCharacterSvg(c, false, 30)}
+            <span>${c.name}</span>
+          </div>
+        `;
       }).join('');
 
       const spMode = (state.settings && state.settings.specialMode) || 'none';
@@ -3214,18 +3216,18 @@
         renderRandomPoolModalContent(activeRandomPoolCamp);
       }
 
-      // 4-下. コメント欄（新しいほど下、古いものは上に流れる）
+      // 4-下. コメント欄
       const chatListEl = document.getElementById('lobbyChatList');
       const prevBottom = chatListEl.scrollHeight - chatListEl.scrollTop - chatListEl.clientHeight;
       const msgs = state.chatMessages || [];
       chatListEl.innerHTML = msgs.map(m => {
         const col = COLORS[m.color] || COLORS[0];
         return `
-      <div class="lobby-chat-msg">
-        <span style="font-weight:bold; color:${col.light};">${m.name}:</span>
-        <span>${escapeHtml(m.text)}</span>
-      </div>
-    `;
+          <div class="lobby-chat-msg">
+            <span style="font-weight:bold; color:${col.light};">${escapeHtml(m.name)}:</span>
+            <span>${escapeHtml(m.text)}</span>
+          </div>
+        `;
       }).join('');
       if (msgs.length !== lastLobbyChatCount || prevBottom < 24) {
         lastLobbyChatCount = msgs.length;
@@ -3285,12 +3287,12 @@
         const checked = poolSet.has(r);
         const label = (camp === 'r' && G.includes(r)) ? `赤${N[r]}` : N[r];
         return `
-      <label style="display:flex; align-items:center; gap:6px; background:#121722; border:1px solid #2d3646; border-radius:8px; padding:6px 8px; cursor:${isHost ? 'pointer' : 'default'}; opacity:${checked ? 1 : 0.45};">
-        <input type="checkbox" ${checked ? 'checked' : ''} ${isHost ? '' : 'disabled'} onchange="toggleRandomPoolRole('${camp}', '${r}', this.checked)">
-        ${renderRoleIcon(camp, r, 'xs', false)}
-        <span style="font-size:12px; font-weight:bold;">${label}</span>
-      </label>
-    `;
+          <label style="display:flex; align-items:center; gap:6px; background:#121722; border:1px solid #2d3646; border-radius:8px; padding:6px 8px; cursor:${isHost ? 'pointer' : 'default'}; opacity:${checked ? 1 : 0.45};">
+            <input type="checkbox" ${checked ? 'checked' : ''} ${isHost ? '' : 'disabled'} onchange="toggleRandomPoolRole('${camp}', '${r}', this.checked)">
+            ${renderRoleIcon(camp, r, 'xs', false)}
+            <span style="font-size:12px; font-weight:bold;">${label}</span>
+          </label>
+        `;
       }).join('');
     }
 
@@ -3315,33 +3317,9 @@
     function transferHost(targetUid) {socket.emit('transferHost', targetUid);}
     function kickUser(targetUid) {socket.emit('kickUser', targetUid);}
 
-    function updateNewRoleOptions() {
-      if (!currentState) return;
-      const {N, G, R, B, CN} = currentState.meta;
-      const camp = document.getElementById('newCampSelect').value;
-      const roleList = {
-        g: ['', ...G, 'fool'],
-        r: ['', ...R, ...G],
-        b: ['', ...B]
-      }[camp];
-      document.getElementById('newRoleSelect').innerHTML = roleList.map(r => {
-        let text = '';
-        if (r === '') text = `${CN[camp]}ランダム`;
-        else if (camp === 'r' && G.includes(r)) text = `赤${N[r]}`;
-        else text = N[r];
-        return `<option value="${r}">${text}</option>`;
-      }).join('');
-    }
-
     function selectColor(colorId) {
       localStorage.setItem('mv_color', colorId);
       socket.emit('selectColor', colorId);
-    }
-
-    function addSelectedSlot() {
-      const c = document.getElementById('newCampSelect').value;
-      const role = document.getElementById('newRoleSelect').value || null;
-      adjustRoleCount(c, role || '', 1);
     }
 
     function adjustRoleCount(c, roleStr, delta) {
@@ -3356,10 +3334,6 @@
       socket.emit('updateConfig', {totalPlayers: slots.length, slots});
     }
 
-    function syncConfig() {
-      const totalPlayers = parseInt(document.getElementById('totalInput').value, 10);
-      socket.emit('updateConfig', {totalPlayers});
-    }
     function startGame() {socket.emit('startGame');}
     function forceAdvance() {socket.emit('forceAdvance');}
     function backToLobby() {socket.emit('backToLobby');}
@@ -3384,30 +3358,30 @@
         ).join('');
 
         return `
-      <div class="result-row ${isWin ? 'is-winner' : ''}">
-        <div class="result-player-left">
-          ${renderCharacterSvg(col, !p.alive, 38, false)}
-          <div>
-            <div class="result-name">
-              ${p.name} ${isWin ? '👑' : ''}
+          <div class="result-row ${isWin ? 'is-winner' : ''}">
+            <div class="result-player-left">
+              ${renderCharacterSvg(col, !p.alive, 38, false)}
+              <div>
+                <div class="result-name">
+                  ${escapeHtml(p.name)} ${isWin ? '👑' : ''}
+                </div>
+                <div style="font-size:11px; color:${p.alive ? '#56d364' : '#8e9aaf'};">
+                  ${p.alive ? '生存' : (p.isAsh ? '⚱️ 灰化死亡' : '💀 死亡')}
+                </div>
+              </div>
             </div>
-            <div style="font-size:11px; color:${p.alive ? '#56d364' : '#8e9aaf'};">
-              ${p.alive ? '生存' : (p.isAsh ? '⚱️ 灰化死亡' : '💀 死亡')}
+            <div class="result-role-box">
+              ${roleIconsHtml}
+              <span>${rd.text}</span>
             </div>
           </div>
-        </div>
-        <div class="result-role-box">
-          ${roleIconsHtml}
-          <span>${rd.text}</span>
-        </div>
-      </div>
-    `;
+        `;
       }).join('');
 
       document.getElementById('resultLogBox').innerHTML = renderTimelineLogs(timeline, players, COLORS);
     }
 
-    // タイムラインログからもインベスティゲーターの調査結果を復元・同期（再接続時対策）
+    // タイムラインログからもインベスティゲーターの調査結果を復元・同期
     function syncInvResultsFromTimeline(view) {
       if (!view || !view.me || view.me.er !== 'inv' || !Array.isArray(view.timeline)) return;
       view.timeline.forEach(entry => {
@@ -3426,11 +3400,6 @@
     }
 
     // 夜の歩行＆アクション再生管理（1イベント = PHASE_TIMERS.nightEvent = 8200ms）
-    // step 0 (0ms〜2500ms): 往路歩行（自宅ドア → 相手の家の前）
-    // step 1 (2500ms〜3700ms): 実行（ドアに入ってキル/能力実行＆アイコン表示）
-    // step 2 (3700ms〜4300ms): 退室（相手の家のドアから手前へ出てくる）
-    // step 3 (4300ms〜7400ms): 帰還歩行（相手の家の前から自分の家のドアまで歩いて戻る）
-    // step 4 (7400ms〜8200ms): 帰宅入室（自分の家のドアの中へ吸い込まれて消える）
     function startNightEventSteps(ev, idx) {
       clearNightSubTimers();
       activeNightEvent = ev;
@@ -3567,17 +3536,17 @@
 
       // 上部の設定役職アイコン一覧（ホバー＆クリックで能力説明表示）
       document.getElementById('topRoleBar').innerHTML = (roleBar || []).map(item => `
-    <div class="role-bar-item"
-         data-camp="${item.c}" data-role="${item.role || ''}"
-         onmouseenter="onRoleIconEnter(this)"
-         onmouseleave="onRoleIconLeave()"
-         onclick="onRoleIconClick(event, this)">
-      ${renderRoleIcon(item.c, item.role, 'sm', item.isMe)}
-      ${item.isMe ? '<span class="role-bar-me-tag">自分</span>' : ''}
-    </div>
-  `).join('');
+        <div class="role-bar-item"
+             data-camp="${item.c}" data-role="${item.role || ''}"
+             onmouseenter="onRoleIconEnter(this)"
+             onmouseleave="onRoleIconLeave()"
+             onclick="onRoleIconClick(event, this)">
+          ${renderRoleIcon(item.c, item.role, 'sm', item.isMe)}
+          ${item.isMe ? '<span class="role-bar-me-tag">自分</span>' : ''}
+        </div>
+      `).join('');
 
-      // 自分の役職アイコン＆ステータス（ここもホバー＆クリックで能力説明表示）
+      // 自分の役職アイコン＆ステータス
       const myHeaderBox = document.getElementById('myRoleHeaderBox');
       myHeaderBox.dataset.camp = me.camp;
       myHeaderBox.dataset.role = me.er || '';
@@ -3667,17 +3636,17 @@
       if (renderedGid !== gid) {
         renderedGid = gid;
         charsLayer.innerHTML = players.map(p => `
-      <div id="char-${p.id}" class="char-node" onclick="onHouseClick(${p.id})">
-        <div class="char-ground-shadow"></div>
-        <div class="char-sprite"></div>
-        <div class="char-tag"></div>
-      </div>
-    `).join('') + [0, 1].map(gi => `
-      <div id="guest-char-${gi}" class="char-node inside-house" style="pointer-events:none;">
-        <div class="char-ground-shadow"></div>
-        <div class="char-sprite">${renderCharacterSvg(GRAY_COLOR, false, 56, false)}</div>
-      </div>
-    `).join('');
+          <div id="char-${p.id}" class="char-node" onclick="onHouseClick(${p.id})">
+            <div class="char-ground-shadow"></div>
+            <div class="char-sprite"></div>
+            <div class="char-tag"></div>
+          </div>
+        `).join('') + [0, 1].map(gi => `
+          <div id="guest-char-${gi}" class="char-node inside-house" style="pointer-events:none;">
+            <div class="char-ground-shadow"></div>
+            <div class="char-sprite">${renderCharacterSvg(GRAY_COLOR, false, 56, false)}</div>
+          </div>
+        `).join('');
       }
 
       const currentPhaseKey = phaseTransition || ph;
@@ -3743,29 +3712,33 @@
           wrap.style.transform = `scale(1.38) translate(${tx}%, ${ty}%)`;
           nextFxKey = `mdeath:${gid}:${day}:${activeMorningDeath.id}`;
           fxHtml += `
-        <div class="death-reveal-popup" style="left:${dPos.dLeft}%; top:${dPos.dTop}%;">
-          <div style="font-size:10px; color:#fca5a5; font-weight:bold;">${activeMorningDeath.name}</div>
-          ${renderRoleIcon(activeMorningDeath.c, activeMorningDeath.role, 'md', false)}
-          <div style="font-size:13px; font-weight:900; color:#fbbf24;">${activeMorningDeath.roleText}</div>
-        </div>
-      `;
+            <div class="death-reveal-popup" style="left:${dPos.dLeft}%; top:${dPos.dTop}%;">
+              <div style="font-size:10px; color:#fca5a5; font-weight:bold;">${escapeHtml(activeMorningDeath.name)}</div>
+              ${renderRoleIcon(activeMorningDeath.c, activeMorningDeath.role, 'md', false)}
+              <div style="font-size:13px; font-weight:900; color:#fbbf24;">${activeMorningDeath.roleText}</div>
+            </div>
+          `;
         }
-        // 朝のねずみ演出（指絵文字を使わず、ねずみ＆対象付近へズーム＋ねずみを強調表示）
       } else if (isMorningRat && activeMorningRat) {
-        const aPos = posMap.get(activeMorningRat.actor);
         const tPos = posMap.get(activeMorningRat.target);
-        if (aPos && tPos) {
-          const midX = (aPos.pLeft + tPos.pLeft) / 2;
-          const midY = (aPos.pTop + tPos.pTop) / 2;
+        if (tPos) {
+          const midX = (50 + tPos.pLeft) / 2;
+          const midY = (52 + tPos.pTop) / 2;
           const tx = (50 - midX) * 0.55;
           const ty = (52 - midY) * 0.55;
           wrap.style.transform = `scale(1.32) translate(${tx}%, ${ty}%)`;
+
+          const handX = 50 + (tPos.pLeft - 50) * 0.48;
+          const handY = 52 + (tPos.pTop - 52) * 0.48;
           nextFxKey = `mrat:${gid}:${day}:${activeMorningRat.actor}:${activeMorningRat.target}`;
           fxHtml += `
-            <div class="night-motion-fx" style="left:${aPos.pLeft}%; top:${aPos.pTop}%;">
-              <div class="night-motion-badge" style="border-color:#2ea043;">
-                ${renderRoleIcon('g', 'rat', 'sm', false)}
-              </div>
+            <svg class="rat-point-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <line class="rat-point-line" x1="50" y1="52" x2="${tPos.pLeft}" y2="${tPos.pTop}"/>
+            </svg>
+            <div class="rat-point-hand" style="left:${handX}%; top:${handY}%;">👉</div>
+            <div class="death-reveal-popup" style="left:${tPos.pLeft}%; top:${Math.max(12, tPos.pTop - 16)}%;">
+              ${renderRoleIcon(activeMorningRat.c, activeMorningRat.role, 'md')}
+              <div style="font-size:13px; font-weight:900; color:#fbbf24;">${activeMorningRat.roleText || ''}</div>
             </div>
           `;
         }
@@ -3777,12 +3750,12 @@
       if (isExiling) {
         nextFxKey = `exile:${gid}:${day}:${lastExile.id}`;
         fxHtml += `
-      <div class="exile-role-popup">
-        <div style="font-size:11px; color:#cbd5e1; font-weight:bold;">${lastExile.name} の正体</div>
-        ${renderRoleIcon(lastExile.c, lastExile.role, 'md', false)}
-        <div style="font-size:15px; font-weight:900; color:#fbbf24;">${lastExile.roleText}</div>
-      </div>
-    `;
+          <div class="exile-role-popup">
+            <div style="font-size:11px; color:#cbd5e1; font-weight:bold;">${escapeHtml(lastExile.name)} の正体</div>
+            ${renderRoleIcon(lastExile.c, lastExile.role, 'md', false)}
+            <div style="font-size:15px; font-weight:900; color:#fbbf24;">${lastExile.roleText}</div>
+          </div>
+        `;
       }
 
       const charOverrides = new Map();
@@ -3794,8 +3767,7 @@
         const polCamp = ev.camp || 'g';
         const trkCamp = ev.camp || 'g';
 
-        // エフェクトDOMの再生成を制御
-        // エフェクトDOMの再生成を1イベントにつき1回に制限（丸演出の重複防止）
+        // エフェクトDOMの再生成を1イベントにつき1回に制限
         let fxStepGroup = 0;
         if (ev.kind === 'act' && ev.role === 'pol') {
           fxStepGroup = isOk ? (nightSubStep >= 2 ? 2 : 0) : (nightSubStep >= 3 ? 3 : 0);
@@ -3803,6 +3775,8 @@
           fxStepGroup = nightSubStep >= 2 ? 2 : 0;
         } else if (ev.kind === 'trap_place' || ev.kind === 'trap_triggered') {
           fxStepGroup = (nightSubStep === 1 || nightSubStep === 2) ? 1 : 0;
+        } else if (ev.kind === 'mag_cast') {
+          fxStepGroup = nightSubStep === 0 ? 1 : ((nightSubStep >= 1 && nightSubStep <= 3) ? 2 : 0);
         } else {
           fxStepGroup = (nightSubStep >= 1 && nightSubStep <= 3) ? 1 : 0;
         }
@@ -3827,13 +3801,13 @@
             }
             if (nightSubStep >= 1 && nightSubStep <= 3) {
               fxHtml += `
-            <div class="bomb-blast-fx" style="left:${tPos.hLeft}%; top:${tPos.hTop}%;">
-              <div class="bomb-blast-fire">💥🔥</div>
-              <div class="night-motion-badge" style="border-color:#ef4444;">
-                ${renderRoleIcon('b', 'bom', 'sm', false)}
-              </div>
-            </div>
-          `;
+                <div class="bomb-blast-fx" style="left:${tPos.hLeft}%; top:${tPos.hTop}%;">
+                  <div class="bomb-blast-fire">💥🔥</div>
+                  <div class="night-motion-badge" style="border-color:#ef4444;">
+                    ${renderRoleIcon('b', 'bom', 'sm', false)}
+                  </div>
+                </div>
+              `;
             }
           });
         } else if (ev.kind === 'trap_place') {
@@ -3845,12 +3819,12 @@
             } else if (nightSubStep === 1 || nightSubStep === 2) {
               charOverrides.set(ev.actor, {left: tPos.frontLeft, top: tPos.frontTop, mode: 'acting', walking: false, inside: false, deadLook: false, ashLook: false});
               fxHtml += `
-            <div class="night-motion-fx" style="left:${tPos.frontLeft}%; top:${tPos.frontTop}%;">
-              <div class="night-motion-badge" style="border-color:#2ea043;">
-                ${renderRoleIcon('g', 'trap', 'sm', false)}
-              </div>
-            </div>
-          `;
+                <div class="night-motion-fx" style="left:${tPos.frontLeft}%; top:${tPos.frontTop}%;">
+                  <div class="night-motion-badge" style="border-color:#2ea043;">
+                    ${renderRoleIcon('g', 'trap', 'sm', false)}
+                  </div>
+                </div>
+              `;
             } else if (nightSubStep === 3) {
               charOverrides.set(ev.actor, {left: aPos.doorLeft, top: aPos.doorTop, mode: 'returning', walking: true, inside: false, deadLook: false, ashLook: false});
             } else {
@@ -3866,12 +3840,12 @@
             } else if (nightSubStep === 1 || nightSubStep === 2) {
               guestOverride = {left: hPos.frontLeft, top: hPos.frontTop, mode: 'acting', walking: false, inside: false};
               fxHtml += `
-            <div class="night-motion-fx" style="left:${hPos.frontLeft}%; top:${hPos.frontTop}%;">
-              <div class="night-motion-badge" style="border-color:#da3633;">
-                ${renderRoleIcon('g', 'trap', 'sm', false)}
-              </div>
-            </div>
-          `;
+                <div class="night-motion-fx" style="left:${hPos.frontLeft}%; top:${hPos.frontTop}%;">
+                  <div class="night-motion-badge" style="border-color:#da3633;">
+                    ${renderRoleIcon('g', 'trap', 'sm', false)}
+                  </div>
+                </div>
+              `;
             } else if (nightSubStep === 3) {
               guestOverride = {left: vPos.doorLeft, top: vPos.doorTop, mode: 'returning', walking: true, inside: false};
             } else {
@@ -3892,22 +3866,22 @@
                 if (isOk) {
                   charOverrides.set(ev.target, {left: tPos.targetStopLeft, top: tPos.targetStopTop, mode: 'step-out', walking: false, inside: false, deadLook: false, ashLook: false});
                   fxHtml += `
-                <div class="night-motion-fx" style="left:${tPos.policeStopLeft}%; top:${tPos.policeStopTop}%;">
-                  <div class="night-motion-badge" style="border-color:#2ea043;">
-                    ${renderRoleIcon(polCamp, 'pol', 'sm', false)}
-                    <span>⭕</span>
-                  </div>
-                </div>
-              `;
+                    <div class="night-motion-fx" style="left:${tPos.policeStopLeft}%; top:${tPos.policeStopTop}%;">
+                      <div class="night-motion-badge" style="border-color:#2ea043;">
+                        ${renderRoleIcon(polCamp, 'pol', 'sm', false)}
+                        <span>⭕</span>
+                      </div>
+                    </div>
+                  `;
                 } else if (nightSubStep === 3) {
                   fxHtml += `
-                <div class="night-motion-fx" style="left:${tPos.policeStopLeft}%; top:${tPos.policeStopTop}%;">
-                  <div class="night-motion-badge" style="border-color:#94a3b8;">
-                    ${renderRoleIcon(polCamp, 'pol', 'sm', false)}
-                    <span>❌</span>
-                  </div>
-                </div>
-              `;
+                    <div class="night-motion-fx" style="left:${tPos.policeStopLeft}%; top:${tPos.policeStopTop}%;">
+                      <div class="night-motion-badge" style="border-color:#94a3b8;">
+                        ${renderRoleIcon(polCamp, 'pol', 'sm', false)}
+                        <span>❌</span>
+                      </div>
+                    </div>
+                  `;
                 }
               } else {
                 charOverrides.set(ev.actor, {left: aPos.doorLeft, top: aPos.doorTop, mode: 'returning', walking: true, inside: false, deadLook: false, ashLook: false});
@@ -3934,30 +3908,30 @@
                   });
                 }
                 fxHtml += `
-              <div class="night-motion-fx" style="left:${tPos.frontLeft}%; top:${tPos.frontTop}%;">
-                <div class="night-motion-badge" style="border-color:${isOk ? '#2ea043' : '#94a3b8'};">
-                  ${renderRoleIcon(trkCamp, 'trk', 'sm', false)}
-                  <span>${isOk ? '⭕' : '❌'}</span>
-                </div>
-              </div>
-            `;
+                  <div class="night-motion-fx" style="left:${tPos.frontLeft}%; top:${tPos.frontTop}%;">
+                    <div class="night-motion-badge" style="border-color:${isOk ? '#2ea043' : '#94a3b8'};">
+                      ${renderRoleIcon(trkCamp, 'trk', 'sm', false)}
+                      <span>${isOk ? '⭕' : '❌'}</span>
+                    </div>
+                  </div>
+                `;
               } else {
                 charOverrides.set(ev.actor, {left: aPos.doorLeft, top: aPos.doorTop, mode: 'returning', walking: true, inside: false, deadLook: false, ashLook: false});
               }
-            } else if (ev.role === 'doc' || ev.role === 'imp' || ev.role === '' || ev.role === 'sk' || ev.role === 'thf') {
+            } else if (ev.role === 'doc' || ev.isKill || ev.role === '' || ev.role === 'sk' || ev.role === 'thf') {
               if (nightSubStep === 0) {
                 charOverrides.set(ev.actor, {left: tPos.frontLeft, top: tPos.frontTop, mode: 'acting', walking: true, inside: false, deadLook: false, ashLook: false});
               } else if (nightSubStep === 1 || nightSubStep === 2) {
                 charOverrides.set(ev.actor, {left: tPos.doorLeft, top: tPos.doorTop, mode: 'entering-door', walking: false, inside: false, deadLook: false, ashLook: false});
                 const borderCol = isOk ? (ev.role === 'doc' ? '#2ea043' : '#da3633') : '#94a3b8';
                 fxHtml += `
-              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${tPos.hTop}%;">
-                <div class="night-motion-badge" style="border-color:${borderCol};">
-                  ${ev.role ? renderRoleIcon(ev.camp, ev.role, 'sm', false) : renderRoleIcon('n', 'skull', 'sm', false)}
-                  <span>${isOk ? '⭕' : '❌'}</span>
-                </div>
-              </div>
-            `;
+                  <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${tPos.hTop}%;">
+                    <div class="night-motion-badge" style="border-color:${borderCol};">
+                      ${ev.role ? renderRoleIcon(ev.camp, ev.role, 'sm', false) : renderRoleIcon('n', 'skull', 'sm', false)}
+                      <span>${isOk ? '⭕' : '❌'}</span>
+                    </div>
+                  </div>
+                `;
               } else if (nightSubStep === 3) {
                 charOverrides.set(ev.actor, {
                   left: tPos.frontLeft,
@@ -4000,13 +3974,13 @@
                   borderCol = isOk ? '#2ea043' : '#94a3b8';
                 }
                 fxHtml += `
-              <div class="night-motion-fx" style="left:${tPos.frontLeft}%; top:${tPos.frontTop}%;">
-                <div class="night-motion-badge" style="border-color:${borderCol};">
-                  ${renderRoleIcon(ev.camp || 'g', ev.role, 'sm', false)}
-                  ${badgeExtra}
-                </div>
-              </div>
-            `;
+                  <div class="night-motion-fx" style="left:${tPos.frontLeft}%; top:${tPos.frontTop}%;">
+                    <div class="night-motion-badge" style="border-color:${borderCol};">
+                      ${renderRoleIcon(ev.camp || 'g', ev.role, 'sm', false)}
+                      ${badgeExtra}
+                    </div>
+                  </div>
+                `;
               } else {
                 charOverrides.set(ev.actor, {left: aPos.doorLeft, top: aPos.doorTop, mode: 'returning', walking: true, inside: false, deadLook: false, ashLook: false});
               }
@@ -4021,13 +3995,13 @@
               charOverrides.set(ev.actor, {left: aPos.frontLeft, top: aPos.frontTop, mode: 'acting', walking: false, inside: false, deadLook: false, ashLook: false});
               if (ev.role === 'sur') {
                 fxHtml += `
-              <div class="night-motion-fx" style="left:${aPos.frontLeft}%; top:${aPos.frontTop}%;">
-                ${renderBreakingShieldSvg()}
-                <div class="night-motion-badge" style="border-color:#388bfd;">
-                  ${renderRoleIcon('b', 'sur', 'sm', false)}
-                </div>
-              </div>
-            `;
+                  <div class="night-motion-fx" style="left:${aPos.frontLeft}%; top:${aPos.frontTop}%;">
+                    ${renderBreakingShieldSvg()}
+                    <div class="night-motion-badge" style="border-color:#388bfd;">
+                      ${renderRoleIcon('b', 'sur', 'sm', false)}
+                    </div>
+                  </div>
+                `;
               }
             } else {
               charOverrides.set(ev.actor, {left: aPos.doorLeft, top: aPos.doorTop, mode: 'returning', walking: true, inside: false, deadLook: false, ashLook: false});
@@ -4041,12 +4015,12 @@
             } else if (nightSubStep === 1 || nightSubStep === 2) {
               guestOverride = {left: vPos.doorLeft, top: vPos.doorTop, mode: 'entering-door', walking: false, inside: false};
               fxHtml += `
-            <div class="night-motion-fx" style="left:${vPos.hLeft}%; top:${vPos.hTop}%;">
-              <div class="night-motion-badge" style="border-color:#da3633;">
-                ${ev.role ? renderRoleIcon(ev.camp, ev.role, 'sm', false) : renderRoleIcon('n', 'skull', 'sm', false)}
-              </div>
-            </div>
-          `;
+                <div class="night-motion-fx" style="left:${vPos.hLeft}%; top:${vPos.hTop}%;">
+                  <div class="night-motion-badge" style="border-color:#da3633;">
+                    ${ev.role ? renderRoleIcon(ev.camp, ev.role, 'sm', false) : renderRoleIcon('n', 'skull', 'sm', false)}
+                  </div>
+                </div>
+              `;
             } else if (nightSubStep === 3) {
               guestOverride = {
                 left: vPos.frontLeft,
@@ -4070,13 +4044,13 @@
             charOverrides.set(ev.target, {left: vPos.frontLeft, top: vPos.frontTop, mode: 'acting', walking: nightSubStep === 0, inside: false, deadLook: isDown, ashLook: isDown});
             if (nightSubStep >= 1 && nightSubStep <= 3) {
               fxHtml += `
-            <div class="night-motion-fx" style="left:${vPos.frontLeft}%; top:${vPos.frontTop}%;">
-              <div class="night-motion-badge" style="border-color:#da3633;">
-                ${renderRoleIcon('b', 'mag', 'sm', false)}
-                <span>❌</span>
-              </div>
-            </div>
-          `;
+                <div class="night-motion-fx" style="left:${vPos.frontLeft}%; top:${vPos.frontTop}%;">
+                  <div class="night-motion-badge" style="border-color:#da3633;">
+                    ${renderRoleIcon('b', 'mag', 'sm', false)}
+                    <span>❌</span>
+                  </div>
+                </div>
+              `;
             }
           }
         } else if (ev.kind === 'revived') {
@@ -4087,13 +4061,13 @@
             } else if (nightSubStep === 1 || nightSubStep === 2) {
               guestOverride = {left: vPos.doorLeft, top: vPos.doorTop, mode: 'entering-door', walking: false, inside: false};
               fxHtml += `
-            <div class="night-motion-fx" style="left:${vPos.hLeft}%; top:${vPos.hTop}%;">
-              <div class="night-motion-badge" style="border-color:#2ea043;">
-                ${renderRoleIcon('g', 'doc', 'sm', false)}
-                <span>${ev.saved ? '⭕' : '❌'}</span>
-              </div>
-            </div>
-          `;
+                <div class="night-motion-fx" style="left:${vPos.hLeft}%; top:${vPos.hTop}%;">
+                  <div class="night-motion-badge" style="border-color:#2ea043;">
+                    ${renderRoleIcon('g', 'doc', 'sm', false)}
+                    <span>${ev.saved ? '⭕' : '❌'}</span>
+                  </div>
+                </div>
+              `;
             } else if (nightSubStep === 3) {
               guestOverride = {
                 left: vPos.frontLeft,
@@ -4101,7 +4075,7 @@
                 startLeft: vPos.doorLeft,
                 startTop: vPos.doorTop,
                 mode: 'step-out',
-                walking: true,
+                walking: false,
                 inside: false
               };
             } else {
@@ -4119,16 +4093,96 @@
               guestOverride = {left: vPos.policeStopLeft, top: vPos.policeStopTop, mode: 'acting', walking: false, inside: false};
               charOverrides.set(ev.target, {left: vPos.targetStopLeft, top: vPos.targetStopTop, mode: 'step-out', walking: false, inside: false, deadLook: false, ashLook: false});
               fxHtml += `
-            <div class="night-motion-fx" style="left:${vPos.policeStopLeft}%; top:${vPos.policeStopTop}%;">
-              <div class="night-motion-badge" style="border-color:#2ea043;">
-                ${renderRoleIcon('g', 'pol', 'sm', false)}
-                <span>⭕</span>
-              </div>
-            </div>
-          `;
+                <div class="night-motion-fx" style="left:${vPos.policeStopLeft}%; top:${vPos.policeStopTop}%;">
+                  <div class="night-motion-badge" style="border-color:#2ea043;">
+                    ${renderRoleIcon('g', 'pol', 'sm', false)}
+                    <span>⭕</span>
+                  </div>
+                </div>
+              `;
             } else {
               guestOverride = {left: 50, top: 50, mode: 'returning', walking: true, inside: false};
               charOverrides.set(ev.target, {left: vPos.doorLeft, top: vPos.doorTop, mode: 'returning', walking: true, inside: false, deadLook: false, ashLook: false});
+            }
+          }
+        } else if (ev.kind === 'mag_cast') {
+          const aPos = posMap.get(ev.actor);
+          const tPos = posMap.get(ev.target);
+          if (aPos && tPos) {
+            if (nightSubStep === 0) {
+              // 自分の家の目の前に出て魔術書を取り出す
+              charOverrides.set(ev.actor, {left: aPos.frontLeft, top: aPos.frontTop, mode: 'acting', walking: false, inside: false, deadLook: false, ashLook: false});
+              fxHtml += `
+                <div class="night-motion-fx" style="left:${aPos.frontLeft}%; top:${aPos.frontTop}%;">
+                  <div class="night-motion-badge" style="border-color:#388bfd;">
+                    ${renderRoleIcon('b', 'mag', 'sm', false)}
+                    <span>📖</span>
+                  </div>
+                </div>
+              `;
+            } else if (nightSubStep >= 1 && nightSubStep <= 3) {
+              if (ev.success) {
+                // 当たったら相手の家に落雷
+                charOverrides.set(ev.actor, {left: aPos.frontLeft, top: aPos.frontTop, mode: 'acting', walking: false, inside: false, deadLook: false, ashLook: false});
+                fxHtml += `
+                  <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${tPos.hTop}%;">
+                    <div class="bomb-blast-fire">⚡🌩️</div>
+                    <div class="night-motion-badge" style="border-color:#388bfd;">
+                      ${renderRoleIcon('b', 'mag', 'sm', false)}
+                      <span>⭕</span>
+                    </div>
+                  </div>
+                `;
+              } else {
+                // 外れたら自分自身に落雷して灰になる
+                charOverrides.set(ev.actor, {left: aPos.frontLeft, top: aPos.frontTop, mode: 'acting', walking: false, inside: false, deadLook: true, ashLook: true});
+                fxHtml += `
+                  <div class="night-motion-fx" style="left:${aPos.frontLeft}%; top:${aPos.frontTop}%;">
+                    <div class="bomb-blast-fire">⚡🌩️</div>
+                    <div class="night-motion-badge" style="border-color:#da3633;">
+                      ${renderRoleIcon('b', 'mag', 'sm', false)}
+                      <span>❌</span>
+                    </div>
+                  </div>
+                `;
+              }
+            } else {
+              if (ev.success) {
+                charOverrides.set(ev.actor, {left: aPos.doorLeft, top: aPos.doorTop, mode: 'returning', walking: true, inside: false, deadLook: false, ashLook: false});
+              } else {
+                charOverrides.set(ev.actor, {left: aPos.frontLeft, top: aPos.frontTop, mode: 'acting', walking: false, inside: false, deadLook: true, ashLook: true});
+              }
+            }
+          }
+        } else if (ev.kind === 'mag_hit') {
+          const vPos = posMap.get(ev.target);
+          if (vPos && nightSubStep >= 1 && nightSubStep <= 3) {
+            fxHtml += `
+              <div class="night-motion-fx" style="left:${vPos.hLeft}%; top:${vPos.hTop}%;">
+                <div class="bomb-blast-fire">⚡🌩️</div>
+                <div class="night-motion-badge" style="border-color:#388bfd;">
+                  ${renderRoleIcon('b', 'mag', 'sm', false)}
+                </div>
+              </div>
+            `;
+          }
+        } else if (ev.kind === 'shield_block') {
+          const vPos = posMap.get(ev.target);
+          if (vPos) {
+            if (nightSubStep === 0) {
+              guestOverride = {left: vPos.frontLeft, top: vPos.frontTop, mode: 'acting', walking: true, inside: false};
+            } else if (nightSubStep >= 1 && nightSubStep <= 3) {
+              guestOverride = {left: vPos.frontLeft, top: vPos.frontTop, mode: 'acting', walking: false, inside: false};
+              fxHtml += `
+                <div class="night-motion-fx" style="left:${vPos.hLeft}%; top:${vPos.hTop}%;">
+                  <div class="night-motion-badge" style="border-color:#388bfd;">
+                    ${renderRoleIcon('b', 'sur', 'sm', false)}
+                    <span>🛡️</span>
+                  </div>
+                </div>
+              `;
+            } else {
+              guestOverride = {left: 50, top: 50, mode: 'returning', walking: true, inside: false};
             }
           }
         }
@@ -4184,7 +4238,6 @@
         const isNewlyDead = pendingDeathSet.has(p.id);
         const canAppearInNight = isNightMotion && (p.alive || isNewlyDead);
 
-        // 昨晩殺された人は、昼になった瞬間(toDay)やねずみ演出中、まだ自分の死体ズーム番が来ていない間は出現させない
         let hiddenBeforeDeathReveal = false;
         if (isNewlyDead) {
           if (phaseTransition === 'toDay' || isMorningRat) {
@@ -4213,58 +4266,66 @@
         const isCurrentZoomDeath = isMorningDeaths && activeMorningDeath && activeMorningDeath.id === p.id;
         const hideDeathRoleYet = (phaseTransition === 'toDay' || isMorningDeaths) && isNewlyDead && !isCurrentZoomDeath && hiddenBeforeDeathReveal;
 
+        const isKnownR = p.mate || p.knownFactionCamp === 'r';
+        const isKnownB = p.knownFactionCamp === 'b';
+
         let overlayIcon = '';
         if (!visualAlive) overlayIcon = visualAsh ? '⚱️' : '🪦';
         else if (nightTargetId === p.id) overlayIcon = '🎯';
         else if (dayTargetId === p.id) overlayIcon = '🗳️';
-        else if (p.mate) overlayIcon = '🔪';
+        else if (isKnownR) overlayIcon = '🔪';
+        else if (isKnownB) overlayIcon = '⚡';
 
+        const revealedRoleText = p.deadReveal ? p.deadReveal.t : '';
+        const knownCampText = p.mate
+          ? '仲間'
+          : (p.knownFactionCamp === 'r' ? '赤陣営' : (p.knownFactionCamp === 'b' ? '青陣営' : ''));
         const subText = !visualAlive
           ? (hideDeathRoleYet ? '???' : (p.rev ? p.rev.t : '死亡'))
-          : (isMe ? 'あなた' : (p.mate ? '仲間' : (p.knownFactionTag || '')));
+          : (isMe ? 'あなた' : (revealedRoleText || knownCampText));
 
-        // 死んだ人目線：全員の役職を家の上に表示
+        // 死んだ人目線：昼夜問わず全員の役職を家の上に表示
         const deadRevealHtml = p.deadReveal ? `
-      <div style="display:inline-flex; align-items:center; justify-content:center; gap:3px; margin-bottom:2px; padding:1px 5px; border-radius:6px; background:rgba(15,23,42,0.88); border:1px solid #475569;">
-        ${renderRoleIcon(p.deadReveal.c, p.deadReveal.role, 'xs', false)}
-        <span style="font-size:10px; font-weight:bold; color:#f8fafc;">${p.deadReveal.t}</span>
-      </div>
-    ` : '';
+          <div style="display:inline-flex; align-items:center; justify-content:center; gap:3px; margin-bottom:2px; padding:1px 5px; border-radius:6px; background:rgba(15,23,42,0.88); border:1px solid #475569;">
+            ${renderRoleIcon(p.deadReveal.c, p.deadReveal.role, 'xs', false)}
+            <span style="font-size:10px; font-weight:bold; color:#f8fafc;">${p.deadReveal.t}</span>
+          </div>
+        ` : '';
 
         const invChoices = invHouseResults.get(p.id);
         const invResultHtml = (invChoices && invChoices.length > 0) ? `
-      <div class="house-inv-results" title="インベスティゲーター調査結果">
-        ${invChoices.map(ic => renderRoleIcon(ic.c, ic.role, 'xs', false)).join('')}
-      </div>
-    ` : '';
+          <div class="house-inv-results" title="インベスティゲーター調査結果">
+            ${invChoices.map(ic => renderRoleIcon(ic.c, ic.role, 'xs', false)).join('')}
+          </div>
+        ` : '';
 
         const bombedCrackHtml = isHouseBombed ? `
-      <svg class="house-crack-svg" viewBox="0 0 50 30">
-        <path d="M12 2 L18 11 L13 18 L20 28 M36 4 L31 14 L38 22" fill="none" stroke="#71717a" stroke-width="1.8" stroke-linecap="round"/>
-      </svg>
-    ` : '';
+          <svg class="house-crack-svg" viewBox="0 0 50 30">
+            <path d="M12 2 L18 11 L13 18 L20 28 M36 4 L31 14 L38 22" fill="none" stroke="#71717a" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        ` : '';
 
         housesHtml += `
-      <div class="house-node ${visualAlive ? '' : 'dead'} ${isHouseBombed ? 'bombed' : ''} ${isMe ? 'is-me' : ''} ${p.mate ? 'is-mate' : ''} ${isSelected ? 'selected-target' : ''}"
-           style="left:${hLeft}%; top:${hTop}%; z-index:${zBase}; --depth-scale:${depthScale.toFixed(3)};"
-           onclick="onHouseClick(${p.id})">
-        ${deadRevealHtml}
-        ${ph === 'day' && !phaseTransition ? `<div class="vote-pill ${votes > 0 ? 'has-votes' : ''}">🗳️ ${votes}</div>` : ''}
-        <div class="house-graphic">
-          <div class="house-ground-shadow"></div>
-          ${isHouseBombed ? `<div class="house-smoke">💨</div>` : ''}
-          <div class="house-roof" style="border-bottom-color:${visualAlive ? pColor.hex : '#4b5563'};"></div>
-          <div class="house-body">
-            ${bombedCrackHtml}
-            <div class="house-door"></div>
-            ${overlayIcon ? `<span class="house-icon-overlay">${overlayIcon}</span>` : ''}
+          <div class="house-node ${visualAlive ? '' : 'dead'} ${isHouseBombed ? 'bombed' : ''} ${isMe ? 'is-me' : ''} ${isKnownR ? 'is-mate' : ''} ${isKnownB ? 'is-known-b' : ''} ${isSelected ? 'selected-target' : ''}"
+               style="left:${hLeft}%; top:${hTop}%; z-index:${zBase}; --depth-scale:${depthScale.toFixed(3)};"
+               onclick="onHouseClick(${p.id})">
+            ${deadRevealHtml}
+            ${ph === 'day' && !phaseTransition ? `<div class="vote-pill ${votes > 0 ? 'has-votes' : ''}">🗳️ ${votes}</div>` : ''}
+            <div class="house-graphic">
+              <div class="house-ground-shadow"></div>
+              ${isHouseBombed ? `<div class="house-smoke">💨</div>` : ''}
+              <div class="house-roof" style="border-bottom-color:${visualAlive ? pColor.hex : '#4b5563'};"></div>
+              <div class="house-body">
+                ${bombedCrackHtml}
+                <div class="house-door"></div>
+                ${overlayIcon ? `<span class="house-icon-overlay">${overlayIcon}</span>` : ''}
+              </div>
+            </div>
+            <div class="house-name">${escapeHtml(p.name)}</div>
+            ${subText ? `<div class="house-sub">${subText}</div>` : ''}
+            ${invResultHtml}
           </div>
-        </div>
-        <div class="house-name">${p.name}</div>
-        ${subText ? `<div class="house-sub">${subText}</div>` : ''}
-        ${invResultHtml}
-      </div>
-    `;
+        `;
 
         const el = document.getElementById('char-' + p.id);
         if (!el) return;
@@ -4291,12 +4352,10 @@
           el.classList.add('exile-anim');
         } else {
           el.classList.remove('exile-anim');
-          // 投票で吊られた後は死体を残さない（非表示にする）
           if (p.exiled && !visualAlive) {
             el.classList.remove('entering-house', 'night-acting', 'night-returning', 'night-entering-door', 'night-step-out', 'is-walking');
             el.classList.add('inside-house');
           } else if (hiddenBeforeDeathReveal) {
-            // 夜に殺された人は昼になった瞬間は現れず、死体ズーム演出の順番が来たら現れる
             el.style.transition = 'none';
             el.classList.remove('entering-house', 'night-acting', 'night-returning', 'night-entering-door', 'night-step-out', 'is-walking');
             el.classList.add('inside-house');
@@ -4435,7 +4494,7 @@
     }
 
     function getGuessCampClass(g, meta) {
-      if (g.startsWith('r:') || (meta.R && meta.R.includes(g))) return 'guess-r';
+      if (g === 'imp' || g.startsWith('r:') || (meta.R && meta.R.includes(g))) return 'guess-r';
       if (g === 'fool' || (meta.G && meta.G.includes(g))) return 'guess-g';
       if (meta.B && meta.B.includes(g)) return 'guess-b';
       return 'guess-g';
@@ -4468,8 +4527,8 @@
             ? '初日はモデレーター決め投票です（追放は発生しません）。'
             : `このプレイヤーに投票しますか？（過半数 ${view.majorityNeeded || 1}票で追放・変更不可）`;
           modalChoices.innerHTML = `
-        <button class="danger" onclick="submitDayVote(${target.id})">🗳️ ${labelTarget} に投票する</button>
-      `;
+            <button class="danger" onclick="submitDayVote(${target.id})">🗳️ ${escapeHtml(labelTarget)} に投票する</button>
+          `;
         }
         document.getElementById('houseModal').classList.remove('hidden');
         return;
@@ -4486,7 +4545,7 @@
       let choicesHtml = '';
 
       if (me.rc === 'r') {
-        choicesHtml += `<button class="danger" onclick="submitNightAction({t:${target.id}, kill:1})">🔪 ${target.name} を襲撃（キル）する</button>`;
+        choicesHtml += `<button class="danger" onclick="submitNightAction({t:${target.id}, kill:1})">🔪 ${escapeHtml(target.name)} を襲撃（キル）する</button>`;
       }
 
       if (me.er === 'mag') {
