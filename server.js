@@ -60,6 +60,7 @@ const N = {
 
 const CN = { g: '緑', r: '赤', b: '青' };
 const G = ['rat', 'inv', 'pol', 'trap', 'look', 'trk', 'prov', 'doc'];
+const R_SHARED = G.filter(r => r !== 'doc'); // 赤ドクターは存在しないため除外
 const R = ['blm', 'cln'];
 const B = ['sk', 'mag', 'gho', 'bom', 'thf', 'sur'];
 const TG = ['rat', 'inv', 'pol', 'trap', 'look', 'trk', 'prov', 'doc', 'blm', 'cln', 'sk', 'bom', 'thf'];
@@ -70,11 +71,11 @@ const LIM = {
   thf: 1,
   sur: 3
 };
-const GUESS = ['imp', ...G, 'fool', ...R, ...G.map(r => 'r:' + r), ...B];
+const GUESS = ['imp', ...G, 'fool', ...R, ...R_SHARED.map(r => 'r:' + r), ...B];
 
 const DEFAULT_RANDOM_POOLS = {
   g: [...G, 'fool'],
-  r: [...R, ...G],
+  r: [...R, ...R_SHARED], // 赤ランダムに赤ドクターを含めない
   b: [...B]
 };
 
@@ -102,14 +103,14 @@ function shuffle(arr) {
 
 function slotLabel(c, role) {
   if (!role) return `${CN[c]}ランダム`;
-  if (c === 'r' && G.includes(role)) return `赤${N[role]}`;
+  if (c === 'r' && R_SHARED.includes(role)) return `赤${N[role]}`;
   return N[role] || role;
 }
 
 function roleLabel(c, role) {
   if (role === 'unknown') return '???';
   if (c === 'r' && role === 'imp') return N.imp;
-  if (c === 'r' && G.includes(role)) return `赤${N[role]}`;
+  if (c === 'r' && R_SHARED.includes(role)) return `赤${N[role]}`;
   return N[role] || role;
 }
 
@@ -127,7 +128,7 @@ const room = {
     { c: 'b', role: 'sk' }
   ],
   settings: {
-    specialMode: 'none', // 'none' | 'fanatic' (狂信者モード) | 'whisper' (囁く狂人モード)
+    specialMode: 'none',
     randomPools: {
       g: [...DEFAULT_RANDOM_POOLS.g],
       r: [...DEFAULT_RANDOM_POOLS.r],
@@ -189,17 +190,34 @@ function getAvailableColor(preferredColor, excludeUid = null) {
 
 function resolveRandomSlot(slot) {
   if (slot.role) {
+    if (slot.c === 'r' && slot.role === 'doc') {
+      return { c: 'r', role: rand(R) };
+    }
     return { c: slot.c, role: slot.role };
   }
-  const pool = (room.settings.randomPools[slot.c] && room.settings.randomPools[slot.c].length > 0)
+  const rawPool = (room.settings.randomPools[slot.c] && room.settings.randomPools[slot.c].length > 0)
     ? room.settings.randomPools[slot.c]
     : DEFAULT_RANDOM_POOLS[slot.c];
-  return { c: slot.c, role: rand(pool) };
+  const pool = slot.c === 'r' ? rawPool.filter(r => r !== 'doc') : rawPool;
+  return { c: slot.c, role: rand(pool.length ? pool : DEFAULT_RANDOM_POOLS[slot.c]) };
+}
+
+// バカが思い込む役職は「この村に緑陣営（rc === 'g'）として存在する役職（挑発者・バカ除く）」から選ぶ
+function pickFoolFakeRole(players) {
+  const villageGreenRoles = Array.from(new Set(
+    players
+      .filter(pl => pl.rc === 'g' && G.includes(pl.trueRole) && pl.trueRole !== 'prov')
+      .map(pl => pl.trueRole)
+  ));
+  if (villageGreenRoles.length > 0) {
+    return rand(villageGreenRoles);
+  }
+  const fallbackPool = G.filter(r => r !== 'prov');
+  return rand(fallbackPool);
 }
 
 function startNewGame() {
   clearTransitionTimers();
-  // 試合開始時にロビーのコメント欄をリセット
   room.chatMessages = [];
 
   const onlineUsers = room.users.filter(u => u.online);
@@ -275,20 +293,23 @@ function startNewGame() {
   const shuffledSlots = shuffle(room.slots);
   const resolvedRoles = shuffledSlots.map(s => resolveRandomSlot(s));
 
+  // 全員の真陣営・真役職を先に確定させてから、バカの思い込み役職を村内の緑役職から選ぶ
   players.forEach((p, idx) => {
     const res = resolvedRoles[idx];
     p.rc = res.c;
     p.trueRole = res.role;
-    if (res.role === 'fool') {
-      const fakePool = G.filter(r => r !== 'prov');
-      p.camp = 'g';
-      p.er = rand(fakePool);
-    } else {
-      p.camp = res.c;
-      p.er = res.role;
-    }
     p.sur = (res.role === 'sur');
     p.roleHistory.push({ c: p.rc, role: p.trueRole });
+  });
+
+  players.forEach((p) => {
+    if (p.trueRole === 'fool') {
+      p.camp = 'g';
+      p.er = pickFoolFakeRole(players);
+    } else {
+      p.camp = p.rc;
+      p.er = p.trueRole;
+    }
   });
 
   const gid = Date.now();
@@ -649,6 +670,7 @@ function resolveNightPhase() {
 
   const docSavedTargets = new Set();
   const docAttempts = [];
+  const foolDocVisits = []; // ばかドクターの訪問記録（来られた側が認知できるようにするため）
   const blockedPlayers = new Set();
   const pendingThiefCopies = [];
 
@@ -689,7 +711,7 @@ function resolveNightPhase() {
         priority: 1
       });
     } else if (actor.trueRole === 'mag' && act.guess) {
-      const targetActualCode = target.rc === 'r' && G.includes(target.trueRole)
+      const targetActualCode = target.rc === 'r' && R_SHARED.includes(target.trueRole)
         ? `r:${target.trueRole}`
         : target.trueRole;
       const isCorrect = (act.guess === targetActualCode);
@@ -961,6 +983,8 @@ function resolveNightPhase() {
           { type: 'char', id: target.id },
           { type: 'mark', val: randomRes }
         ], evIdx);
+        // 来られた側にも「ドクターが訪問してきた」ことがわかるように記録
+        foolDocVisits.push({ target });
       } else {
         const evIdx = actor.nightEvents.push({
           kind: 'act', actor: actor.id, target: target.id, role: actor.er, camp: 'g', result: 'fail'
@@ -1152,6 +1176,7 @@ function resolveNightPhase() {
     });
   });
 
+  // 本物のドクターの結果確定
   docAttempts.forEach(({ actor, targetId, evObj, evIdx }) => {
     const isRevived = revivedSuccessTargets.has(targetId);
     evObj.result = isRevived ? 'ok' : 'fail';
@@ -1162,13 +1187,27 @@ function resolveNightPhase() {
     ], evIdx);
   });
 
+  // ばかドクターが訪問した対象側にも「ドクターが来た」ことを通知（モーション＆個人ログ）
+  foolDocVisits.forEach(({ target }) => {
+    if (!target || !target.alive) return;
+    if (revivedSuccessTargets.has(target.id)) return;
+    const tRevIdx = target.nightEvents.push({
+      kind: 'revived', target: target.id, saved: true
+    }) - 1;
+    queuePrivateLog(target, g.day, [
+      { type: 'grayChar' },
+      { type: 'role', c: 'g', role: 'doc' },
+      { type: 'char', id: target.id }
+    ], tRevIdx);
+  });
+
   pendingThiefCopies.forEach(({ thief, victim }) => {
     if (!thief.alive) return;
     thief.rc = victim.rc;
     thief.trueRole = victim.trueRole;
     if (victim.trueRole === 'fool') {
       thief.camp = 'g';
-      thief.er = rand(G.filter(r => r !== 'prov'));
+      thief.er = pickFoolFakeRole(g.players);
     } else {
       thief.camp = victim.rc;
       thief.er = victim.trueRole;
@@ -1189,6 +1228,7 @@ function resolveNightPhase() {
         ...G.map(x => ({ c: 'g', role: x })),
         { c: 'g', role: 'fool' },
         ...R.map(x => ({ c: 'r', role: x })),
+        ...R_SHARED.map(x => ({ c: 'r', role: x })),
         ...B.map(x => ({ c: 'b', role: x }))
       ];
       let realChoice;
@@ -1495,22 +1535,20 @@ function buildPlayerView(uid) {
 
   const timeline = [...g.publicLogs, ...mePlayer.privateLogs].sort((a, b) => a.day - b.day);
 
-  const isMeDead = !mePlayer.alive && !(g.phaseTransition === 'nightAction');
+  // 自分が死んでいる時は昼・夜を問わず全員の役職が見える
+  const isMeDead = !mePlayer.alive;
   const spMode = g.specialMode || 'none';
 
   const playersView = g.players.map(p => {
     const isMate = (mePlayer.rc === 'r' && p.rc === 'r' && p.id !== mePlayer.id);
 
-    // 狂信者モード・囁く狂人モードによる陣営相互認識
     let knownFactionTag = '';
     if (p.id !== mePlayer.id) {
       if (spMode === 'fanatic') {
-        // 狂信者モード：青役職は赤役職全員がわかる
         if (mePlayer.rc === 'b' && p.rc === 'r') {
           knownFactionTag = `赤:${roleLabel(p.rc, p.trueRole)}`;
         }
       } else if (spMode === 'whisper') {
-        // 囁く狂人モード：青役職と赤役職がお互い全員わかる
         if (mePlayer.rc === 'b' && p.rc === 'r') {
           knownFactionTag = `赤:${roleLabel(p.rc, p.trueRole)}`;
         } else if (mePlayer.rc === 'r' && p.rc === 'b') {
@@ -1742,10 +1780,12 @@ io.on('connection', (socket) => {
   socket.on('updateConfig', ({ totalPlayers, slots, settings }) => {
     if (room.mode !== 'lobby' || currentUid !== room.hostUid) return;
     if (Array.isArray(slots)) {
-      room.slots = slots.slice(0, 20).map(s => ({
-        c: ['g', 'r', 'b'].includes(s.c) ? s.c : 'g',
-        role: s.role || null
-      }));
+      room.slots = slots.slice(0, 20)
+        .filter(s => !(s.c === 'r' && s.role === 'doc'))
+        .map(s => ({
+          c: ['g', 'r', 'b'].includes(s.c) ? s.c : 'g',
+          role: s.role || null
+        }));
       room.totalPlayers = room.slots.length;
     } else if (typeof totalPlayers === 'number') {
       const clamped = Math.max(3, Math.min(20, Math.floor(totalPlayers)));

@@ -720,10 +720,28 @@
       justify-content: space-between;
       gap: 6px;
       background: #121722;
-      border: 1px solid #2d3646;
-      border-radius: 8px;
-      padding: 5px 8px;
-      margin-bottom: 5px;
+      border: 2px solid #2d3646;
+      border-radius: 10px;
+      padding: 10px 10px;
+      min-height: 46px;
+      margin-bottom: 7px;
+    }
+
+    .catalog-row.camp-border-g {
+      border-color: rgba(46, 160, 67, 0.72);
+    }
+
+    .catalog-row.camp-border-r {
+      border-color: rgba(218, 54, 51, 0.72);
+    }
+
+    .catalog-row.camp-border-b {
+      border-color: rgba(56, 139, 253, 0.72);
+    }
+
+    .catalog-row.camp-border-dual {
+      border-color: rgba(46, 160, 67, 0.72);
+      border-right-color: rgba(218, 54, 51, 0.72);
     }
 
     .catalog-left {
@@ -795,10 +813,23 @@
       align-items: center;
       justify-content: space-between;
       background: #181f2c;
-      border: 1px solid #293242;
-      border-radius: 7px;
-      padding: 4px 7px;
-      margin-bottom: 4px;
+      border: 2px solid #293242;
+      border-radius: 9px;
+      padding: 9px 10px;
+      min-height: 44px;
+      margin-bottom: 6px;
+    }
+
+    .comp-item-row.camp-border-g {
+      border-color: rgba(46, 160, 67, 0.78);
+    }
+
+    .comp-item-row.camp-border-r {
+      border-color: rgba(218, 54, 51, 0.78);
+    }
+
+    .comp-item-row.camp-border-b {
+      border-color: rgba(56, 139, 253, 0.78);
     }
 
     /* 設定欄（コンパクトカラー＆特殊モード＆ランダム設定） */
@@ -886,9 +917,10 @@
       align-items: center;
       justify-content: space-between;
       background: #121722;
-      border: 1px solid #2d3646;
+      border: 2px solid #2d3646;
       border-radius: 10px;
-      padding: 6px 10px;
+      padding: 11px 12px;
+      min-height: 46px;
     }
 
     .lobby-user-actions {
@@ -1547,7 +1579,7 @@
     }
 
     /* 夜の行動で帰宅するとき：不透明のまま自分の家の玄関までしっかり歩いて戻る */
-    /* 夜の行動で帰宅するとき：自分の家の玄関まで素早く歩いてドアの中へ吸い込まれて消える */
+    /* 夜の行動で帰宅するとき：自分の家の玄関まで歩いてドアの中へ吸い込まれて消える */
     .char-node.night-returning {
       opacity: 0;
       transform: translate(-50%, -50%) scale(0.26);
@@ -3688,8 +3720,8 @@
           policeStopTop,
           pLeft: 50 + ELLIPSE_CONFIG.plazaRx * cos,
           pTop: 50 + ELLIPSE_CONFIG.plazaRy * sin,
-          dLeft: 50 + ELLIPSE_CONFIG.deadRx * cos,
-          dTop: 50 + ELLIPSE_CONFIG.deadRy * sin,
+          dLeft: Math.max(12, Math.min(88, 50 + ELLIPSE_CONFIG.deadRx * cos)),
+          dTop: Math.max(14, Math.min(86, 50 + ELLIPSE_CONFIG.deadRy * sin)),
           depthScale,
           zBase
         });
@@ -3933,7 +3965,7 @@
                   startLeft: tPos.doorLeft,
                   startTop: tPos.doorTop,
                   mode: 'step-out',
-                  walking: true,
+                  walking: false,
                   inside: false,
                   deadLook: false,
                   ashLook: false
@@ -4022,7 +4054,7 @@
                 startLeft: vPos.doorLeft,
                 startTop: vPos.doorTop,
                 mode: 'step-out',
-                walking: true,
+                walking: false,
                 inside: false
               };
               charOverrides.set(ev.target, {left: vPos.frontLeft, top: vPos.frontTop, mode: 'acting', walking: false, inside: false, deadLook: true, ashLook: false});
@@ -4273,7 +4305,7 @@
             el.style.transition = '';
           } else if (ov) {
             const wasInsideOrDoor = (el.classList.contains('inside-house') || el.classList.contains('night-entering-door'))
-              && (ov.mode === 'acting' || ov.mode === 'step-out');
+              && ov.mode === 'step-out';
             if (wasInsideOrDoor) {
               const sx = ov.startLeft !== undefined ? ov.startLeft : doorLeft;
               const sy = ov.startTop !== undefined ? ov.startTop : doorTop;
