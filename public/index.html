@@ -1,4327 +1,683 @@
 <!DOCTYPE html>
 <html lang="ja">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mask Village</title>
   <style>
     :root {
-      --bg: #11151d;
-      --card: #1b222e;
-      --text: #eef2f7;
-      --muted: #8e9aaf;
-      --g: #2ea043;
-      --r: #da3633;
-      --b: #388bfd;
-      --accent: #f0883e;
+      --bg-night: #0f172a;
+      --bg-day: #e0f2fe;
+      --card-bg: rgba(30, 41, 59, 0.92);
+      --blue-camp: #38bdf8;
+      --red-camp: #f87171;
+      --third-camp: #c084fc;
+      --victim-green: #22c55e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 10px;
-      transition: background 0.9s ease, color 0.4s ease;
-    }
-
-    body.in-game {
-      padding: 6px;
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
+      font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', sans-serif;
+      background: var(--bg-night);
+      color: var(--text-main);
+      min-height: 100vh;
+      transition: background 0.6s ease, color 0.6s ease;
       overflow-x: hidden;
-      position: relative;
     }
-
-    body.in-game.is-day {
-      background: linear-gradient(180deg, #60a5fa 0%, #93c5fd 24%, #bae6fd 35%, #86efac 36%, #4ade80 65%, #22c55e 100%);
+    body.phase-day, body.phase-morning {
+      background: linear-gradient(180deg, #7dd3fc 0%, #e0f2fe 100%);
       color: #0f172a;
     }
 
-    body.in-game.is-night {
-      background: linear-gradient(180deg, #030610 0%, #091124 25%, #0f1b33 35%, #111d30 36%, #0b1424 68%, #070d18 100%);
-      color: #eef2f7;
+    .container { max-width: 1100px; margin: 0 auto; padding: 16px; }
+
+    /* ヘッダー */
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(15, 23, 42, 0.85); color: #fff;
+      padding: 12px 20px; border-radius: 12px; margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .phase-badge {
+      padding: 6px 14px; border-radius: 20px; font-weight: bold;
+      background: #334155; font-size: 0.95rem;
+    }
+    .spectator-banner {
+      background: #7e22ce; color: #fff; text-align: center;
+      padding: 8px; border-radius: 8px; margin-bottom: 12px; font-weight: bold;
     }
 
-    .sky-backdrop {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-      overflow: hidden;
+    /* ロビー画面 */
+    .lobby-box {
+      background: var(--card-bg); color: #fff; padding: 24px;
+      border-radius: 16px; max-width: 720px; margin: 20px auto;
     }
-
-    .ground-horizon {
-      position: absolute;
-      left: -12%;
-      right: -12%;
-      top: 31%;
-      bottom: -10%;
-      border-radius: 50% 50% 0 0 / 56px 56px 0 0;
-      transition: background 0.9s ease, box-shadow 0.9s ease;
-    }
-
-    body.in-game.is-day .ground-horizon {
-      background: radial-gradient(ellipse at 50% 18%, #bbf7d0 0%, #86efac 32%, #4ade80 72%, #22c55e 100%);
-      box-shadow: 0 -6px 24px rgba(255, 255, 255, 0.35);
-    }
-
-    body.in-game.is-night .ground-horizon {
-      background: radial-gradient(ellipse at 50% 18%, #162338 0%, #0e1829 42%, #080f1c 85%, #050a14 100%);
-      box-shadow: 0 -6px 28px rgba(56, 189, 248, 0.08);
-    }
-
-    .sky-sun {
-      position: absolute;
-      top: 34px;
-      right: 6%;
-      width: 72px;
-      height: 72px;
-      border-radius: 50%;
-      background: radial-gradient(circle, #fef08a 0%, #facc15 65%, rgba(250, 204, 21, 0) 100%);
-      box-shadow: 0 0 42px rgba(253, 224, 71, 0.85);
-      animation: pulseCelestial 4s ease-in-out infinite alternate;
-    }
-
-    .sky-cloud {
-      position: absolute;
-      background: rgba(255, 255, 255, 0.9);
-      border-radius: 50px;
-      filter: drop-shadow(0 4px 10px rgba(14, 116, 144, 0.12));
-    }
-
-    .sky-cloud::before,
-    .sky-cloud::after {
-      content: '';
-      position: absolute;
-      background: inherit;
-      border-radius: 50%;
-    }
-
-    .cloud-1 {
-      width: 130px;
-      height: 40px;
-      top: 52px;
-      left: 8%;
-      animation: driftCloud 36s linear infinite;
-    }
-
-    .cloud-1::before {
-      width: 56px;
-      height: 56px;
-      top: -26px;
-      left: 18px;
-    }
-
-    .cloud-1::after {
-      width: 44px;
-      height: 44px;
-      top: -18px;
-      left: 62px;
-    }
-
-    .cloud-2 {
-      width: 105px;
-      height: 32px;
-      top: 96px;
-      left: 68%;
-      opacity: 0.82;
-      animation: driftCloud 48s linear infinite reverse;
-    }
-
-    .cloud-2::before {
-      width: 46px;
-      height: 46px;
-      top: -22px;
-      left: 14px;
-    }
-
-    .cloud-2::after {
-      width: 36px;
-      height: 36px;
-      top: -15px;
-      left: 50px;
-    }
-
-    .sky-moon {
-      position: absolute;
-      top: 38px;
-      right: 7%;
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #fef9c3 0%, #fde047 65%, #eab308 100%);
-      box-shadow: 0 0 36px rgba(253, 224, 71, 0.65);
-      animation: pulseCelestial 4.5s ease-in-out infinite alternate;
-    }
-
-    .sky-moon-crater {
-      position: absolute;
-      border-radius: 50%;
-      background: rgba(202, 138, 4, 0.25);
-    }
-
-    .sky-star {
-      position: absolute;
-      background: #ffffff;
-      border-radius: 50%;
-      box-shadow: 0 0 6px #fff;
-      animation: twinkleStar 2.6s ease-in-out infinite alternate;
-    }
-
-    @keyframes pulseCelestial {
-      from { transform: scale(1); }
-      to { transform: scale(1.06); }
-    }
-
-    @keyframes driftCloud {
-      0% { transform: translateX(-12px); }
-      50% { transform: translateX(22px); }
-      100% { transform: translateX(-12px); }
-    }
-
-    @keyframes twinkleStar {
-      from { opacity: 0.25; transform: scale(0.8); }
-      to { opacity: 1; transform: scale(1.2); }
-    }
-
-    .container {
-      max-width: 780px;
-      margin: 0 auto;
-      width: 100%;
-      position: relative;
-      z-index: 2;
-    }
-
-    body.in-game .container {
-      max-width: 100%;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-    }
-
-    h1, h2, h3 {
-      margin: 0 0 10px;
-    }
-
-    .card {
-      background: var(--card);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 14px;
-      border: 1px solid #2d3646;
-    }
-
+    .lobby-row { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
     input, select, button {
-      font-size: 14px;
-      padding: 8px 12px;
-      border-radius: 8px;
-      border: 1px solid #354052;
-      background: #0e1219;
-      color: var(--text);
+      padding: 10px 14px; border-radius: 8px; border: 1px solid #475569;
+      font-size: 0.95rem;
     }
-
+    input, select { background: #1e293b; color: #fff; }
     button {
-      cursor: pointer;
-      background: #238636;
-      border-color: #2ea043;
-      font-weight: bold;
-      transition: transform 0.08s, opacity 0.15s;
+      background: #2563eb; color: #fff; border: none; cursor: pointer;
+      font-weight: bold; transition: transform 0.1s, opacity 0.2s;
     }
+    button:hover { opacity: 0.9; }
+    button:active { transform: scale(0.97); }
+    button:disabled { background: #475569; cursor: not-allowed; opacity: 0.6; }
+    .btn-danger { background: #dc2626; }
+    .btn-warn { background: #d97706; }
+    .btn-success { background: #16a34a; }
 
-    button:active:not(:disabled) {
-      transform: scale(0.96);
-    }
-
-    button:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-
-    button.secondary {
-      background: #242c3a;
-      border-color: #3a4659;
-      color: #f8fafc;
-    }
-
-    button.danger {
-      background: #b62324;
-      border-color: #da3633;
-      color: #fff;
-    }
-
-    .row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 3px 9px;
-      border-radius: 12px;
-      font-size: 12px;
-      font-weight: bold;
-    }
-
-    .c-g { background: rgba(46, 160, 67, 0.22); color: #56d364; border: 1px solid var(--g); }
-    .c-r { background: rgba(218, 54, 51, 0.22); color: #ff7b72; border: 1px solid var(--r); }
-    .c-b { background: rgba(56, 139, 253, 0.22); color: #79c0ff; border: 1px solid var(--b); }
-    .c-u { background: rgba(251, 191, 36, 0.22); color: #fbbf24; border: 1px solid #fbbf24; }
-
-    body.is-day .c-g { background: rgba(46, 160, 67, 0.16); color: #166534; }
-    body.is-day .c-r { background: rgba(218, 54, 51, 0.16); color: #991b1b; }
-    body.is-day .c-b { background: rgba(56, 139, 253, 0.16); color: #1e40af; }
-    body.is-day .c-u { background: rgba(251, 191, 36, 0.2); color: #92400e; }
-
-    .error {
-      color: #ff7b72;
-      font-size: 13px;
-      margin-top: 6px;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    /* 役職能力説明ツールチップ */
-    .role-tooltip {
-      position: fixed;
-      z-index: 300;
-      width: 260px;
-      max-width: calc(100vw - 24px);
-      background: rgba(15, 23, 42, 0.96);
-      backdrop-filter: blur(8px);
-      border: 2px solid #475569;
-      border-radius: 12px;
-      padding: 10px 12px;
-      color: #f8fafc;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.72);
-      pointer-events: auto;
-      animation: popTooltip 0.14s ease-out forwards;
-    }
-
-    .role-tooltip.camp-g { border-color: #2ea043; }
-    .role-tooltip.camp-r { border-color: #da3633; }
-    .role-tooltip.camp-b { border-color: #388bfd; }
-    .role-tooltip.camp-u { border-color: #fbbf24; }
-
-    .role-tooltip-head {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-
-    .role-tooltip-title {
-      font-size: 14px;
-      font-weight: 800;
-      line-height: 1.2;
-    }
-
-    .role-tooltip-desc {
-      font-size: 12px;
-      line-height: 1.45;
-      color: #cbd5e1;
-    }
-
-    @keyframes popTooltip {
-      from { opacity: 0; transform: translateY(-4px) scale(0.96); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
-    /* ゲーム開始時の役職ポップアップオーバーレイ */
-    .role-reveal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(8, 11, 18, 0.88);
-      backdrop-filter: blur(6px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 200;
-      padding: 20px;
-    }
-
-    .role-reveal-card {
-      background: linear-gradient(160deg, #1e2636, #111622);
-      border: 3px solid #64748b;
-      border-radius: 24px;
-      padding: 28px 32px;
-      text-align: center;
-      max-width: 380px;
-      width: 100%;
-      color: #eef2f7;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
-      animation: popRoleReveal 0.8s cubic-bezier(0.18, 1.35, 0.4, 1) forwards;
-    }
-
-    .role-reveal-card.camp-g { border-color: #2ea043; box-shadow: 0 0 40px rgba(46, 160, 67, 0.45); }
-    .role-reveal-card.camp-r { border-color: #da3633; box-shadow: 0 0 40px rgba(218, 54, 51, 0.45); }
-    .role-reveal-card.camp-b { border-color: #388bfd; box-shadow: 0 0 40px rgba(56, 139, 253, 0.45); }
-
-    .role-reveal-lead {
-      font-size: 18px;
-      font-weight: 800;
-      color: #cbd5e1;
-      letter-spacing: 0.08em;
-      margin-bottom: 14px;
-    }
-
-    .role-reveal-char {
-      margin: 6px auto 16px;
-    }
-
-    .role-reveal-role-row {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .role-reveal-name {
-      font-size: 28px;
-      font-weight: 900;
-      letter-spacing: 0.04em;
-    }
-
-    .role-reveal-name.camp-g { color: #56d364; }
-    .role-reveal-name.camp-r { color: #ff7b72; }
-    .role-reveal-name.camp-b { color: #79c0ff; }
-
-    @keyframes popRoleReveal {
-      0% { opacity: 0; transform: scale(0.45) translateY(24px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
-    }
-
-    /* 画面右下フローティング統合ログ */
-    .floating-log-panel {
-      position: fixed;
-      right: 12px;
-      bottom: 12px;
-      width: 310px;
-      max-width: calc(100vw - 24px);
-      background: rgba(16, 21, 30, 0.92);
-      backdrop-filter: blur(6px);
-      border: 1px solid #354154;
-      border-radius: 12px;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-      z-index: 65;
-      overflow: hidden;
-      color: #eef2f7;
-    }
-
-    .floating-log-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 10px;
-      background: rgba(27, 34, 46, 0.96);
-      border-bottom: 1px solid #2d3646;
-      font-size: 12px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    .floating-log-panel.collapsed .log-box {
-      display: none;
-    }
-
-    .log-box {
-      max-height: 210px;
-      overflow-y: auto;
-      background: transparent;
-      padding: 7px 8px;
-      font-size: 13px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .log-entry {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 5px;
-      padding: 4px 7px;
-      background: rgba(20, 26, 36, 0.9);
-      border: 1px solid #252e3d;
-      border-radius: 8px;
-    }
-
-    .log-entry.is-private {
-      border-left: 3px solid #fbbf24;
-      background: rgba(34, 30, 20, 0.88);
-    }
-
-    .log-day-tag {
-      font-size: 10px;
-      font-weight: 800;
-      color: #94a3b8;
-      background: #1e2636;
-      padding: 2px 5px;
-      border-radius: 5px;
-      flex-shrink: 0;
-    }
-
-    .log-priv-tag {
-      font-size: 10px;
-      flex-shrink: 0;
-    }
-
-    .log-icons-row {
-      display: inline-flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-
-    .log-char-chip {
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      background: #0e1219;
-      border: 1px solid #2d3748;
-      border-radius: 7px;
-      padding: 2px 4px;
-      min-width: 36px;
-    }
-
-    .log-char-chip span {
-      font-size: 9px;
-      font-weight: bold;
-      max-width: 50px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      line-height: 1.1;
-    }
-
-    .log-sym-badge {
-      width: 26px;
-      height: 26px;
-      border-radius: 7px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: linear-gradient(145deg, #1b1f27, #0e1116);
-      border: 2px solid #64748b;
-      font-size: 13px;
-      flex-shrink: 0;
-    }
-
-    /* ロビー参加者リスト */
-    .lobby-user-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    body.in-lobby {
-      height: 100dvh;
-      overflow: hidden;
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-    }
-
-    body.in-lobby .container {
-      max-width: 100%;
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-    }
-
-    #lobbyScreen {
-      flex: 1;
-      min-height: 0;
+    /* 村マップ（家グリッド） */
+    .village-grid {
       display: grid;
-      grid-template-columns: 1.05fr 1.15fr 1.15fr 1.25fr;
-      gap: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+      position: relative;
     }
 
-    @media (max-width: 980px) {
-      #lobbyScreen {
-        grid-template-columns: repeat(2, 1fr);
-        grid-template-rows: 1fr 1fr;
-      }
-    }
-
-    @media (max-width: 640px) {
-      body.in-lobby {
-        height: auto;
-        min-height: 100dvh;
-        overflow-y: auto;
-      }
-
-      #lobbyScreen {
-        grid-template-columns: 1fr;
-        grid-template-rows: auto;
-      }
-
-      .lobby-col {
-        max-height: 360px;
-      }
-    }
-
-    .lobby-col {
-      background: var(--card);
-      border: 1px solid #2d3646;
-      border-radius: 12px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-      overflow: hidden;
-    }
-
-    .lobby-col-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding-bottom: 6px;
-      margin-bottom: 8px;
-      border-bottom: 1px solid #2d3646;
-      flex-shrink: 0;
-    }
-
-    .lobby-col-header h3 {
-      margin: 0;
-      font-size: 14px;
-    }
-
-    .lobby-scroll-body {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      padding-right: 3px;
-    }
-
-    .lobby-right-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      min-height: 0;
-      overflow: hidden;
-    }
-
-    .lobby-right-stack > .lobby-col {
-      flex: 1;
-      min-height: 0;
-    }
-
-    .catalog-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      background: #121722;
-      border: 2px solid #2d3646;
-      border-radius: 10px;
-      padding: 10px 10px;
-      min-height: 46px;
-      margin-bottom: 7px;
-    }
-
-    .catalog-row.camp-border-g { border-color: rgba(46, 160, 67, 0.72); }
-    .catalog-row.camp-border-r { border-color: rgba(218, 54, 51, 0.72); }
-    .catalog-row.camp-border-b { border-color: rgba(56, 139, 253, 0.72); }
-    .catalog-row.camp-border-dual {
-      border-color: rgba(46, 160, 67, 0.72);
-      border-right-color: rgba(218, 54, 51, 0.72);
-    }
-
-    .catalog-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+    .house-card {
+      position: relative;
+      background: rgba(30, 41, 59, 0.92);
+      color: #f8fafc;
+      border: 3px solid #334155;
+      border-radius: 14px;
+      padding: 14px 10px;
+      text-align: center;
       cursor: pointer;
-      min-width: 0;
-    }
-
-    .catalog-name {
-      font-size: 12px;
-      font-weight: bold;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .catalog-btns {
-      display: flex;
-      gap: 4px;
-      flex-shrink: 0;
-    }
-
-    .btn-add-g {
-      background: rgba(46, 160, 67, 0.22);
-      border: 1px solid #2ea043;
-      color: #56d364;
-      padding: 3px 8px;
-      font-size: 12px;
-    }
-
-    .btn-add-r {
-      background: rgba(218, 54, 51, 0.22);
-      border: 1px solid #da3633;
-      color: #ff7b72;
-      padding: 3px 8px;
-      font-size: 12px;
-    }
-
-    .btn-add-b {
-      background: rgba(56, 139, 253, 0.22);
-      border: 1px solid #388bfd;
-      color: #79c0ff;
-      padding: 3px 8px;
-      font-size: 12px;
-    }
-
-    .comp-section {
-      background: #121722;
-      border: 1px solid #2d3646;
-      border-radius: 9px;
-      padding: 7px;
-      margin-bottom: 8px;
-    }
-
-    .comp-section-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 6px;
-      font-size: 12px;
-      font-weight: bold;
-    }
-
-    .comp-item-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #181f2c;
-      border: 2px solid #293242;
-      border-radius: 9px;
-      padding: 9px 10px;
-      min-height: 44px;
-      margin-bottom: 6px;
-    }
-
-    .comp-item-row.camp-border-g { border-color: rgba(46, 160, 67, 0.78); }
-    .comp-item-row.camp-border-r { border-color: rgba(218, 54, 51, 0.78); }
-    .comp-item-row.camp-border-b { border-color: rgba(56, 139, 253, 0.78); }
-
-    .color-grid-compact {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
-      gap: 5px;
-    }
-
-    .color-grid-compact .color-chip { padding: 4px 2px; }
-    .color-grid-compact .color-chip span { font-size: 10px; }
-
-    .setting-box {
-      background: #121722;
-      border: 1px solid #2d3646;
-      border-radius: 8px;
-      padding: 7px 9px;
-      margin-top: 8px;
-    }
-
-    .mode-check-label {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: bold;
-      cursor: pointer;
-      padding: 3px 0;
-    }
-
-    .random-pool-btns {
-      display: flex;
-      gap: 5px;
-      flex-wrap: wrap;
-      margin-top: 5px;
-    }
-
-    .lobby-chat-list {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+      min-height: 175px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      padding: 6px;
-      background: #0e1219;
-      border: 1px solid #2d3646;
-      border-radius: 8px;
+      justify-content: space-between;
+    }
+    .house-card:hover { transform: translateY(-3px); }
+    .house-card.selected { border-color: #facc15; box-shadow: 0 0 16px rgba(250, 204, 21, 0.6); }
+    .house-card.dead { opacity: 0.68; filter: grayscale(0.5); }
+
+    /* 4B: 赤役職・被害者の緑枠表示維持 */
+    .house-card.camp-red { border-color: var(--red-camp); }
+    .house-card.camp-third { border-color: var(--third-camp); }
+    .house-card.victim-highlight {
+      border-color: var(--victim-green) !important;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.75) !important;
     }
 
-    .lobby-chat-msg {
-      font-size: 12px;
-      line-height: 1.35;
-      word-break: break-word;
+    /* ボマー爆破グラフィック（リロード・途中観戦時も永続復元） */
+    .house-card.exploded {
+      background: radial-gradient(circle, #450a0a 0%, #1c1917 85%);
+      border-color: #ef4444;
+    }
+    .crater-overlay {
+      position: absolute; inset: 0; pointer-events: none;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 3.4rem; opacity: 0.38;
     }
 
-    .lobby-chat-form {
-      display: flex;
-      gap: 6px;
+    .house-roof { font-size: 2rem; line-height: 1; }
+    .player-avatar {
+      font-size: 2.1rem;
+      margin: 4px auto;
+      transition: transform 0.35s ease, opacity 0.35s ease;
+    }
+    /* 連続イベント再生時のキャラクター座標ズレ防止 */
+    .player-avatar.at-door {
+      transform: translateY(14px) scale(0.92);
+    }
+
+    .player-name { font-weight: bold; font-size: 0.95rem; word-break: break-all; }
+    .status-tags { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin-top: 4px; }
+    .tag {
+      font-size: 0.72rem; padding: 2px 6px; border-radius: 6px; font-weight: bold;
+    }
+    .tag-dead { background: #991b1b; color: #fecaca; }
+    .tag-exiled { background: #92400e; color: #fef3c7; }
+    .tag-voted { background: #065f46; color: #a7f3d0; }
+    .tag-live-act { background: #6d28d9; color: #ede9fe; }
+
+    /* 役職表示エリア（観戦時 deadReveal とインベスティゲーター2択の二重表示防止） */
+    .role-badge-box {
       margin-top: 6px;
-      flex-shrink: 0;
-    }
-
-    .lobby-chat-form input {
-      flex: 1;
-      min-width: 0;
-      padding: 6px 9px;
-      font-size: 12px;
-    }
-
-    .lobby-chat-form button {
-      padding: 6px 10px;
-      font-size: 12px;
-      flex-shrink: 0;
-    }
-
-    .lobby-user-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #121722;
-      border: 2px solid #2d3646;
-      border-radius: 10px;
-      padding: 11px 12px;
-      min-height: 46px;
-    }
-
-    .lobby-user-actions {
-      display: flex;
-      gap: 6px;
-    }
-
-    .lobby-user-actions button {
-      padding: 4px 8px;
-      font-size: 11px;
-    }
-
-    .color-chip {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 6px 4px;
-      border-radius: 10px;
-      background: #0e1219;
-      border: 2px solid #2d3646;
-      cursor: pointer;
-      position: relative;
-      transition: transform 0.1s, border-color 0.15s;
-    }
-
-    .color-chip:hover:not(.taken) {
-      transform: translateY(-2px);
-      border-color: #64748b;
-    }
-
-    .color-chip.selected {
-      border-color: #fbbf24;
-      background: #1e2636;
-      box-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
-    }
-
-    .color-chip.taken {
-      opacity: 0.35;
-      cursor: not-allowed;
-    }
-
-    .color-chip span {
-      font-size: 11px;
-      margin-top: 2px;
-      font-weight: bold;
-    }
-
-    /* 四角い役職アイコン */
-    .role-sq-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      background: linear-gradient(145deg, #1b1f27, #0e1116);
-      color: #f8fafc;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-      position: relative;
-    }
-
-    .role-sq-icon.xs { width: 20px; height: 20px; border-radius: 5px; border-width: 1.8px; }
-    .role-sq-icon.sm { width: 26px; height: 26px; border-radius: 7px; }
-    .role-sq-icon.lg { width: 68px; height: 68px; border-radius: 16px; border-width: 3.5px; }
-
-    .role-sq-icon.camp-g { border: 2.5px solid #2ea043; }
-    .role-sq-icon.camp-r { border: 2.5px solid #da3633; }
-    .role-sq-icon.camp-b { border: 2.5px solid #388bfd; }
-    .role-sq-icon.camp-u { border: 2.5px solid #fbbf24; }
-    .role-sq-icon.camp-n { border: 2.5px solid #64748b; }
-
-    .role-sq-icon.xs.camp-g,
-    .role-sq-icon.xs.camp-r,
-    .role-sq-icon.xs.camp-b,
-    .role-sq-icon.xs.camp-u,
-    .role-sq-icon.xs.camp-n {
-      border-width: 1.8px;
-    }
-
-    .role-sq-icon.is-mine-slot {
-      box-shadow: 0 0 0 2px #fbbf24, 0 0 10px rgba(251, 191, 36, 0.75);
-    }
-
-    /* ゲーム画面上部コンパクトヘッダー */
-    .game-top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 6px;
-      padding: 5px 10px;
-      background: rgba(20, 26, 36, 0.92);
-      border: 1px solid #2d3646;
-      border-radius: 10px;
-      margin-bottom: 6px;
-      transition: background 0.5s ease, border-color 0.5s ease;
-      position: relative;
-      z-index: 30;
-    }
-
-    body.is-day .game-top-bar {
-      background: rgba(255, 255, 255, 0.92);
-      border-color: #cbd5e1;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
-    }
-
-    .role-bar-wrap {
+      min-height: 24px;
       display: flex;
       align-items: center;
       justify-content: center;
-      flex-wrap: wrap;
-      gap: 5px;
-    }
-
-    .role-bar-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      cursor: pointer;
-      transition: transform 0.12s ease;
-    }
-
-    .role-bar-item:hover {
-      transform: translateY(-2px) scale(1.08);
-    }
-
-    .role-bar-me-tag {
-      font-size: 8px;
-      font-weight: bold;
-      color: #d97706;
-      margin-top: 1px;
-      line-height: 1;
-    }
-
-    .role-group-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-    }
-
-    .role-count-tag {
-      font-size: 15px;
-      font-weight: 800;
-      color: #fbbf24;
-      margin-left: 2px;
-    }
-
-    /* 楕円ビレッジエリア */
-    .village-stage {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      overflow: hidden;
-      padding: 4px;
-    }
-
-    .village-wrap {
-      position: relative;
-      width: min(95vw, 1120px);
-      height: min(74dvh, 660px);
-      margin: 0 auto;
-      background: radial-gradient(ellipse at center, #fefce8 0%, #f0fdf4 44%, #bbf7d0 74%, rgba(134, 239, 172, 0.25) 100%);
-      border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.38);
-      box-shadow: inset 0 0 42px rgba(34, 197, 94, 0.22);
-      user-select: none;
-      overflow: hidden;
-      transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.8s ease, border-color 0.8s ease;
-      transform-origin: center center;
-    }
-
-    .village-wrap.night-mode {
-      background: radial-gradient(ellipse at center, #1d2a42 0%, #142034 48%, #0e1829 78%, rgba(14, 24, 41, 0.3) 100%);
-      border-color: rgba(148, 163, 184, 0.14);
-      box-shadow: inset 0 0 48px rgba(4, 8, 18, 0.65);
-    }
-
-    .plaza-ring {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 54%;
-      height: 52%;
-      transform: translate(-50%, -50%);
-      border-radius: 50%;
-      border: 2px dashed rgba(21, 128, 61, 0.22);
-      background: radial-gradient(ellipse at center, rgba(254, 249, 195, 0.45) 0%, rgba(220, 252, 231, 0.1) 100%);
-      pointer-events: none;
-    }
-
-    .village-wrap.night-mode .plaza-ring {
-      border-color: rgba(148, 163, 184, 0.2);
-      background: radial-gradient(ellipse at center, rgba(30, 41, 59, 0.45) 0%, rgba(15, 23, 42, 0.08) 100%);
-    }
-
-    .finish-overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(10, 14, 22, 0.82);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      z-index: 60;
-      animation: fadeInScene 0.7s ease forwards;
-    }
-
-    .finish-overlay h2 {
-      font-size: 30px;
-      color: #fbbf24;
-      text-shadow: 0 2px 14px rgba(251, 191, 36, 0.7);
-      margin: 0 0 8px;
-    }
-
-    /* 中央広場 */
-    .village-center {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 24%;
-      min-width: 132px;
-      background: rgba(255, 255, 255, 0.92);
-      color: #0f172a;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 16px;
-      padding: 8px;
-      text-align: center;
-      z-index: 20;
-      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
-      transition: background 0.5s ease, color 0.5s ease, border-color 0.5s ease, opacity 0.4s ease;
-    }
-
-    .village-wrap.night-mode .village-center {
-      background: rgba(18, 24, 34, 0.92);
-      color: #eef2f7;
-      border-color: #384457;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
-    }
-
-    .village-center.dimmed-center {
-      opacity: 0.22;
-      pointer-events: none;
-    }
-
-    .phase-label {
-      font-size: 15px;
-      font-weight: 800;
-      margin-bottom: 2px;
-    }
-
-    .progress-label {
-      font-size: 11px;
-      color: #64748b;
-      margin-bottom: 4px;
-    }
-
-    .village-wrap.night-mode .progress-label {
-      color: #8e9aaf;
-    }
-
-    .skip-count-pill {
-      display: inline-block;
-      background: #e2e8f0;
-      border: 1px solid #94a3b8;
-      border-radius: 10px;
-      padding: 1px 8px;
-      font-size: 11px;
-      font-weight: bold;
-      color: #1e293b;
-      margin-bottom: 4px;
-    }
-
-    .village-wrap.night-mode .skip-count-pill {
-      background: #1e263b;
-      border-color: #475569;
-      color: #cbd5e1;
-    }
-
-    .center-actions {
-      display: flex;
-      flex-direction: column;
       gap: 4px;
-      margin-top: 2px;
-    }
-
-    .center-actions button {
-      padding: 5px 6px;
-      font-size: 11px;
-      width: 100%;
-    }
-
-    /* 立体配置された家ノード */
-    .house-node {
-      position: absolute;
-      transform: translate(-50%, -50%) scale(var(--depth-scale, 1));
-      width: 96px;
-      text-align: center;
-      cursor: pointer;
-      transition: transform 0.2s ease;
-    }
-
-    .house-node:hover {
-      transform: translate(-50%, -50%) scale(calc(var(--depth-scale, 1) * 1.07));
-      z-index: 38 !important;
-    }
-
-    .house-node.dead {
-      opacity: 0.85;
-    }
-
-    .house-node.selected-target .house-body {
-      box-shadow: 0 0 0 3px var(--accent), 0 0 16px var(--accent);
-    }
-
-    .vote-pill {
-      display: inline-block;
-      background: #e2e8f0;
-      color: #1e293b;
-      border: 1px solid #94a3b8;
-      border-radius: 12px;
-      padding: 1px 7px;
-      font-size: 11px;
-      font-weight: bold;
-      margin-bottom: 2px;
-    }
-
-    .village-wrap.night-mode .vote-pill {
-      background: #242d3d;
-      color: #cbd5e1;
-      border-color: #475569;
-    }
-
-    .vote-pill.has-votes {
-      background: #d97706 !important;
-      color: #fff !important;
-      border-color: #fbbf24 !important;
-      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.5);
-    }
-
-    /* 立体的な家のグラフィック（窓明かり＆ドア開閉対応） */
-    .house-graphic {
-      position: relative;
-      width: 62px;
-      height: 52px;
-      margin: 0 auto;
-    }
-
-    .house-ground-shadow {
-      position: absolute;
-      bottom: -4px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 68px;
-      height: 16px;
-      border-radius: 50%;
-      background: rgba(15, 23, 42, 0.26);
-      filter: blur(2px);
-    }
-
-    .village-wrap.night-mode .house-ground-shadow {
-      background: rgba(0, 0, 0, 0.62);
-    }
-
-    .house-roof {
-      width: 0;
-      height: 0;
-      border-left: 34px solid transparent;
-      border-right: 34px solid transparent;
-      border-bottom: 21px solid #64748b;
-      margin: 0 auto;
-      position: relative;
-      left: -3px;
-      filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.28));
-      transition: transform 0.5s ease, border-bottom-color 0.5s ease;
-    }
-
-    .house-body {
-      width: 50px;
-      height: 30px;
-      background: linear-gradient(135deg, #3b485e 0%, #263040 60%, #1b222e 100%);
-      border: 1.5px solid #475569;
-      border-top: none;
-      margin: 0 auto;
-      border-radius: 0 0 8px 8px;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      position: relative;
-      box-shadow: inset -6px 0 8px rgba(0, 0, 0, 0.3);
-      transition: box-shadow 0.45s ease, border-color 0.45s ease;
-    }
-
-    /* 家の窓（左右2枚） */
-    .house-window {
-      position: absolute;
-      top: 6px;
-      width: 9px;
-      height: 9px;
-      border-radius: 2px;
-      background: #1e293b;
-      border: 1px solid #475569;
-      transition: background 0.45s ease, box-shadow 0.45s ease, border-color 0.45s ease;
-    }
-
-    .house-window.win-left { left: 5px; }
-    .house-window.win-right { right: 5px; }
-
-    /* 夜の窓明かり（生存者が在宅している夜、暖かく灯る） */
-    .village-wrap.night-mode .house-node:not(.dead):not(.bombed).window-lit .house-window {
-      background: radial-gradient(circle, #fef08a 15%, #f59e0b 95%);
-      border-color: #fde047;
-      box-shadow: 0 0 8px rgba(253, 224, 71, 0.95), 0 0 14px rgba(245, 158, 11, 0.65);
-      animation: windowFlicker 3.2s ease-in-out infinite alternate;
-    }
-
-    /* 行動決定済みの家は窓が少し落ち着いた琥珀色に */
-    .village-wrap.night-mode .house-node:not(.dead):not(.bombed).window-dim .house-window {
-      background: #92400e;
-      border-color: #b45309;
-      box-shadow: 0 0 4px rgba(217, 119, 6, 0.45);
-    }
-
-    @keyframes windowFlicker {
-      0% { opacity: 0.88; }
-      50% { opacity: 1; }
-      100% { opacity: 0.92; }
-    }
-
-    /* ドア枠＆開閉する扉 */
-    .house-door-frame {
-      width: 13px;
-      height: 18px;
-      background: #050811;
-      border-radius: 5px 5px 0 0;
-      border: 1px solid #64748b;
-      border-bottom: none;
-      position: relative;
-      overflow: visible;
-      perspective: 40px;
-      transition: background 0.35s ease, box-shadow 0.35s ease;
-    }
-
-    .house-door-leaf {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-      border-radius: 4px 4px 0 0;
-      transform-origin: left center;
-      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), background 0.38s ease;
-    }
-
-    .house-door-leaf::after {
-      content: '';
-      position: absolute;
-      right: 2px;
-      top: 9px;
-      width: 2px;
-      height: 2px;
-      border-radius: 50%;
-      background: #fbbf24;
-    }
-
-    /* ドアが開いた状態：奥から暖かい光が漏れ、扉が左に開く */
-    .house-node.door-open .house-door-frame {
-      background: radial-gradient(circle at center, #fef08a 10%, #f59e0b 90%);
-      box-shadow: 0 0 12px rgba(253, 224, 71, 0.9);
-      border-color: #fde047;
-    }
-
-    .house-node.door-open .house-door-leaf {
-      transform: rotateY(-74deg);
-      background: #334155;
-    }
-
-    .house-icon-overlay {
-      position: absolute;
-      top: -8px;
-      right: -10px;
-      font-size: 16px;
-      filter: drop-shadow(0 1px 2px #000);
-      z-index: 3;
-    }
-
-    /* ボマーに爆破されたボロボロの家 */
-    .house-node.bombed .house-roof {
-      border-bottom-color: #27272a !important;
-      transform: rotate(-11deg) translateY(3px);
-      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
-    }
-
-    .house-node.bombed .house-body {
-      background: linear-gradient(135deg, #27272a 0%, #18181b 65%, #09090b 100%);
-      border-color: #52525b;
-      border-style: dashed;
-    }
-
-    .house-node.bombed .house-door-frame {
-      transform: rotate(18deg) translate(2px, 2px);
-      background: #000;
-      border-color: #3f3f46;
-    }
-
-    .house-crack-svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-    }
-
-    .house-smoke {
-      position: absolute;
-      top: -14px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 14px;
-      pointer-events: none;
-      animation: riseSmoke 2.2s ease-in-out infinite;
-    }
-
-    @keyframes riseSmoke {
-      0% { opacity: 0.2; transform: translate(-50%, 4px) scale(0.8); }
-      50% { opacity: 0.85; transform: translate(-45%, -6px) scale(1.1); }
-      100% { opacity: 0; transform: translate(-55%, -16px) scale(1.3); }
-    }
-
-    .house-name {
-      margin-top: 2px;
-      font-size: 11px;
-      font-weight: bold;
-      background: rgba(255, 255, 255, 0.92);
-      color: #0f172a;
-      padding: 1px 6px;
+      font-size: 0.8rem;
+      background: rgba(15, 23, 42, 0.75);
       border-radius: 6px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      border: 1px solid #cbd5e1;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+      padding: 3px 6px;
     }
 
-    .village-wrap.night-mode .house-name {
-      background: rgba(13, 17, 23, 0.88);
-      color: #eef2f7;
-      border-color: #2d3748;
-    }
-
-    .house-node.is-me .house-name { border-color: #16a34a; color: #15803d; }
-    .village-wrap.night-mode .house-node.is-me .house-name { border-color: var(--g); color: #7ee787; }
-    .house-node.is-mate .house-name { border-color: #dc2626; color: #b91c1c; }
-    .village-wrap.night-mode .house-node.is-mate .house-name { border-color: var(--r); color: #ffa198; }
-    .house-node.is-known-b .house-name { border-color: #2563eb; color: #1d4ed8; }
-    .village-wrap.night-mode .house-node.is-known-b .house-name { border-color: var(--b); color: #79c0ff; }
-
-    .house-sub {
-      font-size: 10px;
-      color: #475569;
-      font-weight: bold;
-      line-height: 1.15;
-      margin-top: 1px;
-    }
-
-    .village-wrap.night-mode .house-sub { color: var(--muted); }
-
-    .house-dead-reveal {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      margin-bottom: 2px;
-      padding: 1px 5px;
-      border-radius: 6px;
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid #475569;
-    }
-
-    .house-inv-results {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      margin-top: 3px;
-      padding: 2px 4px;
-      border-radius: 7px;
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid #475569;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-    }
-
-    /* キャラクタースプライト */
-    .char-node {
-      position: absolute;
-      transform: translate(-50%, -50%) scale(var(--depth-scale, 1));
-      width: 62px;
-      text-align: center;
-      cursor: pointer;
-      transition: left 3.1s cubic-bezier(0.25, 0.08, 0.35, 0.98),
-        top 3.1s cubic-bezier(0.25, 0.08, 0.35, 0.98),
-        opacity 0.45s ease,
-        transform 0.45s ease;
-    }
-
-    .char-ground-shadow {
-      position: absolute;
-      bottom: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 38px;
-      height: 10px;
-      border-radius: 50%;
-      background: rgba(15, 23, 42, 0.24);
-      filter: blur(1.5px);
-      pointer-events: none;
-      z-index: -1;
-    }
-
-    .village-wrap.night-mode .char-ground-shadow {
-      background: rgba(0, 0, 0, 0.55);
-    }
-
-    .char-node.is-dead .char-ground-shadow {
-      bottom: 6px;
-      width: 46px;
-    }
-
-    .char-node.entering-house {
-      opacity: 0;
-      transform: translate(-50%, -50%) scale(0.26);
-      pointer-events: none;
-      transition: left 3.0s cubic-bezier(0.25, 0.08, 0.35, 0.98) 0s,
-        top 3.0s cubic-bezier(0.25, 0.08, 0.35, 0.98) 0s,
-        opacity 0.4s ease 2.95s,
-        transform 0.4s ease 2.95s;
-    }
-
-    .char-node.night-entering-door {
-      opacity: 0;
-      transform: translate(-50%, -50%) scale(0.26);
-      pointer-events: none;
-      transition: left 0.55s ease-in 0s,
-        top 0.55s ease-in 0s,
-        opacity 0.35s ease 0.2s,
-        transform 0.55s ease-in 0s !important;
-      z-index: 44 !important;
-    }
-
-    .char-node.night-returning {
-      opacity: 0;
-      transform: translate(-50%, -50%) scale(0.26);
-      pointer-events: none;
-      transition: left 2.1s cubic-bezier(0.25, 0.08, 0.35, 0.98) 0s,
-        top 2.1s cubic-bezier(0.25, 0.08, 0.35, 0.98) 0s,
-        opacity 0.35s ease 1.85s,
-        transform 0.35s ease 1.85s !important;
-      z-index: 44 !important;
-    }
-
-    .char-node.night-acting {
-      opacity: 1;
-      transition: left 2.3s cubic-bezier(0.25, 0.08, 0.38, 0.98),
-        top 2.3s cubic-bezier(0.25, 0.08, 0.38, 0.98),
-        opacity 0.3s ease,
-        transform 0.4s ease !important;
-      z-index: 44 !important;
-    }
-
-    .char-node.night-step-out {
-      opacity: 1;
-      transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-        top 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.2s ease,
-        transform 0.3s ease !important;
-      z-index: 45 !important;
-    }
-
-    .char-sprite {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transform-origin: center bottom;
-      transform: scaleX(var(--facing, 1));
-      transition: transform 0.25s ease, filter 0.55s ease;
-    }
-
-    .char-node.is-walking .char-body-group {
-      animation: walkBodyBob 0.22s ease-in-out infinite alternate;
-      transform-origin: 32px 46px;
-    }
-
-    .char-node.is-walking .char-foot-l {
-      animation: walkFootLeft 0.44s ease-in-out infinite;
-      transform-origin: 24px 56px;
-    }
-
-    .char-node.is-walking .char-foot-r {
-      animation: walkFootRight 0.44s ease-in-out infinite;
-      transform-origin: 40px 56px;
-    }
-
-    @keyframes walkBodyBob {
-      0% { transform: translateY(0px) rotate(-3deg); }
-      100% { transform: translateY(-4.5px) rotate(4deg); }
-    }
-
-    @keyframes walkFootLeft {
-      0% { transform: translate(-3px, -5px) rotate(-18deg); }
-      50% { transform: translate(4px, 0px) rotate(12deg); }
-      100% { transform: translate(-3px, -5px) rotate(-18deg); }
-    }
-
-    @keyframes walkFootRight {
-      0% { transform: translate(4px, 0px) rotate(12deg); }
-      50% { transform: translate(-3px, -5px) rotate(-18deg); }
-      100% { transform: translate(4px, 0px) rotate(12deg); }
-    }
-
-    .char-node.inside-house {
-      opacity: 0;
-      transform: translate(-50%, -50%) scale(0.26);
-      pointer-events: none;
-    }
-
-    .char-node.is-dead { cursor: default; }
-    .char-node.is-dead:not(.is-ash) .char-sprite {
-      transform: rotate(90deg);
-      filter: grayscale(0.45) brightness(0.75);
-    }
-    .char-node.is-dead .char-tag { display: none; }
-
-    .char-tag {
-      font-size: 10px;
-      font-weight: 800;
-      background: rgba(15, 23, 42, 0.86);
-      color: #fff;
-      padding: 1px 6px;
-      border-radius: 5px;
-      white-space: nowrap;
-      max-width: 74px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin: -3px auto 0;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-    }
-
-    .char-node.exile-anim {
-      z-index: 46 !important;
-      pointer-events: none;
-      animation: exileThreeStep 7.4s cubic-bezier(0.25, 0.9, 0.35, 1) forwards !important;
-    }
-
-    @keyframes exileThreeStep {
-      0% { left: var(--sx); top: var(--sy); transform: translate(-50%, -50%) scale(1.1) rotate(0deg); opacity: 1; }
-      24% { left: 50%; top: 52%; transform: translate(-50%, -50%) scale(1.34) rotate(0deg); opacity: 1; }
-      68% { left: 50%; top: 52%; transform: translate(-50%, -50%) scale(1.34) rotate(0deg); opacity: 1; }
-      75% { left: 50%; top: 52%; transform: translate(-50%, -50%) scale(1.34) rotate(-25deg); opacity: 1; }
-      100% { left: 135%; top: -35%; transform: translate(-50%, -50%) scale(0.25) rotate(1260deg); opacity: 0; }
-    }
-
-    .exile-role-popup {
-      position: absolute;
-      left: 50%;
-      top: 32%;
-      transform: translate(-50%, -50%);
-      background: rgba(15, 23, 42, 0.94);
-      border: 2.5px solid #fbbf24;
-      border-radius: 16px;
-      padding: 10px 18px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      color: #f8fafc;
-      z-index: 48;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
-      pointer-events: none;
-      animation: exilePopupFade 7.4s ease forwards;
-    }
-
-    @keyframes exilePopupFade {
-      0%, 21% { opacity: 0; transform: translate(-50%, -40%) scale(0.6); }
-      28%, 68% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
-      76%, 100% { opacity: 0; transform: translate(-50%, -60%) scale(0.8); }
-    }
-
-    .death-reveal-popup {
-      position: absolute;
-      transform: translate(-50%, -125%);
+    /* イベント・朝告発バナー */
+    .event-banner {
       background: rgba(15, 23, 42, 0.95);
-      border: 2.5px solid #da3633;
-      border-radius: 14px;
-      padding: 8px 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      color: #f8fafc;
-      z-index: 50;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75);
-      pointer-events: none;
-      animation: popDeathRole 4.6s ease forwards;
-    }
-
-    @keyframes popDeathRole {
-      0%, 22% { opacity: 0; transform: translate(-50%, -105%) scale(0.5); }
-      34%, 88% { opacity: 1; transform: translate(-50%, -128%) scale(1.06); }
-      100% { opacity: 0; transform: translate(-50%, -138%) scale(0.9); }
-    }
-
-    .rat-point-svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 47;
-    }
-
-    .rat-point-line {
-      stroke: #ef4444;
-      stroke-width: 1.4;
-      stroke-dasharray: 2.5 1.8;
-      animation: dashFlow 0.7s linear infinite;
-    }
-
-    @keyframes dashFlow {
-      to { stroke-dashoffset: -8.6; }
-    }
-
-    .rat-point-hand {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      font-size: 34px;
-      z-index: 49;
-      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
-      animation: pointPulse 0.55s ease-in-out infinite alternate;
-      pointer-events: none;
-    }
-
-    @keyframes pointPulse {
-      from { transform: translate(-50%, -50%) scale(0.95); }
-      to { transform: translate(-50%, -50%) scale(1.25); }
-    }
-
-    .tracker-footprint {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      font-size: 18px;
-      z-index: 47;
-      pointer-events: none;
-      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.75));
-      animation: popFootprint 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
-    }
-
-    @keyframes popFootprint {
-      from { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
-      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-    }
-
-    .bomb-blast-fx {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      z-index: 52;
-      pointer-events: none;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      animation: bombBlastAnim 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    .bomb-blast-fire {
-      font-size: 62px;
-      line-height: 1;
-      filter: drop-shadow(0 0 22px #f97316) drop-shadow(0 0 38px #ef4444);
-    }
-
-    @keyframes bombBlastAnim {
-      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
-      20% { opacity: 1; transform: translate(-50%, -50%) scale(1.35); }
-      45% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
-      85% { opacity: 1; transform: translate(-50%, -55%) scale(1.2); }
-      100% { opacity: 0; transform: translate(-50%, -65%) scale(0.9); }
-    }
-
-    .night-motion-fx {
-      position: absolute;
-      transform: translate(-50%, -115%);
-      z-index: 48;
-      pointer-events: none;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      animation: popMotionFx 1.4s ease forwards;
-    }
-
-    .night-motion-badge {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(15, 23, 42, 0.94);
-      border: 2px solid #fbbf24;
+      color: #fef08a;
+      border: 2px solid #eab308;
       border-radius: 12px;
-      padding: 5px 8px;
-      color: #fff;
-      font-size: 16px;
-      font-weight: 800;
-      white-space: nowrap;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.75);
-    }
-
-    .shield-break-wrap {
-      position: relative;
-      width: 68px;
-      height: 68px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
       display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .shield-half-left {
-      animation: breakLeft 1.9s cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
-      transform-origin: center center;
-    }
-
-    .shield-half-right {
-      animation: breakRight 1.9s cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
-      transform-origin: center center;
-    }
-
-    @keyframes breakLeft {
-      0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
-      35% { transform: translate(0, 0) rotate(0deg) scale(1.15); opacity: 1; }
-      100% { transform: translate(-22px, 16px) rotate(-36deg) scale(0.8); opacity: 0; }
-    }
-
-    @keyframes breakRight {
-      0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
-      35% { transform: translate(0, 0) rotate(0deg) scale(1.15); opacity: 1; }
-      100% { transform: translate(22px, 16px) rotate(36deg) scale(0.8); opacity: 0; }
-    }
-
-    @keyframes popMotionFx {
-      0% { opacity: 0; transform: translate(-50%, -85%) scale(0.5); }
-      16% { opacity: 1; transform: translate(-50%, -118%) scale(1.08); }
-      86% { opacity: 1; transform: translate(-50%, -122%) scale(1); }
-      100% { opacity: 0; transform: translate(-50%, -132%) scale(0.88); }
-    }
-
-    /* リザルト画面 */
-    .result-screen { animation: fadeInScene 0.6s ease forwards; }
-
-    .result-banner {
-      text-align: center;
-      background: linear-gradient(145deg, #232c3d, #161d29);
-      border: 2px solid #fbbf24;
-      border-radius: 14px;
-      padding: 18px 14px;
-      margin-bottom: 14px;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
-    }
-
-    .result-banner h2 {
-      color: #fbbf24;
-      font-size: 22px;
-      margin: 0 0 6px;
-    }
-
-    .result-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .result-row {
-      display: flex;
-      align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      background: #121722;
-      border: 1px solid #2d3646;
-      border-radius: 10px;
-      padding: 8px 12px;
-    }
-
-    .result-row.is-winner {
-      border-color: #fbbf24;
-      background: linear-gradient(90deg, rgba(251, 191, 36, 0.14), #121722);
-    }
-
-    .result-player-left {
-      display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
+      animation: fadeIn 0.3s ease;
     }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 
-    .result-name {
-      font-size: 15px;
-      font-weight: bold;
-    }
-
-    .result-role-box {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: bold;
-      padding: 4px 8px;
-      border-radius: 8px;
-      background: #1e2636;
-      border: 1px solid #3a4659;
-    }
-
-    @keyframes fadeInScene {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* モーダル */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.68);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 16px;
-    }
-
-    .modal-card {
-      background: #1c2432;
-      border: 1px solid #475569;
-      border-radius: 14px;
-      padding: 18px;
-      width: 100%;
-      max-width: 380px;
-      color: #eef2f7;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
-    }
-
-    .modal-choices {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin: 12px 0;
-      max-height: 55vh;
-      overflow-y: auto;
-    }
-
-    .guess-grid {
+    /* アクションパネル・チャット・ログ */
+    .bottom-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 768px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: rgba(30, 41, 59, 0.94);
+      color: #f8fafc;
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .panel h3 { margin-bottom: 10px; font-size: 1.05rem; border-bottom: 1px solid #334155; padding-bottom: 6px; }
+
+    .chat-box, .log-box {
+      height: 210px;
+      overflow-y: auto;
+      background: #0f172a;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+      font-size: 0.88rem;
+      display: flex;
+      flex-direction: column;
       gap: 6px;
     }
-
-    .guess-grid button {
-      font-size: 12px;
-      padding: 7px 6px;
-      color: #eef2f7;
-    }
-
-    .guess-grid button.guess-g { background: rgba(46, 160, 67, 0.16); border: 2px solid #2ea043; }
-    .guess-grid button.guess-r { background: rgba(218, 54, 51, 0.16); border: 2px solid #da3633; }
-    .guess-grid button.guess-b { background: rgba(56, 139, 253, 0.16); border: 2px solid #388bfd; }
-
-    @media (max-width: 560px) {
-      .village-wrap { width: 96vw; height: min(68dvh, 460px); }
-      .house-node { width: 64px; }
-      .house-graphic { width: 44px; height: 36px; }
-      .house-ground-shadow { width: 46px; height: 10px; }
-      .house-roof { border-left-width: 24px; border-right-width: 24px; border-bottom-width: 15px; left: -2px; }
-      .house-body { width: 36px; height: 21px; }
-      .house-window { width: 6px; height: 6px; top: 4px; }
-      .house-window.win-left { left: 3px; }
-      .house-window.win-right { right: 3px; }
-      .house-door-frame { width: 10px; height: 13px; }
-      .house-icon-overlay { font-size: 12px; top: -5px; right: -6px; }
-      .vote-pill { font-size: 9px; padding: 0 5px; }
-      .house-name { font-size: 9px; padding: 1px 4px; }
-      .house-sub { font-size: 8px; }
-      .village-center { width: 30%; min-width: 104px; padding: 5px; border-radius: 12px; }
-      .phase-label { font-size: 12px; }
-      .progress-label { font-size: 9px; margin-bottom: 2px; }
-      .skip-count-pill { font-size: 9px; padding: 0 6px; }
-      .center-actions button { padding: 4px 4px; font-size: 10px; }
-      .char-node { width: 42px; }
-      .char-node .char-sprite svg { width: 38px; height: 38px; }
-      .char-tag { font-size: 8px; max-width: 54px; }
-      .floating-log-panel { width: 240px; right: 8px; bottom: 8px; }
-      .log-box { max-height: 150px; }
-    }
+    .chat-msg { line-height: 1.4; }
+    .chat-msg.faction { color: #fca5a5; }
+    .chat-input-row { display: flex; gap: 8px; }
+    .chat-input-row input { flex: 1; }
   </style>
 </head>
-
 <body>
-  <!-- 役職能力説明ツールチップ -->
-  <div id="roleTooltip" class="role-tooltip hidden"></div>
+  <div class="container" id="app"></div>
 
-  <!-- 空と大地の背景 -->
-  <div id="skyBackdrop" class="sky-backdrop hidden">
-    <div id="daySky">
-      <div class="sky-sun"></div>
-      <div class="sky-cloud cloud-1"></div>
-      <div class="sky-cloud cloud-2"></div>
-    </div>
-    <div id="nightSky" class="hidden">
-      <div class="sky-moon">
-        <div class="sky-moon-crater" style="width:14px; height:14px; top:14px; left:16px;"></div>
-        <div class="sky-moon-crater" style="width:9px; height:9px; top:38px; left:36px;"></div>
-        <div class="sky-moon-crater" style="width:11px; height:11px; top:24px; left:42px;"></div>
-      </div>
-      <div class="sky-star" style="width:3px; height:3px; top:10%; left:14%; animation-delay:0.2s;"></div>
-      <div class="sky-star" style="width:4px; height:4px; top:18%; left:28%; animation-delay:0.9s;"></div>
-      <div class="sky-star" style="width:2.5px; height:2.5px; top:8%; left:46%; animation-delay:1.4s;"></div>
-      <div class="sky-star" style="width:3.5px; height:3.5px; top:16%; left:62%; animation-delay:0.5s;"></div>
-      <div class="sky-star" style="width:3px; height:3px; top:24%; left:84%; animation-delay:1.8s;"></div>
-      <div class="sky-star" style="width:2.5px; height:2.5px; top:28%; left:10%; animation-delay:1.1s;"></div>
-      <div class="sky-star" style="width:4px; height:4px; top:12%; left:76%; animation-delay:2.1s;"></div>
-      <div class="sky-star" style="width:3px; height:3px; top:29%; left:91%; animation-delay:0.7s;"></div>
-    </div>
-    <div class="ground-horizon"></div>
-  </div>
-
-  <div class="container">
-    <div id="topTitleRow" class="row" style="justify-content:space-between; margin-bottom:6px;">
-      <h1 style="font-size:18px; margin:0;">🎭 Mask Village</h1>
-      <div style="display:flex; gap:6px; align-items:center;">
-        <button id="muteBtn" class="secondary" style="padding:4px 10px; font-size:12px;"
-          onclick="toggleMute()">🔊 SE ON</button>
-        <button id="forceBtn" class="secondary hidden" style="padding:4px 10px; font-size:12px;"
-          onclick="forceAdvance()">強制進行（ホスト）</button>
-        <button id="debugAbortBtn" class="danger hidden" style="padding:4px 10px; font-size:12px;"
-          onclick="backToLobby()">🛑 強制終了</button>
-      </div>
-    </div>
-
-    <!-- 名前入力画面 -->
-    <div id="joinScreen" class="card">
-      <h3>プレイヤー名を入力して参加</h3>
-      <div id="kickedNotice" class="error hidden" style="margin-bottom:8px;">ホストによりロビーから退出させられました。</div>
-      <div class="row">
-        <input id="nameInput" type="text" placeholder="あなたの名前" maxlength="12">
-        <button onclick="joinGame()">参加する</button>
-      </div>
-    </div>
-
-    <!-- ロビー画面 -->
-    <div id="lobbyScreen" class="hidden">
-      <div class="lobby-col">
-        <div class="lobby-col-header">
-          <h3>👥 プレイヤー（<span id="userCount">0</span>人）</h3>
-          <span id="hostBadge" class="badge c-b hidden">👑 ホスト</span>
-        </div>
-        <div class="lobby-scroll-body">
-          <div id="userList" class="lobby-user-list"></div>
-          <p style="font-size:11px; color:var(--muted); margin:8px 0 0;">※総人数に満たない枠は自動でボットが補充されます。</p>
-        </div>
-      </div>
-
-      <div class="lobby-col">
-        <div class="lobby-col-header">
-          <h3>🎭 全ての役職</h3>
-          <span style="font-size:11px; color:var(--muted);">アイコンで説明</span>
-        </div>
-        <div id="allRolesCatalog" class="lobby-scroll-body"></div>
-      </div>
-
-      <div class="lobby-col">
-        <div class="lobby-col-header">
-          <h3>📋 役職構成（<span id="slotCountText">0</span>人）</h3>
-          <button id="startBtn" style="padding:4px 10px; font-size:12px;" onclick="startGame()">ゲーム開始</button>
-        </div>
-        <div class="lobby-scroll-body">
-          <div class="comp-section" style="border-color:rgba(46,160,67,0.45);">
-            <div class="comp-section-head" style="color:#56d364;">
-              <span>🟢 イノセント（<span id="compCountG">0</span>）</span>
-              <button id="addRandG" class="btn-add-g hidden" onclick="adjustRoleCount('g', '', 1)">＋ランダム</button>
-            </div>
-            <div id="compListG"></div>
-          </div>
-
-          <div class="comp-section" style="border-color:rgba(218,54,51,0.45);">
-            <div class="comp-section-head" style="color:#ff7b72;">
-              <span>🔴 インポスター（<span id="compCountR">0</span>）</span>
-              <button id="addRandR" class="btn-add-r hidden" onclick="adjustRoleCount('r', '', 1)">＋ランダム</button>
-            </div>
-            <div id="compListR"></div>
-          </div>
-
-          <div class="comp-section" style="border-color:rgba(56,139,253,0.45);">
-            <div class="comp-section-head" style="color:#79c0ff;">
-              <span>🔵 ニュートラル（<span id="compCountB">0</span>）</span>
-              <button id="addRandB" class="btn-add-b hidden" onclick="adjustRoleCount('b', '', 1)">＋ランダム</button>
-            </div>
-            <div id="compListB"></div>
-          </div>
-
-          <div id="errorBox" class="error"></div>
-        </div>
-      </div>
-
-      <div class="lobby-right-stack">
-        <div class="lobby-col">
-          <div class="lobby-col-header">
-            <h3>⚙️ 設定</h3>
-          </div>
-          <div class="lobby-scroll-body">
-            <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">🎨 キャラクターの色</div>
-            <div id="colorGrid" class="color-grid-compact"></div>
-
-            <div class="setting-box">
-              <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">👁️ 特殊モード（ホストのみ変更可）</div>
-              <label class="mode-check-label">
-                <input type="checkbox" id="chkFanaticMode" onchange="toggleSpecialMode('fanatic')">
-                <span>狂信者モード（青役職から赤陣営が全員わかる）</span>
-              </label>
-              <label class="mode-check-label">
-                <input type="checkbox" id="chkWhisperMode" onchange="toggleSpecialMode('whisper')">
-                <span>囁く狂人モード（青役職と赤陣営がお互い全員わかる）</span>
-              </label>
-            </div>
-
-            <div class="setting-box">
-              <div style="font-size:11px; color:var(--muted);">🎲 ランダムで出る役職（クリックで表示）</div>
-              <div class="random-pool-btns">
-                <button class="btn-add-g" onclick="openRandomPoolModal('g')">🟢 緑ランダム設定</button>
-                <button class="btn-add-r" onclick="openRandomPoolModal('r')">🔴 赤ランダム設定</button>
-                <button class="btn-add-b" onclick="openRandomPoolModal('b')">🔵 青ランダム設定</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="lobby-col">
-          <div class="lobby-col-header">
-            <h3>💬 コメント</h3>
-            <span style="font-size:10px; color:var(--muted);">試合開始でリセット</span>
-          </div>
-          <div id="lobbyChatList" class="lobby-chat-list"></div>
-          <form class="lobby-chat-form" onsubmit="submitLobbyChat(event)">
-            <input id="lobbyChatInput" type="text" placeholder="コメントを入力..." maxlength="120" autocomplete="off">
-            <button type="submit">送信</button>
-          </form>
-        </div>
-      </div>
-    </div>
-
-    <!-- ゲーム画面 -->
-    <div id="gameScreen" class="hidden" style="flex:1; display:flex; flex-direction:column;">
-      <div class="game-top-bar">
-        <div id="myRoleHeaderBox" style="display:flex; align-items:center; gap:7px; cursor:pointer;">
-          <span id="myRoleIconWrap"></span>
-          <div>
-            <span id="myRoleBadge" class="badge"></span>
-            <span id="myStatus" style="font-size:12px; margin-left:3px;"></span>
-          </div>
-        </div>
-        <div id="topRoleBar" class="role-bar-wrap"></div>
-        <div id="actionStatusText" style="font-size:12px; color:#d97706; font-weight:bold;"></div>
-      </div>
-
-      <div class="village-stage">
-        <div id="villageWrap" class="village-wrap">
-          <div id="finishOverlay" class="finish-overlay hidden">
-            <h2>🏁 ゲーム決着！</h2>
-            <div style="font-size:13px; color:#cbd5e1;">リザルト画面へ移動します...</div>
-          </div>
-          <div class="plaza-ring"></div>
-          <div id="villageCenter" class="village-center">
-            <div id="phaseTitle" class="phase-label"></div>
-            <div id="progressText" class="progress-label"></div>
-            <div id="skipCountBox" class="skip-count-pill hidden"></div>
-            <div id="centerActions" class="center-actions"></div>
-          </div>
-          <div id="housesLayer"></div>
-          <div id="charsLayer"></div>
-          <div id="fxLayer"></div>
-        </div>
-      </div>
-
-      <!-- 右下フローティング統合ログ -->
-      <div id="floatingLogPanel" class="floating-log-panel">
-        <div class="floating-log-header" onclick="toggleLogPanel()">
-          <span>📜 ログ（時系列・🔒個人含む）</span>
-          <span id="logToggleBtn" style="color:#94a3b8; font-size:11px;">▼ 閉じる</span>
-        </div>
-        <div id="combinedLogBox" class="log-box"></div>
-      </div>
-    </div>
-
-    <!-- リザルト画面 -->
-    <div id="resultScreen" class="result-screen hidden">
-      <div class="result-banner">
-        <h2 id="resultWinnerTitle"></h2>
-        <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">👑 が勝利プレイヤーです</div>
-        <button id="resultBackBtn" class="hidden" onclick="backToLobby()">ロビーに戻る</button>
-        <div id="resultWaitHostText" class="hidden" style="font-size:12px; color:var(--muted);">ホストがロビーに戻るのを待っています...</div>
-      </div>
-
-      <div class="card">
-        <h3>プレイヤー結果一覧</h3>
-        <div id="resultPlayerList" class="result-list"></div>
-      </div>
-
-      <div class="card">
-        <h3>📜 試合ログ振り返り（時系列）</h3>
-        <div id="resultLogBox" class="log-box" style="max-height:280px;"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ゲーム開始時の役職ポップアップオーバーレイ -->
-  <div id="roleRevealOverlay" class="role-reveal-overlay hidden">
-    <div id="roleRevealCard" class="role-reveal-card">
-      <div class="role-reveal-lead">あなたの役職は</div>
-      <div id="roleRevealChar" class="role-reveal-char"></div>
-      <div class="role-reveal-role-row">
-        <div id="roleRevealIcon"></div>
-        <div id="roleRevealName" class="role-reveal-name"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 家クリック時の選択肢モーダル -->
-  <div id="houseModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal()">
-    <div class="modal-card">
-      <h3 id="modalTitle" style="margin-bottom:4px;"></h3>
-      <div id="modalSub" style="font-size:12px; color:var(--muted);"></div>
-      <div id="modalChoices" class="modal-choices"></div>
-      <button class="secondary" style="width:100%;" onclick="closeModal()">閉じる</button>
-    </div>
-  </div>
-
-  <!-- ランダム抽選候補モーダル -->
-  <div id="randomPoolModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeRandomPoolModal()">
-    <div class="modal-card" style="max-width:420px;">
-      <h3 id="randomPoolModalTitle" style="margin-bottom:4px;"></h3>
-      <div id="randomPoolModalSub" style="font-size:12px; color:var(--muted); margin-bottom:10px;"></div>
-      <div id="randomPoolChoices"
-        style="display:grid; grid-template-columns:repeat(2, 1fr); gap:6px; max-height:55vh; overflow-y:auto; margin-bottom:12px;">
-      </div>
-      <button class="secondary" style="width:100%;" onclick="closeRandomPoolModal()">閉じる</button>
-    </div>
-  </div>
-
-  <script src="/socket.io/socket.io.js"></script>
+  <script src="engine.js"></script>
   <script>
-    // =========================================================================
-    // 1. Web Audio API プロシージャル効果音エンジン
-    // =========================================================================
-    const SoundFX = (() => {
-      let ctx = null;
-      let muted = localStorage.getItem('mv_muted') === '1';
+    /**
+     * Mask Village Client Controller
+     */
+    const engine = new GameEngine();
 
-      function getCtx() {
-        if (muted) return null;
-        if (!ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) ctx = new AudioCtx();
-        }
-        if (ctx && ctx.state === 'suspended') {
-          ctx.resume().catch(() => {});
-        }
-        return ctx;
-      }
+    // クライアント状態
+    const state = {
+      myId: 'p_' + Math.random().toString(36).slice(2, 8),
+      myName: 'プレイヤー1',
+      myIcon: '🧑',
+      selectedTargetId: null,
+      specialMode: 'normal',
+      randomPools: ['citizen', 'investigator', 'doctor', 'impostor', 'sk', 'thief'],
+      roleSlots: ['citizen', 'investigator', 'doctor', 'impostor', 'sk', 'thief'],
 
-      function unlock() {
-        getCtx();
-      }
-
-      function tone(freq, type, startOffset, duration, gainVal, endFreq = null) {
-        const ac = getCtx();
-        if (!ac) return;
-        const now = ac.currentTime + startOffset;
-        const osc = ac.createOscillator();
-        const gain = ac.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, now);
-        if (endFreq !== null) {
-          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
-        }
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(gainVal, now + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-        osc.connect(gain);
-        gain.connect(ac.destination);
-        osc.start(now);
-        osc.stop(now + duration + 0.02);
-      }
-
-      function noise(duration, startOffset, gainVal, filterFreq = 800, filterType = 'lowpass') {
-        const ac = getCtx();
-        if (!ac) return;
-        const now = ac.currentTime + startOffset;
-        const bufSize = Math.floor(ac.sampleRate * duration);
-        const buffer = ac.createBuffer(1, bufSize, ac.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufSize; i++) {
-          data[i] = Math.random() * 2 - 1;
-        }
-        const src = ac.createBufferSource();
-        src.buffer = buffer;
-
-        const filter = ac.createBiquadFilter();
-        filter.type = filterType;
-        filter.frequency.setValueAtTime(filterFreq, now);
-
-        const gain = ac.createGain();
-        gain.gain.setValueAtTime(gainVal, now);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-        src.connect(filter);
-        filter.connect(gain);
-        gain.connect(ac.destination);
-        src.start(now);
-        src.stop(now + duration + 0.02);
-      }
-
-      return {
-        unlock,
-        isMuted: () => muted,
-        setMuted(val) {
-          muted = !!val;
-          localStorage.setItem('mv_muted', muted ? '1' : '0');
-          if (!muted) unlock();
-        },
-        click() {
-          tone(680, 'sine', 0, 0.06, 0.07, 920);
-        },
-        vote() {
-          tone(520, 'triangle', 0, 0.08, 0.11, 780);
-          tone(780, 'triangle', 0.07, 0.11, 0.10, 1040);
-        },
-        doorOpen() {
-          tone(210, 'triangle', 0, 0.16, 0.08, 310);
-          noise(0.14, 0.02, 0.04, 950, 'bandpass');
-        },
-        roleReveal() {
-          tone(330, 'triangle', 0.00, 0.28, 0.12);
-          tone(440, 'triangle', 0.10, 0.28, 0.12);
-          tone(554, 'triangle', 0.20, 0.32, 0.13);
-          tone(659, 'sine',     0.30, 0.55, 0.15);
-        },
-        morning() {
-          // 朝の鳥のさえずり風アルペジオ
-          tone(880,  'sine', 0.00, 0.12, 0.09, 1174);
-          tone(1318, 'sine', 0.13, 0.14, 0.09, 1046);
-          tone(1174, 'sine', 0.28, 0.18, 0.10, 1567);
-        },
-        night() {
-          // 夜の静かなベル＋フクロウ風低音
-          tone(440, 'sine',     0.00, 0.45, 0.09, 293);
-          tone(293, 'triangle', 0.22, 0.55, 0.08, 220);
-        },
-        death() {
-          // 不穏な重低音コード
-          tone(130, 'sawtooth', 0.00, 0.65, 0.09, 98);
-          tone(155, 'sawtooth', 0.05, 0.65, 0.08, 110);
-          noise(0.45, 0.0, 0.06, 420, 'lowpass');
-        },
-        rat() {
-          // ねずみのチュウチュウ指さし音
-          tone(1480, 'sine', 0.00, 0.09, 0.09, 1960);
-          tone(1560, 'sine', 0.12, 0.09, 0.09, 2100);
-          tone(1680, 'sine', 0.24, 0.12, 0.10, 2240);
-        },
-        exile() {
-          // 追放の風切り音＆ヒット
-          noise(0.85, 0.15, 0.11, 1200, 'bandpass');
-          tone(380, 'sawtooth', 0.15, 0.70, 0.10, 95);
-        },
-        actionOk() {
-          tone(587, 'sine', 0.00, 0.12, 0.10);
-          tone(880, 'sine', 0.10, 0.22, 0.12);
-        },
-        actionFail() {
-          tone(260, 'sawtooth', 0.00, 0.16, 0.08, 195);
-          tone(195, 'sawtooth', 0.14, 0.24, 0.08, 145);
-        },
-        bomb() {
-          noise(0.95, 0.0, 0.22, 340, 'lowpass');
-          tone(110, 'sawtooth', 0.0, 0.75, 0.18, 36);
-        },
-        lightning() {
-          noise(0.65, 0.0, 0.18, 2400, 'highpass');
-          noise(0.80, 0.08, 0.18, 480, 'lowpass');
-          tone(920, 'sawtooth', 0.0, 0.35, 0.11, 140);
-        },
-        shield() {
-          tone(520, 'triangle', 0.00, 0.12, 0.12, 1040);
-          tone(1040, 'sine',    0.08, 0.28, 0.12, 1320);
-        },
-        victory() {
-          const notes = [523.25, 659.25, 783.99, 1046.50];
-          notes.forEach((f, i) => tone(f, 'triangle', i * 0.12, 0.45, 0.13));
-        }
-      };
-    })();
-
-    document.addEventListener('pointerdown', () => SoundFX.unlock(), { once: true });
-
-    function updateMuteButtonUI() {
-      const btn = document.getElementById('muteBtn');
-      if (!btn) return;
-      const isMuted = SoundFX.isMuted();
-      btn.textContent = isMuted ? '🔇 SE OFF' : '🔊 SE ON';
-    }
-
-    function toggleMute() {
-      SoundFX.setMuted(!SoundFX.isMuted());
-      updateMuteButtonUI();
-      if (!SoundFX.isMuted()) SoundFX.click();
-    }
-
-    updateMuteButtonUI();
-
-    // =========================================================================
-    // 2. 定数・役職データ
-    // =========================================================================
-    const PHASE_TIMERS = {
-      roleReveal: 4500,
-      toDay: 3800,
-      toNight: 3500,
-      nightEvent: 8200,
-      nightEmpty: 1500,
-      morningDeath: 4800,
-      morningRat: 5200,
-      exile: 7500,
-      toResult: 2500
+      // イベント再生キュー管理（連続イベント座標ズレ防止 & 重複再生防止）
+      eventQueue: [],
+      activeEvent: null,
+      processedEventKeys: new Set(),
+      eventTimer: null,
+      morningAutoTimer: null,
+      lastPhaseKey: ''
     };
 
-    const ELLIPSE_CONFIG = {
-      houseRx: 42.0,
-      houseRy: 38.5,
-      plazaRx: 24.5,
-      plazaRy: 22.0,
-      deadRx: 31.5,
-      deadRy: 28.5,
-      minScale: 0.85,
-      maxScale: 1.13
-    };
+    // 初期プレイヤー登録（単体テスト/ローカル動作時用）
+    engine.addPlayer(state.myId, state.myName, state.myIcon, true);
 
-    const ROLE_DESCRIPTIONS = {
-      'g:': {name: '緑ランダム', camp: 'g', desc: '緑陣営（村人側）の全役職の中からランダムに抽選されます。全ての赤陣営・危険な第三陣営を追放すれば勝利します。'},
-      'g:rat': {name: 'ねずみ', camp: 'g', desc: '夜に1人を調査し、翌朝になると対象を指さして公表します（対象の役職は自分だけに判明・試合中1回まで）。'},
-      'g:inv': {name: 'インベスティゲーター', camp: 'g', desc: '夜に1人を調査し、その人の役職を含む「2つの役職候補」を突き止めます。結果は対象の家の下にアイコンで残ります。'},
-      'g:pol': {name: 'ポリス', camp: 'g', desc: '夜に1人の家の前で見張り、対象が夜に外出しようとしたら阻止して夜の行動を封じます（2夜連続で同じ対象は不可）。'},
-      'g:trap': {name: 'トラッパー', camp: 'g', desc: '夜に1人の家に罠を仕掛け、その夜にその家へ最初に訪れた訪問者の行動を阻止します（試合中何度でも使用可能）。'},
-      'g:look': {name: 'ルックアウト', camp: 'g', desc: '夜に1人の家を見張り、その夜にその家を訪れた全プレイヤーを目撃して確認できます（試合中何度でも使用可能）。'},
-      'g:trk': {name: 'トラッカー', camp: 'g', desc: '夜に1人を追跡し、その人が夜にどの家へ移動したか足跡を辿って特定します（2夜連続で同じ対象は不可・試合中何度でも使用可能）。'},
-      'g:prov': {name: '挑発者', camp: 'g', desc: '夜に1人を挑発し、翌朝の時点で対象に事前に2票が入った状態にします（試合中2回まで）。昼には通常通り投票も可能です。'},
-      'g:doc': {name: 'ドクター', camp: 'g', desc: '夜に1人を治療し、その夜に襲撃されて死亡するのを防ぎます（2夜連続で同じ対象は不可）。'},
-      'g:fool': {name: 'バカ', camp: 'g', desc: '村の中にいる緑役職（挑発者以外）のいずれかだと思い込んでいますが、実際には誤った結果や空振りの能力しか発動しない特殊枠です。'},
-      'r:': {name: '赤ランダム', camp: 'r', desc: '赤陣営（インポスター側）の全役職の中からランダムに抽選されます。'},
-      'r:imp': {name: 'インポスター', camp: 'r', desc: '赤陣営の殺害能力を持つメンバーです。'},
-      'r:blm': {name: 'ブレイマー', camp: 'r', desc: 'インポスターの襲撃能力に加え、夜に1人を塗り替えて死亡時・インベ・ねずみ等の判定結果を赤役職として表示させます（試合中2回まで）。'},
-      'r:cln': {name: 'クリーナー', camp: 'r', desc: 'インポスターの襲撃能力に加え、夜に掃除した対象が死亡した際に正体を「???（黄色枠の？アイコン）」として隠蔽できます。'},
-      'b:': {name: '青ランダム', camp: 'b', desc: '緑とも赤とも異なる独自の勝利条件を持つ第三陣営の全役職の中からランダムに抽選されます。'},
-      'b:sk': {name: 'シリアルキラー', camp: 'b', desc: '夜に1人を襲撃（キル）できる単独殺人鬼です。キルした相手の死体は正体不明（???）になります。最後まで生き残ると単独勝利します。'},
-      'b:mag': {name: '魔術師', camp: 'b', desc: '夜に1人の役職を推理して当てると雷を落として倒します（赤陣営は「インポスター」で正解）。推理を外すと自分が灰になって死亡します。'},
-      'b:gho': {name: 'ゴースト', camp: 'b', desc: '昼の投票で追放（処刑）されると勝利条件を達成し、さらに自分に投票した相手1人を道連れにします。'},
-      'b:bom': {name: 'ボマー', camp: 'b', desc: '夜に1人の家へ爆弾を仕掛け、別の夜に「起爆」を選ぶと爆弾を仕掛けた全ての家をまとめて爆破します。'},
-      'b:thf': {name: 'シーフ', camp: 'b', desc: '夜に1人を殺害してその役職をコピーします（試合中1回まで）。ドクター蘇生等で殺害を阻まれるとコピーできず、奪った役職は翌朝に判明します。'},
-      'b:sur': {name: 'サバイバー', camp: 'b', desc: '夜にシールド（最大3回）を張って襲撃から身を守り、どの陣営の決着時でも生存していれば追加勝利します。'},
-      'u:unknown': {name: '正体不明（???）', camp: 'u', desc: '正体が隠蔽されているか、ランダム枠です。'}
-    };
-
-    function getRoleInfo(camp, role) {
-      const r = role || '';
-      if (r === 'unknown') return ROLE_DESCRIPTIONS['u:unknown'];
-      const key = `${camp || 'g'}:${r}`;
-      if (ROLE_DESCRIPTIONS[key]) return ROLE_DESCRIPTIONS[key];
-      if (camp === 'r' && ROLE_DESCRIPTIONS[`g:${r}`]) {
-        const base = ROLE_DESCRIPTIONS[`g:${r}`];
-        return {
-          name: `赤${base.name}`,
-          camp: 'r',
-          desc: `インポスターの襲撃（キル）能力に加え、${base.desc}`
-        };
-      }
-      const fallbackName = (currentState && currentState.meta && currentState.meta.N && r && currentState.meta.N[r]) || '不明な役職';
-      return {name: fallbackName, camp: camp || 'g', desc: '固有の能力を持つ役職です。'};
+    /**
+     * ボット追加（動作確認用）
+     */
+    function addBotPlayer() {
+      const idx = engine.GM.players.length + 1;
+      const icons = ['👩', '🧔', '👧', '👴', '🧑', '👱'];
+      engine.addPlayer('bot_' + idx, `村人${idx}`, icons[idx % icons.length], false);
+      render();
     }
 
-    let pinnedTooltipAnchor = null;
-
-    function showRoleTooltip(anchorEl, camp, role, isPinned = false) {
-      const tip = document.getElementById('roleTooltip');
-      if (!tip || !anchorEl) return;
-      const info = getRoleInfo(camp, role);
-      const campNames = {g: '緑（イノセント）', r: '赤（インポスター）', b: '青（第三陣営）', u: '正体不明'};
-      const c = info.camp || camp || 'g';
-
-      tip.className = `role-tooltip camp-${c}`;
-      tip.innerHTML = `
-        <div class="role-tooltip-head">
-          ${renderRoleIcon(c, role, 'sm', false)}
-          <div>
-            <div class="role-tooltip-title">${info.name}</div>
-            <span class="badge c-${c}" style="font-size:10px; padding:1px 6px; margin-top:2px;">${campNames[c] || ''}</span>
-          </div>
-        </div>
-        <div class="role-tooltip-desc">${info.desc}</div>
-      `;
-      tip.classList.remove('hidden');
-
-      const rect = anchorEl.getBoundingClientRect();
-      const tipW = tip.offsetWidth || 260;
-      const tipH = tip.offsetHeight || 110;
-      let left = rect.left + rect.width / 2 - tipW / 2;
-      left = Math.max(10, Math.min(window.innerWidth - tipW - 10, left));
-      let top = rect.bottom + 8;
-      if (top + tipH > window.innerHeight - 10) {
-        top = Math.max(10, rect.top - tipH - 8);
-      }
-      tip.style.left = left + 'px';
-      tip.style.top = top + 'px';
-
-      if (isPinned) pinnedTooltipAnchor = anchorEl;
+    /**
+     * 途中参加観戦テスト用
+     */
+    function joinAsMidGameSpectator() {
+      const specId = 'spec_' + Math.random().toString(36).slice(2, 6);
+      engine.addPlayer(specId, '観戦者', '👁️', false);
+      state.myId = specId;
+      state.processedEventKeys.clear();
+      state.eventQueue = [];
+      state.activeEvent = null;
+      render();
     }
 
-    function hideRoleTooltip(force = false) {
-      if (!force && pinnedTooltipAnchor) return;
-      pinnedTooltipAnchor = null;
-      const tip = document.getElementById('roleTooltip');
-      if (tip) tip.classList.add('hidden');
-    }
-
-    function onRoleIconClick(event, el) {
-      event.stopPropagation();
-      const camp = el.dataset.camp || 'g';
-      const role = el.dataset.role || '';
-      if (pinnedTooltipAnchor === el) {
-        hideRoleTooltip(true);
-      } else {
-        showRoleTooltip(el, camp, role, true);
-      }
-    }
-
-    function onRoleIconEnter(el) {
-      if (pinnedTooltipAnchor) return;
-      const camp = el.dataset.camp || 'g';
-      const role = el.dataset.role || '';
-      showRoleTooltip(el, camp, role, false);
-    }
-
-    function onRoleIconLeave() {
-      if (!pinnedTooltipAnchor) hideRoleTooltip(false);
-    }
-
-    document.addEventListener('click', (e) => {
-      const tip = document.getElementById('roleTooltip');
-      if (tip && !tip.contains(e.target)) {
-        hideRoleTooltip(true);
-      }
-    });
-
-    // =========================================================================
-    // 3. クライアント状態管理 & DOM差分キャッシュ
-    // =========================================================================
-    const socket = io();
-    let uid = localStorage.getItem('mv_uid');
-    if (!uid) {
-      uid = 'u_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-      localStorage.setItem('mv_uid', uid);
-    }
-    const savedName = localStorage.getItem('mv_name');
-    if (savedName) document.getElementById('nameInput').value = savedName;
-
-    let currentState = null;
-    let joined = false;
-    let prevPhase = null;
-    let prevMorningDeathKey = null;
-    let prevMorningRatKey = null;
-    let renderedGid = null;
-    let lastTimelineSig = '';
-    let lastFxKey = null;
-    let lastRoleBarSig = '';
-
-    const invHouseResults = new Map();
-    const charLastX = new Map();
-    const charFacing = new Map();
-    let dayWalkStopTimer = null;
-    let revealedBombedHouses = new Set();
-
-    // 夜の歩行＆アクション再生用ステート
-    let nightPlaybackTimer = null;
-    let nightSubTimers = [];
-    let activeNightEvent = null;
-    let activeNightEventIdx = -1;
-    let nightSubStep = 0;
-    let nightPlaybackKey = null;
-
-    function clearNightSubTimers() {
-      nightSubTimers.forEach(t => clearTimeout(t));
-      nightSubTimers = [];
-    }
-
-    function clearNightPlayback() {
-      if (nightPlaybackTimer) { clearInterval(nightPlaybackTimer); nightPlaybackTimer = null; }
-      clearNightSubTimers();
-      activeNightEvent = null;
-      activeNightEventIdx = -1;
-      nightSubStep = 0;
-      nightPlaybackKey = null;
-      lastFxKey = null;
-      revealedBombedHouses.clear();
-    }
-
-    function toggleLogPanel() {
-      const panel = document.getElementById('floatingLogPanel');
-      const btn = document.getElementById('logToggleBtn');
-      const collapsed = panel.classList.toggle('collapsed');
-      btn.textContent = collapsed ? '▲ 開く' : '▼ 閉じる';
-    }
-
-    // ---- キャラクターSVG生成 ----
-    const GRAY_COLOR = {hex: '#64748b', light: '#cbd5e1'};
-
-    function renderAshPileSvg(size = 56) {
-      return `
-        <svg width="${size}" height="${size}" viewBox="0 0 64 64" style="display:block; margin:0 auto; filter:drop-shadow(0 3px 4px rgba(0,0,0,0.5));">
-          <ellipse cx="32" cy="54" rx="24" ry="6" fill="#475569"/>
-          <path d="M10 53 Q18 34 32 30 Q46 34 54 53 Z" fill="#94a3b8" stroke="#334155" stroke-width="2"/>
-          <path d="M17 53 Q24 39 32 36 Q40 39 47 53 Z" fill="#cbd5e1"/>
-          <path d="M23 44 Q28 41 34 45 M35 41 Q40 43 44 48" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round"/>
-          <circle cx="14" cy="55" r="1.8" fill="#94a3b8"/>
-          <circle cx="51" cy="54" r="2" fill="#94a3b8"/>
-          <circle cx="28" cy="24" r="1.4" fill="#cbd5e1" opacity="0.7"/>
-          <circle cx="36" cy="21" r="1.2" fill="#94a3b8" opacity="0.6"/>
-        </svg>
-      `;
-    }
-
-    function renderCharacterSvg(colorObj, isDead, size = 56, isAsh = false) {
-      if (isDead && isAsh) {
-        return renderAshPileSvg(size);
-      }
-      const c = colorObj || {hex: '#1e88e5', light: '#82b1ff'};
-      const eyes = isDead
-        ? `<path d="M22 25 L27 30 M27 25 L22 30 M37 25 L42 30 M42 25 L37 30" stroke="#111" stroke-width="2.5" stroke-linecap="round"/>`
-        : `<circle cx="26" cy="27" r="2.8" fill="#111"/><circle cx="40" cy="27" r="2.8" fill="#111"/>
-           <circle cx="27" cy="26" r="1" fill="#fff"/><circle cx="41" cy="26" r="1" fill="#fff"/>`;
-      return `
-        <svg width="${size}" height="${size}" viewBox="0 0 64 64" style="display:block; margin:0 auto; overflow:visible; filter:drop-shadow(0 3px 4px rgba(0,0,0,0.45));">
-          <ellipse class="char-foot-l" cx="24" cy="56" rx="6.2" ry="4" fill="#1e293b"/>
-          <ellipse class="char-foot-r" cx="40" cy="56" rx="6.2" ry="4" fill="#1e293b"/>
-          <g class="char-body-group">
-            <path d="M16 54 C14 36, 16 12, 32 12 C48 12, 50 36, 48 54 Z" fill="${c.hex}" stroke="#0f172a" stroke-width="2.5"/>
-            <ellipse cx="33" cy="28" rx="13" ry="11" fill="${c.light}" stroke="#0f172a" stroke-width="2"/>
-            <path d="M17 38 Q32 45 47 38" fill="none" stroke="#0f172a" stroke-width="2.2"/>
-            ${eyes}
-            <path d="M29 32 Q33 37 37 32 Q33 30 29 32 Z" fill="#ffb300" stroke="#0f172a" stroke-width="1.5"/>
-          </g>
-        </svg>
-      `;
-    }
-
-    function renderBreakingShieldSvg() {
-      return `
-        <div class="shield-break-wrap">
-          <svg width="64" height="64" viewBox="0 0 64 64" style="overflow:visible;">
-            <g class="shield-half-left">
-              <path d="M32 8 L14 15 V30 C14 42 22 50 32 54 L29 38 L34 26 L30 16 Z" fill="#388bfd" stroke="#ffffff" stroke-width="2.2"/>
-            </g>
-            <g class="shield-half-right">
-              <path d="M32 8 L50 15 V30 C50 42 42 50 32 54 L29 38 L34 26 L30 16 Z" fill="#1d4ed8" stroke="#ffffff" stroke-width="2.2"/>
-            </g>
-          </svg>
-        </div>
-      `;
-    }
-
-    // ---- 四角い役職アイコンSVG生成 ----
-    const ROLE_SVGS = {
-      '': `<text x="16" y="22" text-anchor="middle" font-size="18" font-weight="bold" fill="#f8fafc">?</text>`,
-      unknown: `<text x="16" y="23" text-anchor="middle" font-size="20" font-weight="900" fill="#f8fafc">?</text>`,
-      imp: `<path d="M24 6 L12 18 L15 21 L26 8 Z" fill="#f8fafc"/>
-        <line x1="10" y1="16" x2="17" y2="23" stroke="#cbd5e1" stroke-width="2.6" stroke-linecap="round"/>
-        <line x1="12.5" y1="19.5" x2="7.5" y2="24.5" stroke="#f8fafc" stroke-width="3.2" stroke-linecap="round"/>`,
-      rat: `<circle cx="13" cy="11" r="3.8" fill="#f8fafc"/>
-        <path d="M6 19 Q11 11 20 14 Q24 16 25 19 Q17 22 6 19 Z" fill="#f8fafc"/>
-        <circle cx="9.5" cy="17" r="1.2" fill="#0f172a"/>
-        <path d="M24 18 Q29 16 27 12 Q26 10 29 9" fill="none" stroke="#f8fafc" stroke-width="2" stroke-linecap="round"/>`,
-      inv: `<circle cx="14" cy="14" r="6.5" fill="none" stroke="#f8fafc" stroke-width="2.5"/>
-        <line x1="19" y1="19" x2="25" y2="25" stroke="#f8fafc" stroke-width="3" stroke-linecap="round"/>`,
-      pol: `<g transform="rotate(-38 16 16)">
-          <rect x="13.5" y="4" width="5" height="24" rx="2.5" fill="#f8fafc"/>
-          <rect x="8" y="17" width="7" height="3.5" rx="1.5" fill="#cbd5e1"/>
-          <circle cx="16" cy="5.5" r="2.8" fill="#f8fafc"/>
-        </g>`,
-      trap: `<ellipse cx="16" cy="17" rx="11" ry="8" fill="none" stroke="#f8fafc" stroke-width="2.4"/>
-         <circle cx="16" cy="17" r="3.2" fill="#cbd5e1"/>
-         <path d="M7 13 L10 15 M11 10 L13 13 M21 10 L19 13 M25 13 L22 15 M7 21 L10 19 M11 24 L13 21 M21 24 L19 21 M25 21 L22 19" stroke="#f8fafc" stroke-width="2" stroke-linecap="round"/>`,
-      look: `<path d="M5 16 Q16 7 27 16 Q16 25 5 16 Z" fill="none" stroke="#f8fafc" stroke-width="2.2"/>
-         <circle cx="16" cy="16" r="4" fill="#f8fafc"/>
-         <circle cx="16" cy="16" r="1.6" fill="#0f172a"/>`,
-      trk: `<ellipse cx="12" cy="13" rx="3" ry="5" fill="#f8fafc"/><circle cx="12" cy="6.5" r="1.5" fill="#f8fafc"/>
-        <ellipse cx="20" cy="20" rx="3" ry="5" fill="#f8fafc"/><circle cx="20" cy="13.5" r="1.5" fill="#f8fafc"/>`,
-      prov: `<path d="M6 13 L10 13 L22 7 V25 L10 19 L6 19 Z" fill="#f8fafc"/>
-         <path d="M9 19 L11 25 H14 L12 19" fill="#cbd5e1"/>
-         <path d="M25 12 Q28 16 25 20" fill="none" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/>`,
-      doc: `<path d="M12 10 V7.5 C12 6.7 12.7 6 13.5 6 H18.5 C19.3 6 20 6.7 20 7.5 V10" fill="none" stroke="#f8fafc" stroke-width="2.2"/>
-        <rect x="5" y="10" width="22" height="16" rx="3" fill="#f8fafc"/>
-        <rect x="14.5" y="13.5" width="3" height="9" rx="0.8" fill="#0f172a"/>
-        <rect x="11.5" y="16.5" width="9" height="3" rx="0.8" fill="#0f172a"/>`,
-      fool: `<path d="M16 4 Q19 2 18 6 Q21 5 19 8" fill="none" stroke="#f8fafc" stroke-width="2" stroke-linecap="round"/>
-         <circle cx="16" cy="17" r="10" fill="none" stroke="#f8fafc" stroke-width="2.2"/>
-         <circle cx="11.5" cy="14.5" r="2.2" fill="#f8fafc"/>
-         <circle cx="20.5" cy="15.5" r="1.6" fill="#f8fafc"/>
-         <ellipse cx="16" cy="21.5" rx="3.2" ry="2.5" fill="#f8fafc"/>
-         <path d="M18.5 23 Q19.5 26 18 27" fill="none" stroke="#cbd5e1" stroke-width="1.8" stroke-linecap="round"/>`,
-      blm: `<path d="M10 12 Q16 7 22 12" fill="none" stroke="#cbd5e1" stroke-width="2"/>
-        <polygon points="8,12 24,12 21.5,25 10.5,25" fill="#f8fafc"/>
-        <ellipse cx="16" cy="12" rx="8" ry="2.2" fill="#94a3b8"/>`,
-      cln: `<line x1="21" y1="5" x2="14" y2="16" stroke="#f8fafc" stroke-width="2.8" stroke-linecap="round"/>
-        <rect x="10.5" y="14.5" width="7" height="3" rx="1" transform="rotate(28 14 16)" fill="#94a3b8"/>
-        <path d="M10 16 L17 20 L13 27 L9 25 L10 22 L7 25 L5 23 Z" fill="#f8fafc"/>`,
-      sk: `<path d="M23 7 L13 17 L16 20 L25 9 Z" fill="#f8fafc"/>
-       <line x1="11" y1="16" x2="17" y2="22" stroke="#cbd5e1" stroke-width="2.5"/>
-       <line x1="13" y1="19" x2="8" y2="24" stroke="#f8fafc" stroke-width="3" stroke-linecap="round"/>`,
-      mag: `<polygon points="18,6 10,17 16,17 13,26 23,14 17,14" fill="#f8fafc"/>`,
-      gho: `<path d="M10 24 V14 A6 6 0 0 1 22 14 V24 L19 21 L16 24 L13 21 Z" fill="#f8fafc"/>
-        <circle cx="14" cy="13" r="1.4" fill="#0f172a"/><circle cx="18" cy="13" r="1.4" fill="#0f172a"/>`,
-      bom: `<circle cx="15" cy="18" r="7" fill="#f8fafc"/>
-        <path d="M19 12 Q22 8 25 9" fill="none" stroke="#cbd5e1" stroke-width="2"/>
-        <circle cx="25.5" cy="9" r="1.8" fill="#f8fafc"/>`,
-      thf: `<rect x="9" y="6" width="14" height="9" rx="1.5" fill="#f8fafc"/>
-        <rect x="5" y="14" width="22" height="2.8" rx="1.4" fill="#cbd5e1"/>
-        <path d="M7 19 Q16 17 25 19 Q24 25 16 23 Q8 25 7 19 Z" fill="#f8fafc"/>
-        <circle cx="12" cy="20.5" r="1.6" fill="#0f172a"/>
-        <circle cx="20" cy="20.5" r="1.6" fill="#0f172a"/>`,
-      sur: `<path d="M16 7 L24 10 V17 C24 22 20 25 16 26 C12 25 8 22 8 17 V10 Z" fill="#f8fafc"/>`,
-      skull: `<ellipse cx="16" cy="13.5" rx="9.5" ry="7.8" fill="#f8fafc"/>
-          <rect x="10.8" y="18.2" width="10.4" height="6" rx="2.8" fill="#f8fafc"/>
-          <circle cx="12.2" cy="14" r="2.7" fill="#0f172a"/>
-          <circle cx="19.8" cy="14" r="2.7" fill="#0f172a"/>
-          <polygon points="16,16.2 14.7,18.2 17.3,18.2" fill="#0f172a"/>
-          <line x1="14" y1="21.2" x2="14" y2="24.2" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round"/>
-          <line x1="18" y1="21.2" x2="18" y2="24.2" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round"/>`,
-      kick: `<g transform="rotate(-22 15 17)">
-           <path d="M8 7 H15.5 V15.5 L22.5 16.8 C25.2 17.3 26.5 19.2 26.5 21.5 V23 H7.5 V16.5 L8 7 Z" fill="#f8fafc"/>
-           <line x1="8" y1="10.2" x2="15.5" y2="10.2" stroke="#0f172a" stroke-width="1.6"/>
-           <line x1="15.5" y1="13" x2="18.2" y2="12.4" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round"/>
-           <line x1="17.5" y1="15.2" x2="20" y2="14.5" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round"/>
-           <line x1="7.5" y1="20.4" x2="26.5" y2="20.4" stroke="#0f172a" stroke-width="1.8"/>
-         </g>
-         <path d="M25.5 9 L28.5 7.5 M26.5 13 L30 13 M25.5 17 L28.5 18.5" stroke="#f8fafc" stroke-width="2" stroke-linecap="round"/>`
-    };
-
-    function renderRoleIcon(camp, role, sizeMode = 'md', isMineSlot = false) {
-      const key = (role === undefined || role === null) ? '' : role;
-      const effectiveCamp = key === 'unknown' ? 'u' : camp;
-      const svgInner = ROLE_SVGS[key] || ROLE_SVGS[''];
-      const cls = sizeMode === 'xs' ? 'xs' : (sizeMode === 'sm' ? 'sm' : (sizeMode === 'lg' ? 'lg' : ''));
-      const px = sizeMode === 'xs' ? 13 : (sizeMode === 'sm' ? 18 : (sizeMode === 'lg' ? 46 : 24));
-      return `
-        <span class="role-sq-icon camp-${effectiveCamp} ${cls} ${isMineSlot ? 'is-mine-slot' : ''}">
-          <svg width="${px}" height="${px}" viewBox="0 0 32 32">${svgInner}</svg>
-        </span>
-      `;
-    }
-
-    // 統合タイムラインログのレンダリング
-    function renderTimelineLogs(entries, players, COLORS) {
-      if (!entries || !entries.length) {
-        return `<div style="color:var(--muted); font-size:12px;">まだ記録はありません</div>`;
-      }
-      return entries.map(entry => {
-        if (typeof entry === 'string') {
-          return `<div class="log-entry"><span>${entry}</span></div>`;
-        }
-        const isPriv = entry.scope === 'private';
-        const iconsHtml = (entry.icons || []).map(ic => {
-          if (ic.type === 'char') {
-            const p = players.find(x => x.id === ic.id);
-            const col = p ? (COLORS[p.color] || COLORS[0]) : COLORS[0];
-            const pName = p ? p.name : '?';
-            return `
-              <span class="log-char-chip">
-                ${renderCharacterSvg(col, false, 20, false)}
-                <span style="color:${col.light};">${pName}</span>
-              </span>
-            `;
-          }
-          if (ic.type === 'grayChar') {
-            return `
-              <span class="log-char-chip">
-                ${renderCharacterSvg(GRAY_COLOR, false, 20, false)}
-                <span style="color:#94a3b8;">誰か</span>
-              </span>
-            `;
-          }
-          if (ic.type === 'role') return renderRoleIcon(ic.c, ic.role, 'sm', false);
-          if (ic.type === 'skull') return renderRoleIcon('n', 'skull', 'sm', false);
-          if (ic.type === 'kick') return renderRoleIcon('n', 'kick', 'sm', false);
-          if (ic.type === 'ghost') return renderRoleIcon('b', 'gho', 'sm', false);
-          if (ic.type === 'mark') {
-            return ic.val === 'ok'
-              ? `<span class="log-sym-badge" style="color:#56d364; font-weight:900;">⭕</span>`
-              : `<span class="log-sym-badge" style="color:#ff7b72; font-weight:900;">❌</span>`;
-          }
-          return '';
-        }).join('');
-
-        return `
-          <div class="log-entry ${isPriv ? 'is-private' : ''}">
-            <span class="log-day-tag">D${entry.day}</span>
-            ${isPriv ? `<span class="log-priv-tag" title="個人ログ">🔒</span>` : ''}
-            ${iconsHtml ? `<div class="log-icons-row">${iconsHtml}</div>` : ''}
-          </div>
-        `;
-      }).join('');
-    }
-
-    function joinGame() {
-      SoundFX.click();
-      const name = document.getElementById('nameInput').value.trim() || 'プレイヤー';
-      localStorage.setItem('mv_name', name);
-      document.getElementById('kickedNotice').classList.add('hidden');
-      joined = true;
-      const savedColor = localStorage.getItem('mv_color');
-      socket.emit('join', {uid, name, preferredColor: savedColor !== null ? parseInt(savedColor, 10) : null});
-    }
-
-    socket.on('connect', () => {
-      if (joined) {
-        const savedColor = localStorage.getItem('mv_color');
-        socket.emit('join', {
-          uid,
-          name: localStorage.getItem('mv_name') || 'プレイヤー',
-          preferredColor: savedColor !== null ? parseInt(savedColor, 10) : null
-        });
-      }
-    });
-
-    socket.on('kicked', () => {
-      joined = false;
-      currentState = null;
-      clearNightPlayback();
-      invHouseResults.clear();
-      hideRoleTooltip(true);
-      document.body.classList.remove('in-game', 'is-day', 'is-night');
-      document.getElementById('skyBackdrop').classList.add('hidden');
-      document.getElementById('lobbyScreen').classList.add('hidden');
-      document.getElementById('gameScreen').classList.add('hidden');
-      document.getElementById('resultScreen').classList.add('hidden');
-      document.getElementById('roleRevealOverlay').classList.add('hidden');
-      document.getElementById('forceBtn').classList.add('hidden');
-      document.getElementById('debugAbortBtn').classList.add('hidden');
-      document.getElementById('joinScreen').classList.remove('hidden');
-      document.getElementById('kickedNotice').classList.remove('hidden');
-    });
-
-    socket.on('spectator', () => {
-      alert('現在ゲーム進行中のため、次のゲームから参加できます。');
-    });
-
-    socket.on('state', (state) => {
-      currentState = state;
-      document.getElementById('joinScreen').classList.add('hidden');
-      const isHost = state.hostUid === uid;
-
-      if (state.mode === 'lobby') {
-        document.body.classList.add('in-lobby');
-        document.body.classList.remove('in-game', 'is-day', 'is-night');
-        document.getElementById('skyBackdrop').classList.add('hidden');
-        prevPhase = null;
-        prevMorningDeathKey = null;
-        prevMorningRatKey = null;
-        renderedGid = null;
-        lastTimelineSig = '';
-        lastFxKey = null;
-        lastRoleBarSig = '';
-        charLastX.clear();
-        charFacing.clear();
-        invHouseResults.clear();
-        clearNightPlayback();
-        closeModal();
-        document.getElementById('roleRevealOverlay').classList.add('hidden');
-        document.getElementById('lobbyScreen').classList.remove('hidden');
-        document.getElementById('gameScreen').classList.add('hidden');
-        document.getElementById('resultScreen').classList.add('hidden');
-        document.getElementById('forceBtn').classList.add('hidden');
-        document.getElementById('debugAbortBtn').classList.add('hidden');
-        renderLobby(state, isHost);
-      } else if (state.showResult) {
-        if (prevPhase !== 'result') {
-          prevPhase = 'result';
-          SoundFX.victory();
-        }
-        document.body.classList.remove('in-game', 'is-day', 'is-night', 'in-lobby');
-        document.getElementById('skyBackdrop').classList.add('hidden');
-        clearNightPlayback();
-        closeModal();
-        document.getElementById('roleRevealOverlay').classList.add('hidden');
-        document.getElementById('lobbyScreen').classList.add('hidden');
-        document.getElementById('gameScreen').classList.add('hidden');
-        document.getElementById('forceBtn').classList.add('hidden');
-        document.getElementById('debugAbortBtn').classList.add('hidden');
-        document.getElementById('resultScreen').classList.remove('hidden');
-        renderResult(state, isHost);
-      } else {
-        document.body.classList.add('in-game');
-        document.body.classList.remove('in-lobby');
-        document.getElementById('skyBackdrop').classList.remove('hidden');
-        document.getElementById('lobbyScreen').classList.add('hidden');
-        document.getElementById('resultScreen').classList.add('hidden');
-        document.getElementById('gameScreen').classList.remove('hidden');
-        renderGame(state, isHost);
-      }
-    });
-
-    let activeRandomPoolCamp = null;
-    let lastLobbyChatCount = 0;
-
-    function renderLobby(state, isHost) {
-      const {COLORS, N, G, B} = state.meta;
-      const meUser = state.users.find(u => u.uid === uid);
-      if (meUser && typeof meUser.color === 'number') {
-        localStorage.setItem('mv_color', meUser.color);
+    /**
+     * イベントキュー処理（玄関座標リセット保証付き）
+     */
+    function enqueueEvents(view) {
+      const phaseKey = `${view.day}_${view.phase}`;
+      if (state.lastPhaseKey !== phaseKey) {
+        state.lastPhaseKey = phaseKey;
+        // フェーズ切替時に残存タイマーと座標状態をクリーンリセット
+        clearTimeout(state.eventTimer);
+        clearTimeout(state.morningAutoTimer);
+        state.activeEvent = null;
       }
 
-      document.getElementById('hostBadge').classList.toggle('hidden', !isHost);
-      document.getElementById('userCount').textContent = state.users.filter(u => u.online).length;
-
-      document.getElementById('userList').innerHTML = state.users.map(u => {
-        const col = COLORS[u.color] || COLORS[0];
-        const isTargetHost = u.uid === state.hostUid;
-        const isMe = u.uid === uid;
-        let hostControls = '';
-        if (isHost && !isMe) {
-          hostControls = `
-            <div class="lobby-user-actions">
-              ${u.online ? `<button class="secondary" onclick="transferHost('${u.uid}')">👑 譲渡</button>` : ''}
-              <button class="danger" onclick="kickUser('${u.uid}')">キック</button>
-            </div>
-          `;
-        }
-        return `
-          <div class="lobby-user-row" style="border-color:${col.hex};">
-            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-              <span style="display:inline-block; width:12px; height:12px; border-radius:50%; background:${col.hex}; border:1px solid #fff; flex-shrink:0;"></span>
-              <strong style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(u.name)}</strong>
-              ${isTargetHost ? '<span class="badge c-b">👑</span>' : ''}
-              ${isMe ? '<span style="font-size:11px; color:var(--muted);">(あなた)</span>' : ''}
-              ${u.online ? '' : '<span style="font-size:11px; color:#ff7b72;">(オフ)</span>'}
-            </div>
-            ${hostControls}
-          </div>
-        `;
-      }).join('');
-
-      const sharedRoles = G.filter(r => r !== 'doc');
-      const catalogItems = [
-        {kind: 'single', c: 'g', role: 'doc', name: N.doc},
-        {kind: 'single', c: 'g', role: 'fool', name: N.fool},
-        {kind: 'single', c: 'r', role: 'cln', name: N.cln},
-        {kind: 'single', c: 'r', role: 'blm', name: N.blm},
-        ...sharedRoles.map(r => ({kind: 'dual', role: r, name: N[r]})),
-        ...B.map(r => ({kind: 'single', c: 'b', role: r, name: N[r]}))
+      const rawEvents = [
+        ...(view.publicNightEvents || []),
+        ...(view.myNightEvents || []),
+        ...(view.morningRats || []).map(r => ({
+          type: 'morning_rat',
+          actorId: r.actor,
+          targetId: r.target
+        }))
       ];
 
-      document.getElementById('allRolesCatalog').innerHTML = catalogItems.map(item => {
-        const iconCamp = item.kind === 'dual' ? 'g' : item.c;
-        let btnsHtml = '';
-        if (isHost) {
-          if (item.kind === 'dual') {
-            btnsHtml = `
-              <div class="catalog-btns">
-                <button class="btn-add-g" title="緑（イノセント）として追加" onclick="adjustRoleCount('g', '${item.role}', 1)">＋</button>
-                <button class="btn-add-r" title="赤（インポスター）として追加" onclick="adjustRoleCount('r', '${item.role}', 1)">＋</button>
-              </div>
-            `;
-          } else {
-            const cls = item.c === 'g' ? 'btn-add-g' : (item.c === 'r' ? 'btn-add-r' : 'btn-add-b');
-            btnsHtml = `
-              <div class="catalog-btns">
-                <button class="${cls}" onclick="adjustRoleCount('${item.c}', '${item.role}', 1)">＋</button>
-              </div>
-            `;
-          }
-        }
-        return `
-          <div class="catalog-row ${item.kind === 'dual' ? 'camp-border-dual' : 'camp-border-' + item.c}">
-            <div class="catalog-left"
-                 data-camp="${iconCamp}" data-role="${item.role}"
-                 onmouseenter="onRoleIconEnter(this)"
-                 onmouseleave="onRoleIconLeave()"
-                 onclick="onRoleIconClick(event, this)">
-              ${renderRoleIcon(iconCamp, item.role, 'sm')}
-              <span class="catalog-name">${item.name}</span>
-            </div>
-            ${btnsHtml}
-          </div>
-        `;
-      }).join('');
-
-      document.getElementById('slotCountText').textContent = state.slots.length;
-      ['g', 'r', 'b'].forEach(camp => {
-        const addBtn = document.getElementById(`addRand${camp.toUpperCase()}`);
-        if (addBtn) addBtn.classList.toggle('hidden', !isHost);
-
-        const campSlots = state.slots.filter(s => s.c === camp);
-        document.getElementById(`compCount${camp.toUpperCase()}`).textContent = campSlots.length;
-
-        const groups = [];
-        const gMap = new Map();
-        campSlots.forEach(s => {
-          const k = s.role || '';
-          if (!gMap.has(k)) {
-            const obj = {c: camp, role: s.role || null, label: s.label, count: 0};
-            gMap.set(k, obj);
-            groups.push(obj);
-          }
-          gMap.get(k).count++;
-        });
-
-        const listEl = document.getElementById(`compList${camp.toUpperCase()}`);
-        if (!groups.length) {
-          listEl.innerHTML = `<div style="font-size:11px; color:var(--muted); padding:3px 4px;">なし</div>`;
-        } else {
-          listEl.innerHTML = groups.map(g => `
-            <div class="comp-item-row camp-border-${g.c}">
-              <div class="role-group-left"
-                   data-camp="${g.c}" data-role="${g.role || ''}"
-                   onmouseenter="onRoleIconEnter(this)"
-                   onmouseleave="onRoleIconLeave()"
-                   onclick="onRoleIconClick(event, this)">
-                ${renderRoleIcon(g.c, g.role, 'sm')}
-                <span style="font-size:12px; font-weight:bold;">${g.label}</span>
-                <span class="role-count-tag" style="font-size:13px;">×${g.count}</span>
-              </div>
-              ${isHost ? `
-                <button class="secondary" style="padding:2px 9px; font-size:14px;" onclick="adjustRoleCount('${g.c}', '${g.role || ''}', -1)">−</button>
-              ` : ''}
-            </div>
-          `).join('');
+      rawEvents.forEach((ev, i) => {
+        const key = `${view.day}_${view.phase}_${ev.type}_${ev.actorId || ''}_${ev.targetId || ''}_${i}`;
+        if (!state.processedEventKeys.has(key)) {
+          state.processedEventKeys.add(key);
+          state.eventQueue.push(ev);
         }
       });
 
-      document.getElementById('errorBox').innerHTML = state.errors.join('<br>');
-      const startBtn = document.getElementById('startBtn');
-      startBtn.classList.toggle('hidden', !isHost);
-      startBtn.disabled = state.errors.length > 0;
-
-      const takenByOthers = new Map();
-      state.users.forEach(u => {
-        if (u.uid !== uid) takenByOthers.set(u.color, u.name);
-      });
-      document.getElementById('colorGrid').innerHTML = COLORS.map(c => {
-        const isSelected = meUser && meUser.color === c.id;
-        const owner = takenByOthers.get(c.id);
-        return `
-          <div class="color-chip ${isSelected ? 'selected' : ''} ${owner ? 'taken' : ''}"
-               onclick="${owner ? '' : `selectColor(${c.id})`}">
-            ${renderCharacterSvg(c, false, 30)}
-            <span>${c.name}</span>
-          </div>
-        `;
-      }).join('');
-
-      const spMode = (state.settings && state.settings.specialMode) || 'none';
-      const chkFanatic = document.getElementById('chkFanaticMode');
-      const chkWhisper = document.getElementById('chkWhisperMode');
-      chkFanatic.checked = (spMode === 'fanatic');
-      chkWhisper.checked = (spMode === 'whisper');
-      chkFanatic.disabled = !isHost;
-      chkWhisper.disabled = !isHost;
-
-      if (activeRandomPoolCamp) {
-        renderRandomPoolModalContent(activeRandomPoolCamp);
-      }
-
-      const chatListEl = document.getElementById('lobbyChatList');
-      const prevBottom = chatListEl.scrollHeight - chatListEl.scrollTop - chatListEl.clientHeight;
-      const msgs = state.chatMessages || [];
-      chatListEl.innerHTML = msgs.map(m => {
-        const col = COLORS[m.color] || COLORS[0];
-        return `
-          <div class="lobby-chat-msg">
-            <span style="font-weight:bold; color:${col.light};">${escapeHtml(m.name)}:</span>
-            <span>${escapeHtml(m.text)}</span>
-          </div>
-        `;
-      }).join('');
-      if (msgs.length !== lastLobbyChatCount || prevBottom < 24) {
-        lastLobbyChatCount = msgs.length;
-        chatListEl.scrollTop = chatListEl.scrollHeight;
+      if (!state.activeEvent && state.eventQueue.length > 0) {
+        playNextEvent();
+      } else if (view.phase === 'morning' && !state.activeEvent && state.eventQueue.length === 0) {
+        // 演出が全て終わっていれば朝フェーズ停滞防止のため自動進行タイマーをセット
+        scheduleMorningAutoAdvance();
       }
     }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
+    function playNextEvent() {
+      clearTimeout(state.eventTimer);
+      // 連続イベント再生時のキャラクター座標ズレ防止：一旦 null に戻してDOM座標をリセット
+      state.activeEvent = null;
+      render();
 
-    function submitLobbyChat(e) {
-      e.preventDefault();
-      const input = document.getElementById('lobbyChatInput');
-      const text = input.value.trim();
-      if (!text) return;
-      SoundFX.click();
-      socket.emit('sendLobbyChat', text);
-      input.value = '';
-    }
-
-    function toggleSpecialMode(targetMode) {
-      if (!currentState || currentState.hostUid !== uid) return;
-      SoundFX.click();
-      const curMode = (currentState.settings && currentState.settings.specialMode) || 'none';
-      const nextMode = (curMode === targetMode) ? 'none' : targetMode;
-      socket.emit('updateConfig', {settings: {specialMode: nextMode}});
-    }
-
-    function openRandomPoolModal(camp) {
-      SoundFX.click();
-      activeRandomPoolCamp = camp;
-      renderRandomPoolModalContent(camp);
-      document.getElementById('randomPoolModal').classList.remove('hidden');
-    }
-
-    function closeRandomPoolModal() {
-      activeRandomPoolCamp = null;
-      document.getElementById('randomPoolModal').classList.add('hidden');
-    }
-
-    function renderRandomPoolModalContent(camp) {
-      if (!currentState) return;
-      const isHost = currentState.hostUid === uid;
-      const {N, CN, G, DEFAULT_RANDOM_POOLS} = currentState.meta;
-      const allCandidates = DEFAULT_RANDOM_POOLS[camp] || [];
-      const currentPool = (currentState.settings && currentState.settings.randomPools && currentState.settings.randomPools[camp]) || allCandidates;
-      const poolSet = new Set(currentPool);
-
-      document.getElementById('randomPoolModalTitle').textContent = `🎲 ${CN[camp]}ランダムの出現役職`;
-      document.getElementById('randomPoolModalSub').textContent = isHost
-        ? 'チェックを入れた役職がランダム抽選の対象になります。'
-        : '現在設定されているランダム抽選の候補一覧です。';
-
-      document.getElementById('randomPoolChoices').innerHTML = allCandidates.map(r => {
-        const checked = poolSet.has(r);
-        const label = (camp === 'r' && G.includes(r)) ? `赤${N[r]}` : N[r];
-        return `
-          <label style="display:flex; align-items:center; gap:6px; background:#121722; border:1px solid #2d3646; border-radius:8px; padding:6px 8px; cursor:${isHost ? 'pointer' : 'default'}; opacity:${checked ? 1 : 0.45};">
-            <input type="checkbox" ${checked ? 'checked' : ''} ${isHost ? '' : 'disabled'} onchange="toggleRandomPoolRole('${camp}', '${r}', this.checked)">
-            ${renderRoleIcon(camp, r, 'xs', false)}
-            <span style="font-size:12px; font-weight:bold;">${label}</span>
-          </label>
-        `;
-      }).join('');
-    }
-
-    function toggleRandomPoolRole(camp, role, isChecked) {
-      if (!currentState || currentState.hostUid !== uid) return;
-      SoundFX.click();
-      const {DEFAULT_RANDOM_POOLS} = currentState.meta;
-      const basePool = (currentState.settings && currentState.settings.randomPools && currentState.settings.randomPools[camp])
-        ? currentState.settings.randomPools[camp].slice()
-        : DEFAULT_RANDOM_POOLS[camp].slice();
-      const nextSet = new Set(basePool);
-      if (isChecked) nextSet.add(role);
-      else nextSet.delete(role);
-      socket.emit('updateConfig', {
-        settings: {
-          randomPools: {
-            [camp]: Array.from(nextSet)
-          }
-        }
-      });
-    }
-
-    function transferHost(targetUid) { SoundFX.click(); socket.emit('transferHost', targetUid); }
-    function kickUser(targetUid) { SoundFX.click(); socket.emit('kickUser', targetUid); }
-
-    function selectColor(colorId) {
-      SoundFX.click();
-      localStorage.setItem('mv_color', colorId);
-      socket.emit('selectColor', colorId);
-    }
-
-    function adjustRoleCount(c, roleStr, delta) {
-      SoundFX.click();
-      const role = roleStr || null;
-      const slots = currentState.slots.map(s => ({c: s.c, role: s.role || null}));
-      if (delta > 0) {
-        slots.push({c, role});
-      } else {
-        const idx = slots.findIndex(s => s.c === c && (s.role || null) === role);
-        if (idx >= 0) slots.splice(idx, 1);
-      }
-      socket.emit('updateConfig', {totalPlayers: slots.length, slots});
-    }
-
-    function startGame() { SoundFX.click(); socket.emit('startGame'); }
-    function forceAdvance() { SoundFX.click(); socket.emit('forceAdvance'); }
-    function backToLobby() { SoundFX.click(); socket.emit('backToLobby'); }
-
-    function renderResult(state, isHost) {
-      const {view, meta} = state;
-      if (!view) return;
-      const {over, players, winners, timeline} = view;
-      const COLORS = meta.COLORS;
-      const winSet = new Set(winners || []);
-
-      document.getElementById('resultWinnerTitle').textContent = '🏆 ' + over;
-      document.getElementById('resultBackBtn').classList.toggle('hidden', !isHost);
-      document.getElementById('resultWaitHostText').classList.toggle('hidden', isHost);
-
-      document.getElementById('resultPlayerList').innerHTML = players.map(p => {
-        const col = COLORS[p.color] || COLORS[0];
-        const isWin = winSet.has(p.id);
-        const rd = p.fullRoleData || {text: '', icons: []};
-        const roleIconsHtml = rd.icons.map((ic, idx) =>
-          (idx > 0 ? `<span style="color:var(--muted);">➔</span>` : '') + renderRoleIcon(ic.c, ic.role, 'sm', false)
-        ).join('');
-
-        return `
-          <div class="result-row ${isWin ? 'is-winner' : ''}">
-            <div class="result-player-left">
-              ${renderCharacterSvg(col, !p.alive, 38, false)}
-              <div>
-                <div class="result-name">
-                  ${escapeHtml(p.name)} ${isWin ? '👑' : ''}
-                </div>
-                <div style="font-size:11px; color:${p.alive ? '#56d364' : '#8e9aaf'};">
-                  ${p.alive ? '生存' : (p.isAsh ? '⚱️ 灰化死亡' : '💀 死亡')}
-                </div>
-              </div>
-            </div>
-            <div class="result-role-box">
-              ${roleIconsHtml}
-              <span>${rd.text}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      document.getElementById('resultLogBox').innerHTML = renderTimelineLogs(timeline, players, COLORS);
-    }
-
-    function syncInvResultsFromTimeline(view) {
-      if (!view || !view.me || view.me.er !== 'inv' || !Array.isArray(view.timeline)) return;
-      view.timeline.forEach(entry => {
-        if (!entry || entry.scope !== 'private' || !Array.isArray(entry.icons)) return;
-        const roleIcons = entry.icons.filter(ic => ic.type === 'role');
-        const charIcons = entry.icons.filter(ic => ic.type === 'char');
-        const hasInvIcon = roleIcons.some(ic => ic.role === 'inv');
-        if (hasInvIcon && roleIcons.length >= 3 && charIcons.length >= 1) {
-          const targetChar = charIcons[charIcons.length - 1];
-          const choices = roleIcons.slice(-2).map(ic => ({c: ic.c, role: ic.role}));
-          if (!invHouseResults.has(targetChar.id)) {
-            invHouseResults.set(targetChar.id, choices);
-          }
-        }
-      });
-    }
-
-    // 夜の歩行＆アクション再生管理（1イベント = PHASE_TIMERS.nightEvent = 8200ms）
-    function startNightEventSteps(ev, idx) {
-      clearNightSubTimers();
-      activeNightEvent = ev;
-      activeNightEventIdx = idx;
-      nightSubStep = 0;
-
-      // 0ms: 往路出発（ドアが開く音）
-      SoundFX.doorOpen();
-
-      // 2500ms: 相手の家に到着（入室＆能力発動SE）
-      nightSubTimers.push(setTimeout(() => {
-        nightSubStep = 1;
-        if (ev) {
-          if (ev.kind === 'bomb_blast') {
-            SoundFX.bomb();
-            if (Array.isArray(ev.targets)) {
-              ev.targets.forEach(tid => revealedBombedHouses.add(tid));
-            }
-          } else if (ev.kind === 'mag_cast' || ev.kind === 'mag_hit' || ev.kind === 'self_ash') {
-            SoundFX.lightning();
-          } else if (ev.kind === 'shield_block') {
-            SoundFX.shield();
-          } else if (ev.kind === 'act') {
-            if (ev.role === 'inv' && Array.isArray(ev.choiceIcons)) {
-              invHouseResults.set(ev.target, ev.choiceIcons);
-            }
-            if (ev.role !== 'pol') {
-              if (ev.result === 'fail' || (ev.role === 'look' && (!ev.visitorIds || ev.visitorIds.length === 0))) {
-                SoundFX.actionFail();
-              } else {
-                SoundFX.actionOk();
-              }
-            }
-          } else if (ev.kind === 'trap_triggered' || ev.kind === 'killed') {
-            SoundFX.actionFail();
-          } else if (ev.kind === 'revived' || ev.kind === 'trap_place') {
-            SoundFX.actionOk();
-          }
-        }
-        if (currentState) renderGame(currentState, currentState.hostUid === uid);
-      }, 2500));
-
-      // 3700ms: 相手の家のドアから外へ出てくる（ポリス成功時SEなど）
-      nightSubTimers.push(setTimeout(() => {
-        nightSubStep = 2;
-        if (ev) {
-          if ((ev.kind === 'act' && ev.role === 'pol' && ev.result === 'ok') || ev.kind === 'blocked_pol') {
-            SoundFX.actionOk();
-          }
-        }
-        if (currentState) renderGame(currentState, currentState.hostUid === uid);
-      }, 3700));
-
-      // 4300ms: 自分の家の玄関まで歩いて帰る
-      nightSubTimers.push(setTimeout(() => {
-        nightSubStep = 3;
-        if (ev && ev.kind === 'act' && ev.role === 'pol' && ev.result !== 'ok') {
-          SoundFX.actionFail();
-        }
-        if (currentState) renderGame(currentState, currentState.hostUid === uid);
-      }, 4300));
-
-      // 7400ms: 自分の家のドアの中へ入って消える
-      nightSubTimers.push(setTimeout(() => {
-        nightSubStep = 4;
-        SoundFX.doorOpen();
-        if (currentState) renderGame(currentState, currentState.hostUid === uid);
-      }, 7400));
-    }
-
-    function syncNightPlayback(state) {
-      if (state.phaseTransition !== 'nightAction') {
-        if (nightPlaybackKey !== null) clearNightPlayback();
+      if (state.eventQueue.length === 0) {
+        scheduleMorningAutoAdvance();
         return;
       }
-      const events = (state.view && state.view.myNightEvents) || [];
-      const key = `${state.view.gid}:${state.view.day}`;
-      if (nightPlaybackKey === key) return;
 
-      clearNightPlayback();
-      nightPlaybackKey = key;
-      if (!events.length) return;
+      requestAnimationFrame(() => {
+        state.activeEvent = state.eventQueue.shift();
+        render();
+        state.eventTimer = setTimeout(() => {
+          playNextEvent();
+        }, 2600);
+      });
+    }
 
-      let idx = 0;
-      startNightEventSteps(events[0], 0);
-      nightPlaybackTimer = setInterval(() => {
-        idx++;
-        if (idx < events.length) {
-          startNightEventSteps(events[idx], idx);
-          if (currentState) renderGame(currentState, currentState.hostUid === uid);
-        } else {
-          clearInterval(nightPlaybackTimer);
-          nightPlaybackTimer = null;
-          activeNightEvent = null;
-          activeNightEventIdx = -1;
-          if (currentState) renderGame(currentState, currentState.hostUid === uid);
+    /**
+     * ホスト強制スキップ / 朝演出スキップ
+     */
+    function skipCurrentEvents() {
+      clearTimeout(state.eventTimer);
+      clearTimeout(state.morningAutoTimer);
+      state.eventQueue = [];
+      state.activeEvent = null;
+      if (engine.GM.phase === 'morning') {
+        engine.startDayPhase();
+      }
+      render();
+    }
+
+    function scheduleMorningAutoAdvance() {
+      clearTimeout(state.morningAutoTimer);
+      if (engine.GM.phase === 'morning') {
+        state.morningAutoTimer = setTimeout(() => {
+          if (engine.GM.phase === 'morning') {
+            engine.startDayPhase();
+            render();
+          }
+        }, 1800);
+      }
+    }
+
+    /**
+     * ゲーム開始（specialMode と randomPools を確実に受け渡し）
+     */
+    function startGame() {
+      const count = engine.GM.players.filter(p => !p.spectator).length;
+      while (state.roleSlots.length < count) state.roleSlots.push('random');
+      if (state.roleSlots.length > count) state.roleSlots.length = count;
+
+      state.processedEventKeys.clear();
+      state.eventQueue = [];
+      state.activeEvent = null;
+      state.selectedTargetId = null;
+
+      engine.assign(state.roleSlots, state.randomPools, state.specialMode);
+      render();
+    }
+
+    /**
+     * 夜フェーズ完了（ボット自動行動＋解決）
+     */
+    function resolveNightPhase() {
+      // 未行動の生存ボットに自動行動させる（動作確認用）
+      engine.GM.players.forEach(p => {
+        if (!p.alive || p.spectator || engine.GM.nightActions[p.id]) return;
+        const targets = engine.GM.players.filter(t => t.alive && t.id !== p.id);
+        const randTarget = targets.length ? targets[Math.floor(Math.random() * targets.length)].id : null;
+        if (p.role === 'survivor') {
+          engine.submitNightAction(p.id, 'shield', null);
+        } else if (p.role === 'bomber') {
+          const hasBomb = Object.values(engine.GM.bombs).includes(p.id);
+          engine.submitNightAction(p.id, hasBomb ? 'detonate' : 'plant', randTarget);
+        } else if (randTarget) {
+          engine.submitNightAction(p.id, 'target', randTarget);
         }
-      }, PHASE_TIMERS.nightEvent);
+      });
+
+      engine.resolveNight();
+      state.selectedTargetId = null;
+      render();
     }
 
-    function applyCharacterPositionAndFacing(el, key, leftPct, topPct) {
-      const prevX = charLastX.get(key);
-      if (prevX !== undefined && Math.abs(leftPct - prevX) > 0.35) {
-        charFacing.set(key, leftPct < prevX ? -1 : 1);
-      }
-      charLastX.set(key, leftPct);
-      const facing = charFacing.get(key) || 1;
-      const spriteEl = el.querySelector('.char-sprite');
-      if (spriteEl) {
-        spriteEl.style.setProperty('--facing', facing);
-      }
-      el.style.left = leftPct + '%';
-      el.style.top = topPct + '%';
+    /**
+     * 昼フェーズ完了（ボット自動投票＋追放解決）
+     */
+    function resolveDayPhase() {
+      engine.GM.players.forEach(p => {
+        if (!p.alive || p.spectator || engine.GM.votes[p.id]) return;
+        const targets = engine.GM.players.filter(t => t.alive && t.id !== p.id);
+        if (targets.length) {
+          const randTarget = targets[Math.floor(Math.random() * targets.length)].id;
+          engine.submitVote(p.id, randTarget);
+        }
+      });
+
+      engine.doDay();
+      state.selectedTargetId = null;
+      render();
     }
 
-    // 初回だけ家のDOM骨組みを生成（以降は状態差分のみ更新してホバーやクリックを途切れさせない）
-    function ensureHouseElements(players) {
-      const housesLayer = document.getElementById('housesLayer');
-      housesLayer.innerHTML = players.map(p => `
-        <div id="house-${p.id}" class="house-node" onclick="onHouseClick(${p.id})">
-          <div class="house-dead-reveal hidden"></div>
-          <div class="vote-pill hidden"></div>
-          <div class="house-graphic">
-            <div class="house-ground-shadow"></div>
-            <div class="house-smoke hidden">💨</div>
-            <div class="house-roof"></div>
-            <div class="house-body">
-              <div class="house-window win-left"></div>
-              <div class="house-window win-right"></div>
-              <svg class="house-crack-svg hidden" viewBox="0 0 50 30">
-                <path d="M12 2 L18 11 L13 18 L20 28 M36 4 L31 14 L38 22" fill="none" stroke="#71717a" stroke-width="1.8" stroke-linecap="round"/>
-              </svg>
-              <div class="house-door-frame">
-                <div class="house-door-leaf"></div>
-              </div>
-              <span class="house-icon-overlay hidden"></span>
+    /**
+     * 描画メイン関数
+     */
+    function render() {
+      const view = engine.view(state.myId);
+      const app = document.getElementById('app');
+
+      document.body.className = `phase-${view.phase}`;
+
+      if (view.phase !== 'lobby') {
+        enqueueEvents(view);
+      }
+
+      // 1. ロビー画面
+      if (view.phase === 'lobby') {
+        const players = view.players;
+        while (state.roleSlots.length < players.length) state.roleSlots.push('random');
+        if (state.roleSlots.length > players.length) state.roleSlots.length = players.length;
+
+        app.innerHTML = `
+          <div class="lobby-box">
+            <h2>🎭 Mask Village - ロビー設定</h2>
+            <p style="color:#94a3b8; margin: 8px 0 16px;">参加人数: ${players.length}人</p>
+
+            <div class="lobby-row">
+              <label>特殊モード:</label>
+              <select onchange="state.specialMode = this.value">
+                <option value="normal" ${state.specialMode === 'normal' ? 'selected' : ''}>通常モード</option>
+                <option value="fanatic" ${state.specialMode === 'fanatic' ? 'selected' : ''}>狂信者モード（赤陣営相互認識）</option>
+                <option value="whisper" ${state.specialMode === 'whisper' ? 'selected' : ''}>囁く狂人モード（赤・第三陣営相互認識）</option>
+              </select>
+              <button onclick="addBotPlayer()">＋ テスト村人追加</button>
             </div>
+
+            <h4 style="margin: 12px 0 8px;">役職スロット構成</h4>
+            <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap:8px; margin-bottom:16px;">
+              ${players.map((p, idx) => `
+                <div style="background:#0f172a; padding:8px; border-radius:8px;">
+                  <div style="font-size:0.85rem; margin-bottom:4px;">${p.icon} ${p.name}</div>
+                  <select style="width:100%;" onchange="state.roleSlots[${idx}] = this.value">
+                    <option value="random" ${state.roleSlots[idx] === 'random' ? 'selected' : ''}>🎲 ランダム枠</option>
+                    ${Object.values(ROLES).map(r => `
+                      <option value="${r.id}" ${state.roleSlots[idx] === r.id ? 'selected' : ''}>${r.emoji} ${r.name}</option>
+                    `).join('')}
+                  </select>
+                </div>
+              `).join('')}
+            </div>
+
+            <button class="btn-success" style="width:100%; padding:12px;" ${players.length < 3 ? 'disabled' : ''} onclick="startGame()">
+              ゲーム開始（3人以上）
+            </button>
           </div>
-          <div class="house-name">${escapeHtml(p.name)}</div>
-          <div class="house-sub hidden"></div>
-          <div class="house-inv-results hidden" title="インベスティゲーター調査結果"></div>
+        `;
+        return;
+      }
+
+      // 2. ゲーム本編（夜・朝・昼・リザルト）
+      const me = view.me;
+      const isSpectator = !me || !me.alive || me.spectator;
+      const myRoleObj = me && me.role ? ROLES[me.role] : null;
+
+      // アクティブイベントのメッセージ構築
+      let bannerHtml = '';
+      if (state.activeEvent) {
+        const ev = state.activeEvent;
+        let bannerText = ev.text || '';
+        if (ev.type === 'morning_rat') {
+          const actor = view.players.find(p => p.id === ev.actorId);
+          const target = view.players.find(p => p.id === ev.targetId);
+          const isMeRat = (me && me.id === ev.actorId);
+          const peek = (view.myNightEvents || []).find(e => e.type === 'rat_peek' && e.targetId === ev.targetId);
+          bannerText = (isMeRat && peek)
+            ? `🐭 あなたは ${target?.name} の正体（${ROLES[peek.role]?.name || ''}）を告発した！`
+            : `🐭 ${actor?.name} が ${target?.name} を指さし、怪しい動きを告発した！`;
+        }
+        bannerHtml = `
+          <div class="event-banner">
+            <div><strong>📢 ニュース:</strong> ${bannerText}</div>
+            ${me?.isHost ? `<button class="btn-warn" onclick="skipCurrentEvents()">演出スキップ ⏭</button>` : ''}
+          </div>
+        `;
+      } else if (view.phase === 'morning') {
+        bannerHtml = `
+          <div class="event-banner">
+            <div>🌅 朝が来ました。まもなく議論フェーズへ移行します…</div>
+            ${me?.isHost ? `<button class="btn-warn" onclick="skipCurrentEvents()">昼フェーズへ進む ⏭</button>` : ''}
+          </div>
+        `;
+      }
+
+      // 村の家グリッド描画
+      const housesHtml = view.players.map(p => {
+        const isSelected = (state.selectedTargetId === p.id);
+        const isVictimHighlight = state.activeEvent && state.activeEvent.targetId === p.id;
+        const isActorAtDoor = state.activeEvent && state.activeEvent.actorId === p.id;
+
+        // 枠色判定（赤陣営 / 第三陣営 / 被害者緑枠）
+        let campClass = '';
+        if (p.knownFactionCamp === 'red' || (p.knownRole && ROLES[p.knownRole]?.camp === 'red')) {
+          campClass = 'camp-red';
+        } else if (p.knownFactionCamp === 'third' || (p.knownRole && ROLES[p.knownRole]?.camp === 'third')) {
+          campClass = 'camp-third';
+        }
+
+        // 役職・調査表示（観戦時の deadReveal とインベスティゲーター2択の二重表示を排他制御）
+        let roleBadgeHtml = '';
+        if (p.knownRole && ROLES[p.knownRole]) {
+          const r = ROLES[p.knownRole];
+          roleBadgeHtml = `<span>${r.emoji} ${r.name}</span>`;
+        } else if (p.deadReveal && ROLES[p.deadReveal]) {
+          // 観戦モード時は全役職を単独表示
+          const r = ROLES[p.deadReveal];
+          roleBadgeHtml = `<span style="color:#d8b4fe;">${r.emoji} ${r.name}</span>`;
+        } else if (p.knownFactionCamp) {
+          roleBadgeHtml = p.knownFactionCamp === 'red'
+            ? `<span style="color:#fca5a5;">🔴 赤陣営</span>`
+            : `<span style="color:#d8b4fe;">🟣 第三陣営</span>`;
+        } else if (p.investMarks && p.investMarks.length === 2) {
+          // 生存中のインベスティゲーター/バカのみ2択を表示
+          const r1 = ROLES[p.investMarks[0]];
+          const r2 = ROLES[p.investMarks[1]];
+          roleBadgeHtml = `<span>${r1?.emoji || ''}${r1?.name || ''} / ${r2?.emoji || ''}${r2?.name || ''}</span>`;
+        }
+
+        // 観戦モード時のリアルタイム夜行動表示
+        const liveAct = (view.spectatorLiveActions || []).find(a => a.actorId === p.id);
+        const liveTarget = liveAct && liveAct.targetId ? view.players.find(t => t.id === liveAct.targetId) : null;
+
+        return `
+          <div class="house-card ${p.alive ? '' : 'dead'} ${isSelected ? 'selected' : ''} ${campClass} ${isVictimHighlight ? 'victim-highlight' : ''} ${p.exploded ? 'exploded' : ''}"
+               onclick="selectPlayer('${p.id}')">
+            ${p.exploded ? `<div class="crater-overlay">💥</div>` : ''}
+            <div class="house-roof">${p.exploded ? '🏚️' : '🏠'}</div>
+            <div class="player-avatar ${isActorAtDoor ? 'at-door' : ''}">${p.icon}</div>
+            <div class="player-name">${p.name} ${p.id === state.myId ? '(自分)' : ''}</div>
+
+            <div class="status-tags">
+              ${!p.alive && !p.spectator ? `<span class="tag tag-dead">💀 死亡</span>` : ''}
+              ${p.exiled ? `<span class="tag tag-exiled">🚪 追放</span>` : ''}
+              ${p.spectator ? `<span class="tag tag-live-act">👁️ 観戦</span>` : ''}
+              ${view.phase === 'day' && p.alive && p.voted ? `<span class="tag tag-voted">🗳️ 投票済</span>` : ''}
+              ${liveAct ? `<span class="tag tag-live-act">⚡ → ${liveTarget ? liveTarget.name : liveAct.type}</span>` : ''}
+            </div>
+
+            <div class="role-badge-box">${roleBadgeHtml || '<span style="color:#64748b;">???</span>'}</div>
+          </div>
+        `;
+      }).join('');
+
+      // アクションボタン群
+      let actionControlsHtml = '';
+      if (view.phase === 'result') {
+        actionControlsHtml = `
+          <div style="padding:10px; background:#0f172a; border-radius:8px; margin-bottom:10px;">
+            <h4 style="color:#facc15; margin-bottom:6px;">🏆 決着！</h4>
+            <p>${view.winReason}</p>
+          </div>
+          <button class="btn-success" onclick="engine.reset(); engine.addPlayer(state.myId, state.myName, state.myIcon, true); render();">ロビーへ戻る</button>
+        `;
+      } else if (isSpectator) {
+        actionControlsHtml = `
+          <p style="color:#cbd5e1; margin-bottom:10px;">現在観戦モードです。全プレイヤーの役職と夜の行動がリアルタイムに表示されています。</p>
+          ${view.phase === 'night' ? `<button class="btn-warn" onclick="resolveNightPhase()">[テスト進行] 夜を解決する</button>` : ''}
+          ${view.phase === 'day' ? `<button class="btn-warn" onclick="resolveDayPhase()">[テスト進行] 投票を締め切る</button>` : ''}
+        `;
+      } else if (view.phase === 'night') {
+        const rId = me.role;
+        const targetObj = view.players.find(p => p.id === state.selectedTargetId);
+        actionControlsHtml = `
+          <p style="margin-bottom:8px;">対象を選択: <strong>${targetObj ? targetObj.name : '未選択'}</strong></p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            ${rId === 'survivor' ? `
+              <button class="btn-success" ${me.shieldsLeft <= 0 ? 'disabled' : ''} onclick="engine.submitNightAction('${me.id}', 'shield', null); render();">
+                🛡️ シールド展開 (残り${me.shieldsLeft}回)
+              </button>
+            ` : ''}
+            ${rId === 'bomber' ? `
+              <button class="btn-warn" ${!state.selectedTargetId ? 'disabled' : ''} onclick="engine.submitNightAction('${me.id}', 'plant', '${state.selectedTargetId}'); render();">
+                💣 爆弾を設置する
+              </button>
+              <button class="btn-danger" ${!me.hasPlantedBomb ? 'disabled' : ''} onclick="engine.submitNightAction('${me.id}', 'detonate', null); render();">
+                💥 設置済み爆弾を一斉起爆！
+              </button>
+            ` : ''}
+            ${!['citizen', 'madman', 'mayor', 'jester', 'survivor', 'bomber'].includes(rId) ? `
+              <button class="btn-danger" ${!state.selectedTargetId ? 'disabled' : ''} onclick="engine.submitNightAction('${me.id}', 'target', '${state.selectedTargetId}'); render();">
+                ⚡ 能力を使用する
+              </button>
+            ` : ''}
+            <button class="btn-warn" onclick="resolveNightPhase()">夜フェーズを終了して朝へ 🌅</button>
+          </div>
+          ${me.nightActionDone ? `<p style="color:#4ade80; margin-top:8px;">✅ 夜の行動を予約済みです</p>` : ''}
+        `;
+      } else if (view.phase === 'day') {
+        const targetObj = view.players.find(p => p.id === state.selectedTargetId);
+        actionControlsHtml = `
+          <p style="margin-bottom:8px;">追放投票先: <strong>${targetObj ? targetObj.name : '未選択'}</strong></p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-danger" ${!state.selectedTargetId ? 'disabled' : ''} onclick="engine.submitVote('${me.id}', '${state.selectedTargetId}'); render();">
+              🗳️ 投票する
+            </button>
+            <button class="btn-warn" onclick="resolveDayPhase()">投票を締め切って追放実行 ⚖️</button>
+          </div>
+          ${me.voteDone ? `<p style="color:#4ade80; margin-top:8px;">✅ 投票完了</p>` : ''}
+        `;
+      }
+
+      const phaseNames = { night: '🌙 夜フェーズ', morning: '🌅 朝フェーズ', day: '☀️ 昼（議論・投票）', result: '🏁 ゲーム終了' };
+
+      app.innerHTML = `
+        <div class="header">
+          <div>
+            <strong>🎭 Mask Village</strong>
+            <span style="margin-left:10px; font-size:0.85rem; color:#94a3b8;">Day ${view.day}</span>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button style="padding:5px 10px; font-size:0.8rem;" onclick="joinAsMidGameSpectator()">👁️ 途中観戦テスト</button>
+            <span class="phase-badge">${phaseNames[view.phase] || view.phase}</span>
+          </div>
         </div>
-      `).join('');
-    }
 
-    function renderGame(state, isHost) {
-      const {view, submitted, myNightAction, progress, meta, phaseTransition} = state;
-      if (!view) return;
-      syncNightPlayback(state);
+        ${isSpectator ? `<div class="spectator-banner">👁️ 観戦モード中（全役職・爆破状態・夜の行動を公開中）</div>` : ''}
 
-      const {gid, me, players, timeline, day, ph, over, lastExile, tally, skipCount, majorityNeeded, myVote, roleBar} = view;
-      const COLORS = meta.COLORS;
+        ${bannerHtml}
 
-      if (renderedGid !== gid) {
-        invHouseResults.clear();
-        lastFxKey = null;
-        lastTimelineSig = '';
-        lastRoleBarSig = '';
-      }
-      syncInvResultsFromTimeline(view);
+        <div class="village-grid">${housesHtml}</div>
 
-      const activeMorningDeath = (phaseTransition === 'morningDeaths' && Array.isArray(view.newDeaths))
-        ? (view.newDeaths[view.morningDeathIdx || 0] || null)
-        : null;
-      const activeMorningRat = (phaseTransition === 'morningRat' && Array.isArray(view.morningRats))
-        ? (view.morningRats[view.morningRatIdx || 0] || null)
-        : null;
+        <div class="bottom-grid">
+          <div class="panel">
+            <h3>🎯 あなたの役職: ${myRoleObj ? `${myRoleObj.emoji} ${myRoleObj.name}` : '観戦者'}</h3>
+            ${actionControlsHtml}
 
-      // フェーズ遷移SE（変化した瞬間のみ再生）
-      const currentPhaseKey = phaseTransition || ph;
-      if (prevPhase !== currentPhaseKey) {
-        if (currentPhaseKey === 'roleReveal') SoundFX.roleReveal();
-        else if (currentPhaseKey === 'toDay') SoundFX.morning();
-        else if (currentPhaseKey === 'toNight') SoundFX.night();
-        else if (currentPhaseKey === 'exile') SoundFX.exile();
-      }
-
-      const mDeathKey = activeMorningDeath ? `${gid}:${day}:${activeMorningDeath.id}` : null;
-      if (mDeathKey && mDeathKey !== prevMorningDeathKey) {
-        SoundFX.death();
-      }
-      prevMorningDeathKey = mDeathKey;
-
-      const mRatKey = activeMorningRat ? `${gid}:${day}:${activeMorningRat.actor}:${activeMorningRat.target}` : null;
-      if (mRatKey && mRatKey !== prevMorningRatKey) {
-        SoundFX.rat();
-      }
-      prevMorningRatKey = mRatKey;
-
-      // ゲーム開始時の大きな役職ポップアップ表示
-      const revealOverlay = document.getElementById('roleRevealOverlay');
-      if (phaseTransition === 'roleReveal') {
-        const myCol = COLORS[me.color] || COLORS[0];
-        const cardEl = document.getElementById('roleRevealCard');
-        cardEl.className = 'role-reveal-card camp-' + me.camp;
-        document.getElementById('roleRevealChar').innerHTML = renderCharacterSvg(myCol, false, 118, false);
-        document.getElementById('roleRevealIcon').innerHTML = renderRoleIcon(me.camp, me.er, 'lg', false);
-        const nameEl = document.getElementById('roleRevealName');
-        nameEl.className = 'role-reveal-name camp-' + me.camp;
-        nameEl.textContent = me.label;
-        revealOverlay.classList.remove('hidden');
-      } else {
-        revealOverlay.classList.add('hidden');
-      }
-
-      const finishOverlay = document.getElementById('finishOverlay');
-      if (phaseTransition === 'toResult') {
-        finishOverlay.classList.remove('hidden');
-        closeModal();
-      } else {
-        finishOverlay.classList.add('hidden');
-      }
-
-      document.getElementById('forceBtn').classList.toggle('hidden', !isHost || !!over || !!phaseTransition);
-      document.getElementById('debugAbortBtn').classList.toggle('hidden', !isHost);
-
-      // 上部の設定役職アイコン一覧（差分がある時のみ書き換え）
-      const roleBarSig = JSON.stringify(roleBar || []);
-      if (roleBarSig !== lastRoleBarSig) {
-        lastRoleBarSig = roleBarSig;
-        document.getElementById('topRoleBar').innerHTML = (roleBar || []).map(item => `
-          <div class="role-bar-item"
-               data-camp="${item.c}" data-role="${item.role || ''}"
-               onmouseenter="onRoleIconEnter(this)"
-               onmouseleave="onRoleIconLeave()"
-               onclick="onRoleIconClick(event, this)">
-            ${renderRoleIcon(item.c, item.role, 'sm', item.isMe)}
-            ${item.isMe ? '<span class="role-bar-me-tag">自分</span>' : ''}
+            <h3 style="margin-top:16px;">📜 個人ログ・行動履歴</h3>
+            <div class="log-box">
+              ${(me?.logs || []).map(l => `<div>• ${l}</div>`).join('')}
+            </div>
           </div>
-        `).join('');
-      }
 
-      // 自分の役職バッジ
-      const headerBox = document.getElementById('myRoleHeaderBox');
-      headerBox.dataset.camp = me.camp;
-      headerBox.dataset.role = me.er || '';
-      headerBox.onmouseenter = () => onRoleIconEnter(headerBox);
-      headerBox.onmouseleave = () => onRoleIconLeave();
-      headerBox.onclick = (e) => onRoleIconClick(e, headerBox);
-
-      document.getElementById('myRoleIconWrap').innerHTML = renderRoleIcon(me.camp, me.er, 'sm');
-      const badge = document.getElementById('myRoleBadge');
-      badge.className = 'badge c-' + me.camp;
-      badge.textContent = me.label;
-      document.getElementById('myStatus').textContent = me.alive ? '🟢' : (me.isAsh ? '⚱️' : '💀');
-
-      const actionStatus = document.getElementById('actionStatusText');
-      if (over || phaseTransition) {
-        actionStatus.textContent = '';
-      } else if (!me.alive) {
-        actionStatus.textContent = '💀 観戦中（全員の役職表示）';
-      } else if (ph === 'day') {
-        if (day === 1) {
-          actionStatus.textContent = submitted ? '⏳ 夜へ移行待機中' : '☀️ 初日（投票なし）';
-        } else {
-          actionStatus.textContent = submitted ? '✅ 投票完了' : `🗳️ 投票中（過半数 ${majorityNeeded}票）`;
-        }
-      } else {
-        actionStatus.textContent = submitted ? '✅ 行動決定済み' : '🌙 行動選択中';
-      }
-
-      // 昼・夜ビジュアルと中央広場
-      const wrap = document.getElementById('villageWrap');
-      const centerEl = document.getElementById('villageCenter');
-      const daySkyEl = document.getElementById('daySky');
-      const nightSkyEl = document.getElementById('nightSky');
-
-      const isNightLook = (ph === 'night' && phaseTransition !== 'toDay');
-      wrap.classList.toggle('night-mode', isNightLook);
-      document.body.classList.toggle('is-night', isNightLook);
-      document.body.classList.toggle('is-day', !isNightLook);
-      daySkyEl.classList.toggle('hidden', isNightLook);
-      nightSkyEl.classList.toggle('hidden', !isNightLook);
-
-      const isNightAct = phaseTransition === 'nightAction';
-      const isMorningDeath = phaseTransition === 'morningDeaths';
-      const isMorningRat = phaseTransition === 'morningRat';
-      centerEl.classList.toggle('dimmed-center', isNightAct || isMorningDeath || isMorningRat || phaseTransition === 'exile');
-
-      const phaseTitle = document.getElementById('phaseTitle');
-      const progressText = document.getElementById('progressText');
-      const skipCountBox = document.getElementById('skipCountBox');
-      const centerActions = document.getElementById('centerActions');
-
-      skipCountBox.classList.add('hidden');
-
-      if (phaseTransition === 'roleReveal') {
-        phaseTitle.textContent = '🎭 役職配布中...';
-        progressText.textContent = '';
-        centerActions.innerHTML = '';
-      } else if (phaseTransition === 'toDay') {
-        phaseTitle.textContent = `🌅 ${day}日目 朝が来ました`;
-        progressText.textContent = '';
-        centerActions.innerHTML = '';
-      } else if (phaseTransition === 'morningRat') {
-        phaseTitle.textContent = '🐭 ねずみの告発';
-        progressText.textContent = '';
-        centerActions.innerHTML = '';
-      } else if (phaseTransition === 'morningDeaths') {
-        phaseTitle.textContent = '💀 昨晩の犠牲者';
-        progressText.textContent = '';
-        centerActions.innerHTML = '';
-      } else if (phaseTransition === 'exile') {
-        phaseTitle.textContent = '⚖️ 追放執行';
-        progressText.textContent = '';
-        centerActions.innerHTML = '';
-      } else if (phaseTransition === 'toNight') {
-        phaseTitle.textContent = `🌙 ${day}日目 夜になりました`;
-        progressText.textContent = '';
-        centerActions.innerHTML = '';
-      } else if (phaseTransition === 'nightAction') {
-        phaseTitle.textContent = `🌙 ${day}日目 夜の行動中...`;
-        progressText.textContent = '';
-        centerActions.innerHTML = '';
-      } else if (over) {
-        phaseTitle.textContent = '🏁 決着';
-        progressText.textContent = '';
-        centerActions.innerHTML = '';
-      } else if (ph === 'day') {
-        phaseTitle.textContent = `☀️ ${day}日目 昼`;
-        if (day === 1) {
-          progressText.textContent = `夜へ進行: ${progress.done}/${progress.total}`;
-          centerActions.innerHTML = (me.alive && !submitted)
-            ? `<button onclick="submitDaySkip()">🌙 夜へ進む</button>`
-            : '';
-        } else {
-          progressText.textContent = `投票: ${progress.done}/${progress.total} (過半数${majorityNeeded})`;
-          if (skipCount > 0) {
-            skipCountBox.textContent = `スキップ: ${skipCount}票`;
-            skipCountBox.classList.remove('hidden');
-          }
-          centerActions.innerHTML = (me.alive && !submitted)
-            ? `<button class="secondary" onclick="submitDaySkip()">⏭️ スキップ</button>`
-            : '';
-        }
-      } else {
-        phaseTitle.textContent = `🌙 ${day}日目 夜`;
-        progressText.textContent = `完了: ${progress.done}/${progress.total}`;
-        let btns = '';
-        if (me.alive) {
-          if (submitted) {
-            btns += `<button class="secondary" onclick="cancelNightAction()">↩️ 取り消す</button>`;
-          } else {
-            if (me.er === 'bom' && me.bombs > 0) {
-              btns += `<button class="danger" onclick="submitBombDetonate()">💥 起爆(${me.bombs})</button>`;
-            }
-            if (me.sur && (me.uses.sur || 0) < 3) {
-              btns += `<button onclick="submitSurvivorShield()">🛡️ シールド(${3 - (me.uses.sur || 0)})</button>`;
-            }
-            btns += `<button class="secondary" onclick="submitNightSkip()">💤 何もしない</button>`;
-          }
-        }
-        centerActions.innerHTML = btns;
-      }
-
-      // 立体楕円マップ上の座標計算
-      const n = players.length;
-      const posMap = new Map();
-      players.forEach((p, i) => {
-        const angle = (2 * Math.PI * i / n) - Math.PI / 2;
-        const cosA = Math.cos(angle);
-        const sinA = Math.sin(angle);
-        const depthNorm = (sinA + 1) / 2;
-        const depthScale = ELLIPSE_CONFIG.minScale + depthNorm * (ELLIPSE_CONFIG.maxScale - ELLIPSE_CONFIG.minScale);
-        const zOrder = Math.round(10 + depthNorm * 22);
-
-        posMap.set(p.id, {
-          hLeft: 50 + ELLIPSE_CONFIG.houseRx * cosA,
-          hTop: 50 + ELLIPSE_CONFIG.houseRy * sinA,
-          pLeft: 50 + ELLIPSE_CONFIG.plazaRx * cosA,
-          pTop: 50 + ELLIPSE_CONFIG.plazaRy * sinA,
-          dLeft: 50 + ELLIPSE_CONFIG.deadRx * cosA,
-          dTop: 50 + ELLIPSE_CONFIG.deadRy * sinA,
-          depthScale,
-          zOrder
-        });
-      });
-
-      const housesLayer = document.getElementById('housesLayer');
-      const charsLayer = document.getElementById('charsLayer');
-      const fxLayer = document.getElementById('fxLayer');
-
-      // 初回または別ゲーム開始時のみDOM生成（以降は状態差分更新）
-      if (renderedGid !== gid || housesLayer.children.length !== n) {
-        renderedGid = gid;
-        ensureHouseElements(players);
-        charsLayer.innerHTML = players.map(p => {
-          const col = COLORS[p.color] || COLORS[0];
-          return `
-            <div id="char-${p.id}" class="char-node" onclick="onHouseClick(${p.id})">
-              <div class="char-ground-shadow"></div>
-              <div class="char-sprite">${renderCharacterSvg(col, !p.alive, 52, p.isAsh)}</div>
-              <div class="char-tag">${escapeHtml(p.name)}</div>
+          <div class="panel">
+            <h3>💬 村チャット</h3>
+            <div class="chat-box" id="chatBox">
+              ${view.chat.map(m => `<div class="chat-msg"><strong>${m.senderIcon} ${m.senderName}:</strong> ${m.text}</div>`).join('')}
+              ${view.factionChat.map(m => `<div class="chat-msg faction"><strong>[陣営] ${m.senderName}:</strong> ${m.text}</div>`).join('')}
             </div>
-          `;
-        }).join('');
-      }
-
-      // 誰の家のドアを開けるべきか判定（夜の往路・帰宅・朝の外出しなど）
-      const openDoorHouses = new Set();
-      if (phaseTransition === 'toDay') {
-        players.forEach(p => { if (p.alive) openDoorHouses.add(p.id); });
-      } else if (phaseTransition === 'toNight') {
-        players.forEach(p => { if (p.alive) openDoorHouses.add(p.id); });
-      } else if (isNightAct && activeNightEvent) {
-        const ev = activeNightEvent;
-        if (ev.actor !== undefined && (nightSubStep === 0 || nightSubStep === 3 || nightSubStep === 4)) {
-          openDoorHouses.add(ev.actor);
-        }
-        if (ev.target !== undefined && (nightSubStep === 1 || nightSubStep === 2)) {
-          openDoorHouses.add(ev.target);
-        }
-        if (ev.kind === 'trap_triggered' && ev.house !== undefined) {
-          openDoorHouses.add(ev.house);
-        }
-      }
-
-      // 家の差分更新（DOMノード自体は維持し、クラス・属性・中身のみ更新）
-      players.forEach((p) => {
-        const houseEl = document.getElementById(`house-${p.id}`);
-        if (!houseEl) return;
-        const pos = posMap.get(p.id);
-        const col = COLORS[p.color] || COLORS[0];
-        const isMe = p.id === me.id;
-        const isTargetSelected = (ph === 'night' && !phaseTransition && myNightAction && myNightAction.t === p.id);
-        const vCount = (ph === 'day' && day > 1 && !over && !phaseTransition && p.alive) ? (tally[p.id] || 0) : 0;
-        const showVotePill = (ph === 'day' && day > 1 && !over && !phaseTransition && p.alive);
-        const isHouseBombedVisually = p.bombed && (!isNightAct || revealedBombedHouses.has(p.id));
-
-        houseEl.style.left = pos.hLeft + '%';
-        houseEl.style.top = pos.hTop + '%';
-        houseEl.style.zIndex = pos.zOrder;
-        houseEl.style.setProperty('--depth-scale', pos.depthScale.toFixed(3));
-
-        // 夜の窓明かり制御
-        let windowClass = '';
-        if (isNightLook && p.alive && !isHouseBombedVisually) {
-          if (ph === 'night' && !phaseTransition && isMe && submitted) {
-            windowClass = 'window-dim';
-          } else {
-            windowClass = 'window-lit';
-          }
-        }
-
-        houseEl.className = [
-          'house-node',
-          p.alive ? '' : 'dead',
-          isHouseBombedVisually ? 'bombed' : '',
-          isMe ? 'is-me' : '',
-          p.mate ? 'is-mate' : '',
-          p.knownFactionCamp === 'b' ? 'is-known-b' : '',
-          isTargetSelected ? 'selected-target' : '',
-          openDoorHouses.has(p.id) ? 'door-open' : '',
-          windowClass
-        ].filter(Boolean).join(' ');
-
-        const roofEl = houseEl.querySelector('.house-roof');
-        if (roofEl) roofEl.style.borderBottomColor = col.hex;
-
-        const smokeEl = houseEl.querySelector('.house-smoke');
-        if (smokeEl) smokeEl.classList.toggle('hidden', !isHouseBombedVisually);
-
-        const crackEl = houseEl.querySelector('.house-crack-svg');
-        if (crackEl) crackEl.classList.toggle('hidden', !isHouseBombedVisually);
-
-        // 観戦者（死亡後）用の全プレイヤー役職アイコン表示
-        const deadRevEl = houseEl.querySelector('.house-dead-reveal');
-        if (deadRevEl) {
-          if (p.deadReveal) {
-            deadRevEl.classList.remove('hidden');
-            const newDeadRevHtml = `
-              ${renderRoleIcon(p.deadReveal.c, p.deadReveal.role, 'xs', false)}
-              <span style="font-size:9px; font-weight:bold; color:#e2e8f0;">${p.deadReveal.t}</span>
-            `;
-            if (deadRevEl.dataset.sig !== newDeadRevHtml) {
-              deadRevEl.dataset.sig = newDeadRevHtml;
-              deadRevEl.innerHTML = newDeadRevHtml;
-            }
-          } else {
-            deadRevEl.classList.add('hidden');
-            deadRevEl.dataset.sig = '';
-          }
-        }
-
-        // 投票バッジ
-        const votePillEl = houseEl.querySelector('.vote-pill');
-        if (votePillEl) {
-          if (showVotePill) {
-            votePillEl.classList.remove('hidden');
-            votePillEl.classList.toggle('has-votes', vCount > 0);
-            votePillEl.textContent = `${vCount}票`;
-          } else {
-            votePillEl.classList.add('hidden');
-          }
-        }
-
-        // ステータスアイコン（💀 / 🚪 / ✅）
-        const overlayEl = houseEl.querySelector('.house-icon-overlay');
-        if (overlayEl) {
-          let overlayIcon = '';
-          if (!p.alive) overlayIcon = p.exiled ? '🚪' : '💀';
-          else if (ph === 'day' && !phaseTransition && myVote === p.id) overlayIcon = '✅';
-          else if (isTargetSelected) overlayIcon = '🎯';
-
-          if (overlayIcon) {
-            overlayEl.textContent = overlayIcon;
-            overlayEl.classList.remove('hidden');
-          } else {
-            overlayEl.classList.add('hidden');
-          }
-        }
-
-        // サブタグ（追放・役職判明・自分）
-        const subEl = houseEl.querySelector('.house-sub');
-        if (subEl) {
-          const tags = [];
-          if (isMe) tags.push('自分');
-          if (p.exiled) tags.push('追放');
-          else if (p.rev && !p.deadReveal) tags.push(p.rev.t);
-          else {
-            if (p.mate) tags.push('仲間');
-            if (p.knownFactionCamp === 'r') tags.push('赤陣営');
-            if (p.knownFactionCamp === 'b') tags.push('第三陣営');
-          }
-          if (tags.length > 0) {
-            subEl.textContent = tags.join(' / ');
-            subEl.classList.remove('hidden');
-          } else {
-            subEl.classList.add('hidden');
-          }
-        }
-
-        // インベスティゲーターの調査結果アイコン
-        const invEl = houseEl.querySelector('.house-inv-results');
-        if (invEl) {
-          const invIcons = invHouseResults.get(p.id);
-          if (me.er === 'inv' && invIcons && invIcons.length > 0) {
-            const invSig = JSON.stringify(invIcons);
-            if (invEl.dataset.sig !== invSig) {
-              invEl.dataset.sig = invSig;
-              invEl.innerHTML = invIcons.map(ic => renderRoleIcon(ic.c, ic.role, 'xs', false)).join('');
-            }
-            invEl.classList.remove('hidden');
-          } else {
-            invEl.classList.add('hidden');
-          }
-        }
-      });
-
-      // ズーム演出＆エフェクト計算
-      wrap.style.transform = 'scale(1) translate(0%, 0%)';
-      let fxHtml = '';
-      let nextFxKey = null;
-
-      if (phaseTransition === 'exile' && lastExile) {
-        const exPos = posMap.get(lastExile.id);
-        if (exPos) {
-          const exEl = document.getElementById(`char-${lastExile.id}`);
-          if (exEl) {
-            exEl.style.setProperty('--sx', exPos.pLeft + '%');
-            exEl.style.setProperty('--sy', exPos.pTop + '%');
-            exEl.className = 'char-node exile-anim';
-          }
-        }
-        fxHtml += `
-          <div class="exile-role-popup">
-            ${renderRoleIcon(lastExile.c, lastExile.role, 'md')}
-            <div style="font-size:15px; font-weight:900;">${escapeHtml(lastExile.name)}</div>
-            <div style="font-size:13px; color:#fbbf24; font-weight:bold;">役職: ${lastExile.roleText}</div>
+            <div class="chat-input-row">
+              <input id="chatInput" type="text" placeholder="メッセージを入力..." onkeydown="if(event.key==='Enter') sendChat('public')" />
+              <button onclick="sendChat('public')">送信</button>
+              ${(me && (me.camp === 'red' || (view.specialMode === 'whisper' && me.camp === 'third')))
+                ? `<button class="btn-danger" onclick="sendChat('${me.camp}')">陣営</button>`
+                : ''}
+            </div>
           </div>
-        `;
-      } else if (isMorningRat && activeMorningRat) {
-        const tPos = posMap.get(activeMorningRat.target);
-        if (tPos) {
-          const midX = (50 + tPos.pLeft) / 2;
-          const midY = (52 + tPos.pTop) / 2;
-          const tx = (50 - midX) * 0.55;
-          const ty = (52 - midY) * 0.55;
-          wrap.style.transform = `scale(1.32) translate(${tx}%, ${ty}%)`;
+        </div>
+      `;
 
-          const handX = 50 + (tPos.pLeft - 50) * 0.48;
-          const handY = 52 + (tPos.pTop - 52) * 0.48;
-          nextFxKey = `mrat:${gid}:${day}:${activeMorningRat.actor}:${activeMorningRat.target}`;
-          const rolePopupHtml = activeMorningRat.role ? `
-            <div class="death-reveal-popup" style="left:${tPos.pLeft}%; top:${Math.max(12, tPos.pTop - 16)}%;">
-              ${renderRoleIcon(activeMorningRat.c, activeMorningRat.role, 'md')}
-              <div style="font-size:13px; font-weight:900; color:#fbbf24;">${activeMorningRat.roleText || ''}</div>
-            </div>
-          ` : '';
-          fxHtml += `
-            <svg class="rat-point-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <line class="rat-point-line" x1="50" y1="52" x2="${tPos.pLeft}" y2="${tPos.pTop}"/>
-            </svg>
-            <div class="rat-point-hand" style="left:${handX}%; top:${handY}%;">👉</div>
-            ${rolePopupHtml}
-          `;
-        }
-      } else if (isMorningDeath && activeMorningDeath) {
-        const dPos = posMap.get(activeMorningDeath.id);
-        if (dPos) {
-          const tx = (50 - dPos.dLeft) * 0.58;
-          const ty = (50 - dPos.dTop) * 0.58;
-          wrap.style.transform = `scale(1.38) translate(${tx}%, ${ty}%)`;
-          nextFxKey = `mdeath:${gid}:${day}:${activeMorningDeath.id}`;
-          fxHtml += `
-            <div class="death-reveal-popup" style="left:${dPos.dLeft}%; top:${Math.max(12, dPos.dTop - 16)}%;">
-              ${renderRoleIcon(activeMorningDeath.c, activeMorningDeath.role, 'md')}
-              <div style="font-size:13px; font-weight:900;">${escapeHtml(activeMorningDeath.name)}</div>
-              <div style="font-size:12px; color:#ff7b72; font-weight:bold;">${activeMorningDeath.roleText}</div>
-            </div>
-          `;
-        }
-      } else if (isNightAct && activeNightEvent) {
-        const ev = activeNightEvent;
-        let focusId = null;
-        if (ev.kind === 'bomb_blast') {
-          focusId = (ev.targets && ev.targets.length) ? ev.targets[0] : me.id;
-        } else if (ev.kind === 'trap_triggered') {
-          focusId = ev.house;
-        } else {
-          focusId = (ev.target !== undefined) ? ev.target : (ev.actor !== undefined ? ev.actor : me.id);
-        }
-        const fPos = posMap.get(focusId);
-        if (fPos) {
-          const tx = (50 - fPos.hLeft) * 0.45;
-          const ty = (50 - fPos.hTop) * 0.45;
-          wrap.style.transform = `scale(1.25) translate(${tx}%, ${ty}%)`;
-        }
-
-        if (ev.kind === 'bomb_blast' && nightSubStep >= 1) {
-          nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
-          (ev.targets || []).forEach(tid => {
-            const bPos = posMap.get(tid);
-            if (bPos) {
-              fxHtml += `
-                <div class="bomb-blast-fx" style="left:${bPos.hLeft}%; top:${bPos.hTop}%;">
-                  <div class="bomb-blast-fire">💥🔥</div>
-                </div>
-              `;
-            }
-          });
-        } else if (ev.kind === 'trap_triggered' && nightSubStep >= 1) {
-          const hPos = posMap.get(ev.house);
-          if (hPos) {
-            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
-            fxHtml += `
-              <div class="night-motion-fx" style="left:${hPos.hLeft}%; top:${Math.max(10, hPos.hTop - 12)}%;">
-                <div class="night-motion-badge" style="border-color:#da3633; color:#ff7b72;">
-                  ${renderRoleIcon('g', 'trap', 'sm')}
-                  <span>❌</span>
-                </div>
-              </div>
-            `;
-          }
-        } else if (ev.kind === 'blocked_pol' && nightSubStep >= 2) {
-          const tPos = posMap.get(ev.target);
-          if (tPos) {
-            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
-            fxHtml += `
-              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${Math.max(10, tPos.hTop - 12)}%;">
-                <div class="night-motion-badge" style="border-color:#da3633; color:#ff7b72;">
-                  ${renderRoleIcon('g', 'pol', 'sm')}
-                  <span>❌</span>
-                </div>
-              </div>
-            `;
-          }
-        } else if (ev.kind === 'shield_block' && nightSubStep >= 1) {
-          const tPos = posMap.get(ev.target);
-          if (tPos) {
-            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
-            const atkIcon = ev.role ? renderRoleIcon(ev.camp || 'n', ev.role, 'sm') : renderRoleIcon('n', 'skull', 'sm');
-            fxHtml += `
-              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${Math.max(10, tPos.hTop - 12)}%;">
-                <div class="night-motion-badge" style="border-color:#388bfd;">
-                  ${renderRoleIcon('b', 'sur', 'sm')}
-                  <span>🛡️</span>
-                  ${atkIcon}
-                </div>
-              </div>
-            `;
-          }
-        } else if (ev.kind === 'killed' && nightSubStep >= 1) {
-          const tPos = posMap.get(ev.target);
-          if (tPos) {
-            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
-            const killerBadge = ev.role
-              ? renderRoleIcon(ev.camp || 'n', ev.role, 'sm')
-              : renderRoleIcon('n', 'skull', 'sm');
-            fxHtml += `
-              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${Math.max(10, tPos.hTop - 12)}%;">
-                <div class="night-motion-badge" style="border-color:#da3633;">
-                  ${killerBadge}
-                  <span style="color:#ff7b72; font-size:18px;">💀</span>
-                </div>
-              </div>
-            `;
-          }
-        } else if (ev.kind === 'revived' && nightSubStep >= 1) {
-          const tPos = posMap.get(ev.target);
-          if (tPos) {
-            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
-            fxHtml += `
-              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${Math.max(10, tPos.hTop - 12)}%;">
-                <div class="night-motion-badge" style="border-color:#2ea043;">
-                  ${renderRoleIcon('g', 'doc', 'sm')}
-                  <span style="color:#56d364; font-size:18px;">💚</span>
-                </div>
-              </div>
-            `;
-          }
-        } else if (ev.kind === 'mag_hit' && nightSubStep >= 1) {
-          const tPos = posMap.get(ev.target);
-          if (tPos) {
-            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
-            fxHtml += `
-              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${Math.max(10, tPos.hTop - 12)}%;">
-                <div class="night-motion-badge" style="border-color:#388bfd;">
-                  ${renderRoleIcon('b', 'mag', 'sm')}
-                  <span style="color:#fbbf24; font-size:20px;">⚡💀</span>
-                </div>
-              </div>
-            `;
-          }
-        } else if (ev.kind === 'self_act' && nightSubStep >= 1) {
-          const aPos = posMap.get(ev.actor);
-          if (aPos) {
-            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
-            fxHtml += `
-              <div class="night-motion-fx" style="left:${aPos.hLeft}%; top:${Math.max(10, aPos.hTop - 12)}%;">
-                <div class="night-motion-badge" style="border-color:#388bfd;">
-                  ${renderRoleIcon('b', 'sur', 'sm')}
-                  <span>🛡️</span>
-                </div>
-              </div>
-            `;
-          }
-        } else if (ev.kind === 'self_ash' && nightSubStep >= 1) {
-          const aPos = posMap.get(ev.actor);
-          if (aPos) {
-            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
-            fxHtml += `
-              <div class="night-motion-fx" style="left:${aPos.hLeft}%; top:${Math.max(10, aPos.hTop - 12)}%;">
-                <div class="night-motion-badge" style="border-color:#388bfd; color:#ff7b72;">
-                  ${renderRoleIcon('b', 'mag', 'sm')}
-                  <span>⚡❌</span>
-                </div>
-              </div>
-            `;
-          }
-        } else if (ev.kind === 'mag_cast' && nightSubStep >= 1) {
-          const tPos = posMap.get(ev.target);
-          if (tPos) {
-            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
-            fxHtml += `
-              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${Math.max(10, tPos.hTop - 12)}%;">
-                <div class="night-motion-badge" style="border-color:${ev.success ? '#388bfd' : '#da3633'};">
-                  ${renderRoleIcon('b', 'mag', 'sm')}
-                  <span style="font-size:20px;">${ev.success ? '⚡⭕' : '⚡❌'}</span>
-                </div>
-              </div>
-            `;
-          }
-        } else if (ev.kind === 'trap_place' && nightSubStep >= 1) {
-          const tPos = posMap.get(ev.target);
-          if (tPos) {
-            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
-            fxHtml += `
-              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${Math.max(10, tPos.hTop - 12)}%;">
-                <div class="night-motion-badge" style="border-color:#2ea043;">
-                  ${renderRoleIcon('g', 'trap', 'sm')}
-                  <span>⭕</span>
-                </div>
-              </div>
-            `;
-          }
-        } else if (ev.kind === 'act' && ev.role === 'pol' && nightSubStep >= 2) {
-          const tPos = posMap.get(ev.target);
-          if (tPos) {
-            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
-            const isOk = ev.result === 'ok';
-            fxHtml += `
-              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${Math.max(10, tPos.hTop - 12)}%;">
-                <div class="night-motion-badge" style="border-color:${isOk ? '#2ea043' : '#da3633'}; color:${isOk ? '#56d364' : '#ff7b72'};">
-                  ${renderRoleIcon(ev.camp || 'g', 'pol', 'sm')}
-                  <span>${isOk ? '⭕' : '❌'}</span>
-                </div>
-              </div>
-            `;
-          }
-        } else if (ev.kind === 'act' && ev.role !== 'pol' && nightSubStep >= 1) {
-          const tPos = posMap.get(ev.target);
-          if (tPos) {
-            nextFxKey = `night:${gid}:${day}:${activeNightEventIdx}:${nightSubStep}`;
-            let badgeInner = '';
-
-            if (ev.isKill) {
-              const kIcon = ev.role
-                ? renderRoleIcon(ev.camp || 'n', ev.role, 'sm')
-                : renderRoleIcon('n', 'skull', 'sm');
-              badgeInner = `${kIcon} <span>⭕</span>`;
-            } else if (ev.role === 'inv') {
-              const icons = (ev.choiceIcons || []).map(ic => renderRoleIcon(ic.c, ic.role, 'sm')).join('');
-              badgeInner = `${renderRoleIcon(ev.camp || 'g', 'inv', 'sm')} ${icons}`;
-            } else if (ev.role === 'look') {
-              const vis = ev.visitorIds || [];
-              if (vis.length === 0) {
-                badgeInner = `${renderRoleIcon(ev.camp || 'g', 'look', 'sm')} <span style="color:#ff7b72;">❌</span>`;
-              } else {
-                const chars = vis.map(vid => {
-                  const vp = players.find(x => x.id === vid);
-                  const vc = vp ? (COLORS[vp.color] || COLORS[0]) : COLORS[0];
-                  return renderCharacterSvg(vc, false, 24, false);
-                }).join('');
-                badgeInner = `${renderRoleIcon(ev.camp || 'g', 'look', 'sm')} ${chars}`;
-              }
-            } else if (ev.role === 'trk') {
-              const dests = ev.destIds || [];
-              if (dests.length === 0) {
-                badgeInner = `${renderRoleIcon(ev.camp || 'g', 'trk', 'sm')} <span style="color:#ff7b72;">❌</span>`;
-              } else {
-                const chars = dests.map(did => {
-                  const dp = players.find(x => x.id === did);
-                  const dc = dp ? (COLORS[dp.color] || COLORS[0]) : COLORS[0];
-                  return renderCharacterSvg(dc, false, 24, false);
-                }).join('');
-                badgeInner = `${renderRoleIcon(ev.camp || 'g', 'trk', 'sm')} ${chars}`;
-                dests.forEach(did => {
-                  const dPos = posMap.get(did);
-                  if (dPos) {
-                    const steps = 4;
-                    for (let s = 1; s <= steps; s++) {
-                      const ratio = s / (steps + 1);
-                      const fx = tPos.hLeft + (dPos.hLeft - tPos.hLeft) * ratio;
-                      const fy = tPos.hTop + (dPos.hTop - tPos.hTop) * ratio;
-                      fxHtml += `<div class="tracker-footprint" style="left:${fx}%; top:${fy}%; animation-delay:${s * 0.08}s;">👣</div>`;
-                    }
-                  }
-                });
-              }
-            } else {
-              const isOk = ev.result === 'ok';
-              badgeInner = `${renderRoleIcon(ev.camp || 'g', ev.role, 'sm')} <span style="color:${isOk ? '#56d364' : '#ff7b72'};">${isOk ? '⭕' : '❌'}</span>`;
-            }
-
-            const borderColor = (ev.result === 'fail' || (ev.role === 'look' && !(ev.visitorIds || []).length) || (ev.role === 'trk' && !(ev.destIds || []).length))
-              ? '#da3633'
-              : '#fbbf24';
-
-            fxHtml += `
-              <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${Math.max(10, tPos.hTop - 12)}%;">
-                <div class="night-motion-badge" style="border-color:${borderColor};">
-                  ${badgeInner}
-                </div>
-              </div>
-            `;
-          }
-        }
-      }
-
-      if (nextFxKey === null) {
-        if (lastFxKey !== null) {
-          fxLayer.innerHTML = '';
-          lastFxKey = null;
-        }
-      } else if (nextFxKey !== lastFxKey) {
-        fxLayer.innerHTML = fxHtml;
-        lastFxKey = nextFxKey;
-      }
-
-      // キャラクター位置・歩行モーション更新
-      const isDayWalkingStart = (phaseTransition === 'toDay' && prevPhase !== 'toDay');
-      if (isDayWalkingStart) {
-        if (dayWalkStopTimer) clearTimeout(dayWalkStopTimer);
-        dayWalkStopTimer = setTimeout(() => {
-          document.querySelectorAll('.char-node.is-walking').forEach(el => {
-            if (!el.classList.contains('night-acting') && !el.classList.contains('night-returning')) {
-              el.classList.remove('is-walking');
-            }
-          });
-        }, 3150);
-      }
-
-      players.forEach((p) => {
-        const el = document.getElementById(`char-${p.id}`);
-        if (!el) return;
-        if (phaseTransition === 'exile' && lastExile && p.id === lastExile.id) return;
-
-        const pos = posMap.get(p.id);
-        const col = COLORS[p.color] || COLORS[0];
-        el.style.zIndex = pos.zOrder + 6;
-        el.style.setProperty('--depth-scale', pos.depthScale.toFixed(3));
-
-        const spriteEl = el.querySelector('.char-sprite');
-        const nextSpriteSig = `${p.color}:${p.alive ? 0 : 1}:${p.isAsh ? 1 : 0}`;
-        if (spriteEl && spriteEl.dataset.sig !== nextSpriteSig) {
-          spriteEl.dataset.sig = nextSpriteSig;
-          spriteEl.innerHTML = renderCharacterSvg(col, !p.alive, 52, p.isAsh);
-        }
-
-        if (!p.alive) {
-          const isUnrevealedTonight = (ph === 'night' || phaseTransition === 'nightAction') && !p.rev;
-          if (isUnrevealedTonight) {
-            el.className = 'char-node inside-house';
-            applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop);
-          } else {
-            el.className = p.isAsh ? 'char-node is-dead is-ash' : 'char-node is-dead';
-            applyCharacterPositionAndFacing(el, p.id, pos.dLeft, pos.dTop);
-          }
-          return;
-        }
-
-        if (isNightAct && activeNightEvent) {
-          const ev = activeNightEvent;
-          if ((ev.kind === 'act' || ev.kind === 'mag_cast' || ev.kind === 'trap_place') && p.id === ev.actor) {
-            const tPos = posMap.get(ev.target);
-            if (tPos) {
-              if (nightSubStep === 0) {
-                el.className = 'char-node night-acting is-walking';
-                applyCharacterPositionAndFacing(el, p.id, tPos.hLeft, tPos.hTop + 5);
-                return;
-              } else if (nightSubStep === 1) {
-                el.className = 'char-node night-entering-door';
-                applyCharacterPositionAndFacing(el, p.id, tPos.hLeft, tPos.hTop);
-                return;
-              } else if (nightSubStep === 2) {
-                el.className = 'char-node night-step-out';
-                applyCharacterPositionAndFacing(el, p.id, tPos.hLeft, tPos.hTop + 5);
-                return;
-              } else if (nightSubStep === 3) {
-                el.className = 'char-node night-acting is-walking';
-                applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop + 5);
-                return;
-              } else if (nightSubStep === 4) {
-                el.className = 'char-node night-entering-door';
-                applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop);
-                return;
-              }
-            }
-          }
-
-          if (ev.kind === 'trap_triggered' && p.id === ev.visitorId) {
-            const hPos = posMap.get(ev.house);
-            if (hPos) {
-              if (nightSubStep === 0) {
-                el.className = 'char-node night-acting is-walking';
-                applyCharacterPositionAndFacing(el, p.id, hPos.hLeft, hPos.hTop + 5);
-                return;
-              } else if (nightSubStep === 1) {
-                el.className = 'char-node night-entering-door';
-                applyCharacterPositionAndFacing(el, p.id, hPos.hLeft, hPos.hTop);
-                return;
-              } else if (nightSubStep === 2) {
-                el.className = 'char-node night-step-out';
-                applyCharacterPositionAndFacing(el, p.id, hPos.hLeft, hPos.hTop + 5);
-                return;
-              } else if (nightSubStep === 3) {
-                el.className = 'char-node night-acting is-walking';
-                applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop + 5);
-                return;
-              } else if (nightSubStep === 4) {
-                el.className = 'char-node night-entering-door';
-                applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop);
-                return;
-              }
-            }
-          }
-
-          if (ev.kind === 'blocked_pol' && p.id === ev.target) {
-            if (nightSubStep === 1) {
-              el.className = 'char-node night-step-out';
-              applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop + 6);
-              return;
-            } else if (nightSubStep >= 2) {
-              el.className = 'char-node night-entering-door';
-              applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop);
-              return;
-            }
-          }
-
-          if ((ev.kind === 'self_act' || ev.kind === 'self_ash') && p.id === ev.actor) {
-            if (nightSubStep >= 1 && nightSubStep <= 3) {
-              el.className = 'char-node night-step-out';
-              applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop + 6);
-              return;
-            } else if (nightSubStep === 4) {
-              el.className = 'char-node night-entering-door';
-              applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop);
-              return;
-            }
-          }
-        }
-
-        if (phaseTransition === 'toNight') {
-          el.className = 'char-node entering-house is-walking';
-          applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop);
-        } else if (ph === 'night' && phaseTransition !== 'toDay') {
-          el.className = 'char-node inside-house';
-          applyCharacterPositionAndFacing(el, p.id, pos.hLeft, pos.hTop);
-        } else {
-          if (isDayWalkingStart) {
-            el.className = 'char-node is-walking';
-            applyCharacterPositionAndFacing(el, p.id, pos.pLeft, pos.pTop);
-          } else if (phaseTransition === 'toDay') {
-            el.classList.remove('entering-house', 'inside-house', 'night-acting', 'night-returning', 'night-step-out', 'night-entering-door', 'is-dead', 'is-ash');
-            applyCharacterPositionAndFacing(el, p.id, pos.pLeft, pos.pTop);
-          } else {
-            el.className = 'char-node';
-            applyCharacterPositionAndFacing(el, p.id, pos.pLeft, pos.pTop);
-          }
-        }
-      });
-
-      prevPhase = currentPhaseKey;
-
-      // 右下フローティング統合ログ（差分更新）
-      const timelineSig = JSON.stringify(timeline || []);
-      if (timelineSig !== lastTimelineSig) {
-        lastTimelineSig = timelineSig;
-        const cBox = document.getElementById('combinedLogBox');
-        const wasAtBottom = (cBox.scrollHeight - cBox.scrollTop - cBox.clientHeight) < 28;
-        cBox.innerHTML = renderTimelineLogs(timeline, players, COLORS);
-        if (wasAtBottom) {
-          cBox.scrollTop = cBox.scrollHeight;
-        }
-      }
+      const chatBox = document.getElementById('chatBox');
+      if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
     }
 
-    function submitDaySkip() {
-      SoundFX.vote();
-      socket.emit('submitAction', -1);
+    function selectPlayer(id) {
+      if (id === state.myId) return;
+      state.selectedTargetId = (state.selectedTargetId === id) ? null : id;
+      render();
     }
 
-    function submitBombDetonate() {
-      SoundFX.click();
-      socket.emit('submitAction', {det: 1});
+    function sendChat(channel) {
+      const input = document.getElementById('chatInput');
+      if (!input || !input.value.trim()) return;
+      engine.addChat(state.myId, input.value, channel);
+      input.value = '';
+      render();
     }
 
-    function submitSurvivorShield() {
-      SoundFX.click();
-      socket.emit('submitAction', {sh: 1});
-    }
-
-    function submitNightSkip() {
-      SoundFX.click();
-      socket.emit('submitAction', {});
-    }
-
-    function cancelNightAction() {
-      SoundFX.click();
-      socket.emit('cancelNightAction');
-    }
-
-    function onHouseClick(targetId) {
-      if (!currentState || !currentState.view) return;
-      if (currentState.phaseTransition || currentState.view.over) return;
-      const {view, submitted, meta} = currentState;
-      const {me, players, day, ph} = view;
-      const target = players.find(p => p.id === targetId);
-      if (!target || !me.alive || !target.alive) return;
-
-      const {N, TG, LIM, GUESS} = meta;
-
-      if (ph === 'day') {
-        if (day === 1 || submitted || target.id === me.id) return;
-        SoundFX.vote();
-        socket.emit('submitAction', target.id);
-        return;
-      }
-
-      if (ph === 'night') {
-        if (submitted || target.id === me.id) return;
-        SoundFX.click();
-
-        if (me.er === 'mag') {
-          openModal(`${target.name} の役職を推理して攻撃`, '正解するとキル、外すと自分が灰になって死亡します', `
-            <div class="guess-grid">
-              ${GUESS.map(r => {
-                const c = meta.G.includes(r) || r === 'fool' ? 'g' : (r === 'imp' ? 'r' : 'b');
-                return `
-                  <button class="guess-${c}" style="display:flex; align-items:center; gap:6px; justify-content:flex-start;"
-                          onclick="confirmNightAction({t:${target.id}, guess:'${r}'})">
-                    ${renderRoleIcon(c, r, 'xs')}
-                    <span>${N[r]}</span>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          `);
-          return;
-        }
-
-        const choices = [];
-        const limit = LIM[me.er];
-        const used = me.uses[me.er] || 0;
-        const noRepeat = ['doc', 'pol', 'trk'].includes(me.er) && me.last[me.er] === target.id;
-        const canUseAbility = TG.includes(me.er) && (!limit || used < limit) && !noRepeat;
-
-        if (canUseAbility) {
-          const remainText = limit ? ` (残り${limit - used}回)` : '';
-          choices.push(`
-            <button style="display:flex; align-items:center; justify-content:center; gap:8px;"
-                    onclick="confirmNightAction({t:${target.id}})">
-              ${renderRoleIcon(me.camp, me.er, 'xs')}
-              <span>${N[me.er]}の能力を使う${remainText}</span>
-            </button>
-          `);
-        }
-
-        if (me.rc === 'r') {
-          choices.push(`
-            <button class="danger" style="display:flex; align-items:center; justify-content:center; gap:8px;"
-                    onclick="confirmNightAction({t:${target.id}, kill:1})">
-              ${renderRoleIcon('r', 'imp', 'xs')}
-              <span>襲撃（キル）する</span>
-            </button>
-          `);
-        }
-
-        if (choices.length === 0) {
-          openModal(target.name, 'この対象には現在使用できる能力がありません。', '');
-        } else if (choices.length === 1) {
-          if (me.rc === 'r' && !canUseAbility) {
-            confirmNightAction({t: target.id, kill: 1});
-          } else {
-            confirmNightAction({t: target.id});
-          }
-        } else {
-          openModal(`${target.name} への行動を選択`, '使用する能力を選んでください', choices.join(''));
-        }
-      }
-    }
-
-    function confirmNightAction(payload) {
-      SoundFX.click();
-      closeModal();
-      socket.emit('submitAction', payload);
-    }
-
-    function openModal(title, sub, choicesHtml) {
-      document.getElementById('modalTitle').textContent = title;
-      document.getElementById('modalSub').textContent = sub;
-      document.getElementById('modalChoices').innerHTML = choicesHtml;
-      document.getElementById('houseModal').classList.remove('hidden');
-    }
-
-    function closeModal() {
-      document.getElementById('houseModal').classList.add('hidden');
-    }
+    // 初回描画
+    render();
   </script>
 </body>
-
 </html>

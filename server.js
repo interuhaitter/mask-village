@@ -1,2068 +1,756 @@
-const express = require('express');
-const http = require('http');
-const { Server } = require('socket.io');
-const path = require('path');
+/**
+ * Mask Village - Game Engine (engine.js)
+ * 役職定義・速度順夜解決・シーフ/魔術師/SK/ドクター/サバイバー/バカ/ボマー/ねずみ処理・途中観戦・特殊モード対応
+ */
 
-const app = express();
-const server = http.createServer(app);
-const io = new Server(server);
+const ROLES = {
+  // 青陣営（市民側）
+  citizen:      { id: 'citizen',      name: '市民',               camp: 'blue',  emoji: '🧑', speed: 50 },
+  investigator: { id: 'investigator', name: 'インベスティゲーター', camp: 'blue',  emoji: '🔍', speed: 40 },
+  fool:         { id: 'fool',         name: 'バカ',               camp: 'blue',  emoji: '🃏', speed: 40 },
+  doctor:       { id: 'doctor',       name: 'ドクター',           camp: 'blue',  emoji: '💉', speed: 30 },
+  medium:       { id: 'medium',       name: '霊媒師',             camp: 'blue',  emoji: '👻', speed: 45 },
+  sheriff:      { id: 'sheriff',      name: '保安官',             camp: 'blue',  emoji: '🔫', speed: 25 },
+  lookout:      { id: 'lookout',      name: '見張り',             camp: 'blue',  emoji: '🔭', speed: 35 },
+  mayor:        { id: 'mayor',        name: '村長',               camp: 'blue',  emoji: '🎖️', speed: 50 },
 
-app.use(express.static(path.join(__dirname, 'public')));
+  // 赤陣営（インポスター側）
+  impostor:     { id: 'impostor',     name: 'インポスター',       camp: 'red',   emoji: '🔪', speed: 20 },
+  janitor:      { id: 'janitor',      name: '掃除屋',             camp: 'red',   emoji: '🧹', speed: 22 },
+  framer:       { id: 'framer',       name: 'フレーマー',         camp: 'red',   emoji: '🖼️', speed: 15 },
+  madman:       { id: 'madman',       name: '狂人',               camp: 'red',   emoji: '🎭', speed: 50 },
 
-const PHASE_TIMERS = {
-  roleReveal: 4500,
-  toDay: 3800,
-  toNight: 3500,
-  nightEvent: 8200,
-  nightEmpty: 1500,
-  morningDeath: 4800,
-  morningRat: 5200,
-  exile: 7500,
-  toResult: 2500
+  // 第三陣営（ニュートラル）
+  sk:           { id: 'sk',           name: 'シリアルキラー',     camp: 'third', emoji: '🪓', speed: 10 },
+  magician:     { id: 'magician',     name: '魔術師',             camp: 'third', emoji: '🎩', speed: 18 },
+  bomber:       { id: 'bomber',       name: 'ボマー',             camp: 'third', emoji: '💣', speed: 16 },
+  thief:        { id: 'thief',        name: 'シーフ',             camp: 'third', emoji: '🦊', speed: 12 },
+  survivor:     { id: 'survivor',     name: 'サバイバー',         camp: 'third', emoji: '🛡️', speed: 5  },
+  rat:          { id: 'rat',          name: 'ねずみ',             camp: 'third', emoji: '🐭', speed: 38 },
+  jester:       { id: 'jester',       name: 'ジェスター',         camp: 'third', emoji: '🤡', speed: 50 }
 };
 
-const COLORS = [
-  { id: 0,  name: 'レッド',     hex: '#e53935', light: '#ff8a80' },
-  { id: 1,  name: 'ブルー',     hex: '#1e88e5', light: '#82b1ff' },
-  { id: 2,  name: 'グリーン',   hex: '#43a047', light: '#b9f6ca' },
-  { id: 3,  name: 'イエロー',   hex: '#fdd835', light: '#ffff8d' },
-  { id: 4,  name: 'オレンジ',   hex: '#fb8c00', light: '#ffd180' },
-  { id: 5,  name: 'パープル',   hex: '#8e24aa', light: '#ea80fc' },
-  { id: 6,  name: 'ピンク',     hex: '#ec407a', light: '#ff80ab' },
-  { id: 7,  name: 'シアン',     hex: '#00acc1', light: '#84ffff' },
-  { id: 8,  name: 'ライム',     hex: '#7cb342', light: '#ccff90' },
-  { id: 9,  name: 'ブラウン',   hex: '#6d4c41', light: '#bcaaa4' },
-  { id: 10, name: 'ホワイト',   hex: '#eceff1', light: '#ffffff' },
-  { id: 11, name: 'ブラック',   hex: '#37474f', light: '#90a4ae' },
-  { id: 12, name: 'インディゴ', hex: '#3949ab', light: '#8c9eff' }
-];
-
-const N = {
-  imp: 'インポスター',
-  rat: 'ねずみ',
-  inv: 'インベスティゲーター',
-  pol: 'ポリス',
-  trap: 'トラッパー',
-  look: 'ルックアウト',
-  trk: 'トラッカー',
-  prov: '挑発者',
-  doc: 'ドクター',
-  fool: 'バカ',
-  blm: 'ブレイマー',
-  cln: 'クリーナー',
-  sk: 'シリアルキラー',
-  mag: '魔術師',
-  gho: 'ゴースト',
-  bom: 'ボマー',
-  thf: 'シーフ',
-  sur: 'サバイバー'
+// インベスティゲーター / バカ用の2択結果ペアテーブル
+const INVEST_PAIRS = {
+  citizen:      ['citizen', 'jester'],
+  investigator: ['investigator', 'fool'],
+  fool:         ['investigator', 'fool'],
+  doctor:       ['doctor', 'sk'],
+  medium:       ['medium', 'janitor'],
+  sheriff:      ['sheriff', 'impostor'],
+  lookout:      ['lookout', 'magician'],
+  mayor:        ['mayor', 'bomber'],
+  impostor:     ['sheriff', 'impostor'],
+  janitor:      ['medium', 'janitor'],
+  framer:       ['framer', 'thief'],
+  madman:       ['madman', 'survivor'],
+  sk:           ['doctor', 'sk'],
+  magician:     ['lookout', 'magician'],
+  bomber:       ['mayor', 'bomber'],
+  thief:        ['framer', 'thief'],
+  survivor:     ['madman', 'survivor'],
+  rat:          ['rat', 'citizen'],
+  jester:       ['citizen', 'jester']
 };
 
-const CN = { g: '緑', r: '赤', b: '青' };
-const G = ['rat', 'inv', 'pol', 'trap', 'look', 'trk', 'prov', 'doc'];
-const R_SHARED = G.filter(r => r !== 'doc');
-const R = ['blm', 'cln'];
-const B = ['sk', 'mag', 'gho', 'bom', 'thf', 'sur'];
-const TG = ['rat', 'inv', 'pol', 'trap', 'look', 'trk', 'prov', 'doc', 'blm', 'cln', 'sk', 'bom', 'thf'];
-const LIM = {
-  rat: 1,
-  prov: 2,
-  blm: 2,
-  thf: 1,
-  sur: 3
-};
-const GUESS = [...G, 'fool', 'imp', ...B];
-
-const DEFAULT_RANDOM_POOLS = {
-  g: [...G, 'fool'],
-  r: [...R, ...R_SHARED],
-  b: [...B]
-};
-
-const META = { COLORS, N, CN, G, R, B, TG, LIM, GUESS, DEFAULT_RANDOM_POOLS };
-
-const BOT_NAMES = [
-  'ボット太郎', 'ボット花子', 'ボット次郎', 'ボット美咲', 'ボット健太',
-  'ボット翔太', 'ボット陽菜', 'ボット大輔', 'ボット結衣', 'ボット拓海',
-  'ボットさくら', 'ボット蓮', 'ボット葵', 'ボット湊', 'ボット凛',
-  'ボット樹', 'ボット芽依', 'ボット悠真', 'ボット紬', 'ボット律'
-];
-
-function rand(arr) {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
-
-function shuffle(arr) {
-  const a = arr.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+class GameEngine {
+  constructor() {
+    this.reset();
   }
-  return a;
-}
 
-function slotLabel(c, role) {
-  if (!role) return `${CN[c]}ランダム`;
-  if (c === 'r' && R_SHARED.includes(role)) return `赤${N[role]}`;
-  return N[role] || role;
-}
+  reset() {
+    this.GM = {
+      phase: 'lobby', // lobby, night, morning, day, result
+      day: 0,
+      players: [],
+      specialMode: 'normal', // normal, fanatic, whisper
+      randomPools: [],
+      chat: [],
+      factionChat: [],
+      nightActions: {},
+      votes: {},
+      bombs: {},        // targetId -> bomberId (設置中)
+      explodedIds: [],  // 爆破済みの家ID一覧（リロード・途中観戦復元用）
+      morningRats: [],
+      publicNightEvents: [],
+      lastExiled: null,
+      winner: null,
+      winReason: ''
+    };
+  }
 
-function roleLabel(c, role) {
-  if (role === 'unknown') return '???';
-  if (c === 'r' && role === 'imp') return N.imp;
-  if (c === 'r' && R_SHARED.includes(role)) return `赤${N[role]}`;
-  return N[role] || role;
-}
-
-const room = {
-  mode: 'lobby',
-  hostUid: null,
-  users: [],
-  totalPlayers: 6,
-  slots: [
-    { c: 'g', role: 'pol' },
-    { c: 'g', role: 'trap' },
-    { c: 'g', role: 'doc' },
-    { c: 'g', role: 'inv' },
-    { c: 'r', role: 'blm' },
-    { c: 'b', role: 'sk' }
-  ],
-  settings: {
-    specialMode: 'none',
-    randomPools: {
-      g: [...DEFAULT_RANDOM_POOLS.g],
-      r: [...DEFAULT_RANDOM_POOLS.r],
-      b: [...DEFAULT_RANDOM_POOLS.b]
+  /**
+   * プレイヤー登録（ゲーム進行中の途中参加は即座に観戦モード扱い）
+   */
+  addPlayer(id, name, icon = '🧑', isHost = false) {
+    const existing = this.GM.players.find(p => p.id === id);
+    if (existing) {
+      existing.name = name || existing.name;
+      existing.icon = icon || existing.icon;
+      return existing;
     }
-  },
-  chatMessages: [],
-  game: null
-};
 
-let transitionTimers = [];
-
-function clearTransitionTimers() {
-  transitionTimers.forEach(t => clearTimeout(t));
-  transitionTimers = [];
-}
-
-function scheduleTimer(fn, ms) {
-  const t = setTimeout(fn, ms);
-  transitionTimers.push(t);
-  return t;
-}
-
-function nextLogSeq(g) {
-  if (!g) return 0;
-  g.logSeq = (g.logSeq || 0) + 1;
-  return g.logSeq;
-}
-
-function validateSlots() {
-  const errs = [];
-  const n = room.slots.length;
-  if (n < 3) errs.push('総人数は3人以上にしてください。');
-  if (n > 20) errs.push('総人数は20人以下にしてください。');
-
-  const rCount = room.slots.filter(s => s.c === 'r').length;
-  const bPool = room.settings.randomPools.b;
-  const bHasKillInPool = bPool.some(r => r === 'sk' || r === 'mag' || r === 'bom');
-  const bKillCount = room.slots.filter(
-    s => s.c === 'b' && (s.role === 'sk' || s.role === 'mag' || s.role === 'bom' || (!s.role && bHasKillInPool))
-  ).length;
-  if (rCount === 0 && bKillCount === 0) {
-    errs.push('赤陣営またはキル能力を持つ第三陣営を1人以上入れてください。');
-  }
-
-  ['g', 'r', 'b'].forEach(c => {
-    if (room.slots.some(s => s.c === c && !s.role) && (!room.settings.randomPools[c] || room.settings.randomPools[c].length === 0)) {
-      errs.push(`${CN[c]}ランダムの候補が0個です。1つ以上選択してください。`);
-    }
-  });
-
-  return errs;
-}
-
-function getAvailableColor(preferredColor, excludeUid = null) {
-  const taken = new Set(room.users.filter(u => u.uid !== excludeUid).map(u => u.color));
-  if (typeof preferredColor === 'number' && preferredColor >= 0 && preferredColor < COLORS.length && !taken.has(preferredColor)) {
-    return preferredColor;
-  }
-  for (let i = 0; i < COLORS.length; i++) {
-    if (!taken.has(i)) return i;
-  }
-  return 0;
-}
-
-function resolveRandomSlot(slot) {
-  if (slot.role) {
-    if (slot.c === 'r' && slot.role === 'doc') {
-      return { c: 'r', role: rand(R) };
-    }
-    return { c: slot.c, role: slot.role };
-  }
-  const rawPool = (room.settings.randomPools[slot.c] && room.settings.randomPools[slot.c].length > 0)
-    ? room.settings.randomPools[slot.c]
-    : DEFAULT_RANDOM_POOLS[slot.c];
-  const pool = slot.c === 'r' ? rawPool.filter(r => r !== 'doc') : rawPool;
-  return { c: slot.c, role: rand(pool.length ? pool : DEFAULT_RANDOM_POOLS[slot.c]) };
-}
-
-function pickFoolFakeRole(players) {
-  const villageGreenRoles = Array.from(new Set(
-    players
-      .filter(pl => pl.rc === 'g' && G.includes(pl.trueRole) && pl.trueRole !== 'prov')
-      .map(pl => pl.trueRole)
-  ));
-  if (villageGreenRoles.length > 0) {
-    return rand(villageGreenRoles);
-  }
-  const fallbackPool = G.filter(r => r !== 'prov');
-  return rand(fallbackPool);
-}
-
-function startNewGame() {
-  clearTransitionTimers();
-  room.chatMessages = [];
-
-  const onlineUsers = room.users.filter(u => u.online);
-  const total = room.slots.length;
-  const players = [];
-  const usedColors = new Set();
-
-  onlineUsers.slice(0, total).forEach((u, idx) => {
-    usedColors.add(u.color);
-    players.push({
-      id: idx,
-      uid: u.uid,
-      isBot: false,
-      name: u.name,
-      color: u.color,
-      alive: true,
-      exiled: false,
-      isAsh: false,
-      bombed: false,
-      bombPlanted: false,
-      blamed: false,
-      cleaned: false,
-      shieldActive: false,
-      extraVotes: 0,
-      uses: {},
-      last: {},
-      nightEvents: [],
-      privateLogs: [],
-      pendingPrivateLogs: [],
-      thiefNotice: null,
-      roleHistory: []
-    });
-  });
-
-  const availBotNames = shuffle(BOT_NAMES);
-  let botNameIdx = 0;
-  while (players.length < total) {
-    let col = 0;
-    for (let c = 0; c < COLORS.length; c++) {
-      if (!usedColors.has(c)) {
-        col = c;
-        break;
-      }
-    }
-    usedColors.add(col);
-    const id = players.length;
-    players.push({
+    const isMidGame = (this.GM.phase !== 'lobby');
+    const p = {
       id,
-      uid: `bot_${id}`,
-      isBot: true,
-      name: availBotNames[botNameIdx % availBotNames.length],
-      color: col,
-      alive: true,
+      name,
+      icon,
+      isHost: isMidGame ? false : isHost,
+      role: null,
+      alive: !isMidGame,       // 途中参加は最初から死亡（観戦者）扱い
+      spectator: isMidGame,    // 途中参加フラグ
       exiled: false,
-      isAsh: false,
-      bombed: false,
-      bombPlanted: false,
-      blamed: false,
-      cleaned: false,
-      shieldActive: false,
-      extraVotes: 0,
-      uses: {},
-      last: {},
+      investMarks: {},         // targetId -> ['roleA', 'roleB']
+      shieldsLeft: 0,
       nightEvents: [],
-      privateLogs: [],
-      pendingPrivateLogs: [],
-      thiefNotice: null,
-      roleHistory: []
-    });
-    botNameIdx++;
+      logs: isMidGame ? ['ゲーム進行中に参加したため、観戦モードで参加しています。'] : []
+    };
+    this.GM.players.push(p);
+    return p;
   }
 
-  const indexedSlots = room.slots.map((s, slotIdx) => ({
-    slotIdx,
-    c: s.c,
-    role: s.role || null
-  }));
-  const shuffledSlots = shuffle(indexedSlots);
-  const resolvedRoles = shuffledSlots.map(s => ({
-    ...resolveRandomSlot(s),
-    slotIdx: s.slotIdx,
-    fromRandom: !s.role
-  }));
-
-  players.forEach((p, idx) => {
-    const res = resolvedRoles[idx];
-    p.rc = res.c;
-    p.trueRole = res.role;
-    p.slotIdx = res.slotIdx;
-    p.fromRandom = res.fromRandom;
-    p.sur = (res.role === 'sur');
-    p.roleHistory.push({ c: p.rc, role: p.trueRole });
-  });
-
-  players.forEach((p) => {
-    if (p.trueRole === 'fool') {
-      p.camp = 'g';
-      p.er = pickFoolFakeRole(players);
-    } else {
-      p.camp = p.rc;
-      p.er = p.trueRole;
+  removePlayer(id) {
+    // ロビー中のみ削除、進行中は観戦扱い維持
+    if (this.GM.phase === 'lobby') {
+      this.GM.players = this.GM.players.filter(p => p.id !== id);
     }
-  });
+  }
 
-  const gid = Date.now();
-  room.mode = 'game';
-  room.game = {
-    gid,
-    day: 1,
-    ph: 'day',
-    phaseTransition: 'roleReveal',
-    showResult: false,
-    over: null,
-    winners: [],
-    specialMode: room.settings.specialMode || 'none',
-    players,
-    roleBarBase: indexedSlots,
-    logSeq: 0,
-    publicLogs: [],
-    votes: {},
-    nightActions: {},
-    lastExile: null,
-    newDeaths: [],
-    morningDeathIdx: 0,
-    morningRats: [],
-    morningRatIdx: 0,
-    pendingMorningRats: []
-  };
-
-  broadcastState();
-
-  scheduleTimer(() => {
-    if (!room.game || room.game.gid !== gid) return;
-    room.game.phaseTransition = null;
-    submitBotDayVotes();
-    broadcastState();
-  }, PHASE_TIMERS.roleReveal);
-}
-
-function addPublicLog(day, icons) {
-  if (!room.game) return;
-  const seq = nextLogSeq(room.game);
-  room.game.publicLogs.push({ seq, day, scope: 'public', icons });
-}
-
-function addImmediatePrivateLog(player, day, icons) {
-  if (!player || !room.game) return;
-  const seq = nextLogSeq(room.game);
-  player.privateLogs.push({ seq, day, scope: 'private', icons });
-}
-
-function queuePrivateLog(player, day, icons, afterEventIdx) {
-  if (!player) return;
-  player.pendingPrivateLogs.push({
-    day,
-    scope: 'private',
-    icons,
-    afterEventIdx: typeof afterEventIdx === 'number' ? afterEventIdx : 0
-  });
-}
-
-function flushPrivateLogsUpTo(player, maxEventIdx) {
-  if (!player || !player.pendingPrivateLogs.length || !room.game) return false;
-  const ready = [];
-  const remain = [];
-  player.pendingPrivateLogs.forEach(item => {
-    if (item.afterEventIdx <= maxEventIdx) {
-      ready.push({
-        seq: nextLogSeq(room.game),
-        day: item.day,
-        scope: 'private',
-        icons: item.icons
-      });
-    } else {
-      remain.push(item);
+  /**
+   * 役職割り当て＆ゲーム開始
+   */
+  assign(roles, randomPools = [], specialMode = 'normal') {
+    const activePlayers = this.GM.players.filter(p => !p.spectator);
+    if (activePlayers.length !== roles.length) {
+      throw new Error(`参加人数(${activePlayers.length})と役職数(${roles.length})が一致しません`);
     }
-  });
-  if (ready.length > 0) {
-    player.privateLogs.push(...ready);
-    player.pendingPrivateLogs = remain;
+
+    this.GM.specialMode = specialMode || 'normal';
+    this.GM.randomPools = Array.isArray(randomPools) ? [...randomPools] : [];
+
+    const poolCopy = [...this.GM.randomPools];
+    const resolvedRoles = roles.map(r => {
+      if (r !== 'random') return r;
+      if (poolCopy.length > 0) {
+        const idx = Math.floor(Math.random() * poolCopy.length);
+        return poolCopy.splice(idx, 1)[0];
+      }
+      const fallback = ['citizen', 'investigator', 'doctor', 'impostor'];
+      return fallback[Math.floor(Math.random() * fallback.length)];
+    });
+
+    // Fisher-Yates シャッフル
+    for (let i = resolvedRoles.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [resolvedRoles[i], resolvedRoles[j]] = [resolvedRoles[j], resolvedRoles[i]];
+    }
+
+    activePlayers.forEach((p, idx) => {
+      p.role = resolvedRoles[idx];
+      p.alive = true;
+      p.exiled = false;
+      p.investMarks = {};
+      p.shieldsLeft = (p.role === 'survivor') ? 3 : 0;
+      p.nightEvents = [];
+      p.logs = [`あなたの役職は【${ROLES[p.role]?.name || p.role}】です。`];
+    });
+
+    this.GM.day = 1;
+    this.GM.phase = 'night';
+    this.GM.nightActions = {};
+    this.GM.votes = {};
+    this.GM.bombs = {};
+    this.GM.explodedIds = [];
+    this.GM.morningRats = [];
+    this.GM.publicNightEvents = [];
+    this.GM.lastExiled = null;
+    this.GM.winner = null;
+    this.GM.winReason = '';
+  }
+
+  /**
+   * 夜アクション登録
+   */
+  submitNightAction(actorId, type, targetId) {
+    if (this.GM.phase !== 'night') return false;
+    const actor = this.GM.players.find(p => p.id === actorId && p.alive);
+    if (!actor) return false;
+
+    this.GM.nightActions[actorId] = {
+      actorId,
+      role: actor.role,
+      type,
+      targetId: targetId || null
+    };
     return true;
   }
-  return false;
-}
 
-function flushAllPendingPrivateLogs() {
-  if (!room.game) return;
-  room.game.players.forEach(p => {
-    if (p.pendingPrivateLogs.length > 0) {
-      p.pendingPrivateLogs.forEach(item => {
-        p.privateLogs.push({
-          seq: nextLogSeq(room.game),
-          day: item.day,
-          scope: 'private',
-          icons: item.icons
+  /**
+   * 夜フェーズ解決（速度順・同速ランダム・ドクター蘇生・サバイバーシールド・シーフ・魔術師対応）
+   */
+  resolveNight() {
+    const GM = this.GM;
+    GM.morningRats = [];
+    GM.publicNightEvents = [];
+    GM.players.forEach(p => { p.nightEvents = []; });
+
+    // 行動リストを速度昇順（数値が小さいほど速い）、同速はランダム順でソート
+    const actionList = Object.values(GM.nightActions)
+      .map(act => {
+        const actor = GM.players.find(p => p.id === act.actorId);
+        const baseSpeed = actor && ROLES[actor.role] ? ROLES[actor.role].speed : 50;
+        return { ...act, speed: baseSpeed, tieBreaker: Math.random() };
+      })
+      .sort((a, b) => (a.speed - b.speed) || (a.tieBreaker - b.tieBreaker));
+
+    // 夜中の状態管理
+    const shieldedIds = new Set();        // サバイバーシールド展開中
+    const doctorProtectedIds = new Set(); // ドクター治療対象
+    const framedIds = new Set();          // フレーマー細工対象
+    const deadMap = new Map();            // playerId -> { cause, killerId, killedAtSpeed, revived }
+    const visits = {};                    // targetId -> [visitorId...]
+
+    const recordVisit = (visitorId, targetId) => {
+      if (!targetId) return;
+      if (!visits[targetId]) visits[targetId] = [];
+      visits[targetId].push(visitorId);
+    };
+
+    const killPlayer = (target, cause, killerId, speed) => {
+      if (!target || !target.alive) return false;
+      // サバイバーシールドは攻撃を防ぐ
+      if (shieldedIds.has(target.id)) {
+        target.nightEvents.push({
+          type: 'shield_block',
+          text: '🛡️ シールドが夜の襲撃を防ぎきった！'
         });
+        target.logs.push('【シールド】夜の攻撃を防ぎました。');
+        return false;
+      }
+      // 既に死亡判定済みなら上書きしない
+      const existing = deadMap.get(target.id);
+      if (existing && !existing.revived) return false;
+
+      deadMap.set(target.id, {
+        cause,
+        killerId,
+        killedAtSpeed: speed,
+        revived: false
       });
-      p.pendingPrivateLogs = [];
-    }
-  });
-}
+      return true;
+    };
 
-function submitBotDayVotes() {
-  const g = room.game;
-  if (!g || g.ph !== 'day' || g.phaseTransition || g.over) return;
-  const alive = g.players.filter(p => p.alive);
-  alive.forEach(p => {
-    if (p.isBot && g.votes[p.id] === undefined) {
-      if (g.day === 1) {
-        g.votes[p.id] = -1;
-      } else {
-        const candidates = alive.filter(x => x.id !== p.id);
-        if (candidates.length > 0 && Math.random() < 0.72) {
-          g.votes[p.id] = rand(candidates).id;
-        } else {
-          g.votes[p.id] = -1;
+    // 速度順に1アクションずつ解決
+    for (const act of actionList) {
+      const actor = GM.players.find(p => p.id === act.actorId);
+      if (!actor || !actor.alive) continue;
+
+      // この時点で既に死亡判定を受けており、かつ蘇生されていない場合は行動不能
+      const actorDeath = deadMap.get(actor.id);
+      if (actorDeath && !actorDeath.revived) {
+        continue;
+      }
+
+      const target = act.targetId ? GM.players.find(p => p.id === act.targetId) : null;
+      const role = actor.role;
+
+      // 1. サバイバー：シールド展開 (speed: 5)
+      if (role === 'survivor' && act.type === 'shield') {
+        if (actor.shieldsLeft > 0) {
+          actor.shieldsLeft -= 1;
+          shieldedIds.add(actor.id);
+          actor.logs.push(`【シールド】防弾ベストを使用しました（残り${actor.shieldsLeft}回）。`);
         }
+        continue;
+      }
+
+      // 2. シリアルキラー (SK)：単独襲撃 (speed: 10 - 最速攻撃帯なのでインポスターより先に動く)
+      if (role === 'sk' && target) {
+        recordVisit(actor.id, target.id);
+        killPlayer(target, 'sk', actor.id, act.speed);
+        continue;
+      }
+
+      // 3. シーフ：役職コピー (speed: 12)
+      if (role === 'thief' && target && target.id !== actor.id) {
+        recordVisit(actor.id, target.id);
+        const copiedRole = target.role;
+        const copiedName = ROLES[copiedRole]?.name || copiedRole;
+        actor.role = copiedRole;
+        if (copiedRole === 'survivor') actor.shieldsLeft = 3;
+
+        // 翌朝にコピー成功の通知演出＆個人ログ履歴を追加（翌日の昼投票制限はなし）
+        actor.nightEvents.push({
+          type: 'thief_copy',
+          targetId: target.id,
+          copiedRole,
+          text: `🦊 ${target.name} から役職【${copiedName}】のコピーに成功した！`
+        });
+        actor.logs.push(`【シーフ成功】${target.name} の役職【${copiedName}】をコピーしました。`);
+        continue;
+      }
+
+      // 4. フレーマー：偽装工作 (speed: 15)
+      if (role === 'framer' && target) {
+        recordVisit(actor.id, target.id);
+        framedIds.add(target.id);
+        continue;
+      }
+
+      // 5. ボマー：爆弾設置・起爆 (speed: 16)
+      if (role === 'bomber') {
+        if (act.type === 'detonate') {
+          const plantedTargets = Object.entries(GM.bombs)
+            .filter(([, bId]) => bId === actor.id)
+            .map(([tId]) => tId);
+
+          plantedTargets.forEach(tId => {
+            const victim = GM.players.find(p => p.id === tId);
+            if (victim && victim.alive) {
+              // 爆破はシールド貫通
+              deadMap.set(victim.id, {
+                cause: 'bomber',
+                killerId: actor.id,
+                killedAtSpeed: act.speed,
+                revived: false
+              });
+              if (!GM.explodedIds.includes(victim.id)) {
+                GM.explodedIds.push(victim.id);
+              }
+              GM.publicNightEvents.push({
+                type: 'bomb_explode',
+                actorId: actor.id,
+                targetId: victim.id,
+                text: `💥 轟音とともに ${victim.name} の家が爆破された！`
+              });
+            }
+            delete GM.bombs[tId];
+          });
+        } else if (act.type === 'plant' && target) {
+          recordVisit(actor.id, target.id);
+          GM.bombs[target.id] = actor.id;
+          actor.logs.push(`【爆弾設置】${target.name} の家に爆弾を仕掛けました。`);
+        }
+        continue;
+      }
+
+      // 6. 魔術師：呪殺 (speed: 18)
+      // ※仕様2B: 呪殺はドクター治療で防げない（無効な docSavedTargets 分岐を削除）
+      if (role === 'magician' && target) {
+        recordVisit(actor.id, target.id);
+        deadMap.set(target.id, {
+          cause: 'magician_curse',
+          killerId: actor.id,
+          killedAtSpeed: act.speed,
+          revived: false,
+          uncurable: true
+        });
+        actor.logs.push(`【呪殺】${target.name} に死の呪いをかけました。`);
+        continue;
+      }
+
+      // 7. インポスター：襲撃 (speed: 20)
+      if (role === 'impostor' && target) {
+        recordVisit(actor.id, target.id);
+        killPlayer(target, 'impostor', actor.id, act.speed);
+        continue;
+      }
+
+      // 8. 掃除屋：死体清掃 (speed: 22)
+      if (role === 'janitor' && target) {
+        recordVisit(actor.id, target.id);
+        const dInfo = deadMap.get(target.id);
+        if (dInfo && !dInfo.revived) {
+          dInfo.cleaned = true;
+          const rName = ROLES[target.role]?.name || target.role;
+          actor.nightEvents.push({
+            type: 'janitor_clean',
+            targetId: target.id,
+            text: `🧹 ${target.name} の痕跡を消し去った（元役職：【${rName}】）。`
+          });
+          actor.logs.push(`【清掃】${target.name} の役職は【${rName}】でした。`);
+        }
+        continue;
+      }
+
+      // 9. 保安官：射殺 (speed: 25)
+      if (role === 'sheriff' && target) {
+        recordVisit(actor.id, target.id);
+        const tCamp = ROLES[target.role]?.camp;
+        const isGuilty = (tCamp === 'red' || target.role === 'sk' || target.role === 'magician' || target.role === 'bomber' || framedIds.has(target.id));
+        if (isGuilty) {
+          killPlayer(target, 'sheriff', actor.id, act.speed);
+          actor.logs.push(`【保安官】${target.name} を処刑しました。`);
+        } else {
+          // 誤射自決
+          killPlayer(actor, 'sheriff_misfire', actor.id, act.speed);
+          actor.logs.push(`【保安官】${target.name} は潔白だったため、自決しました。`);
+        }
+        continue;
+      }
+
+      // 10. ドクター：治療・蘇生 (speed: 30)
+      // ※仕様3A & 6A: ドクターより速い行動で一度死亡判定になっていた場合でも、蘇生すればドクターより遅い行動順の能力は実行可能になる
+      if (role === 'doctor' && target) {
+        recordVisit(actor.id, target.id);
+        doctorProtectedIds.add(target.id);
+        const dInfo = deadMap.get(target.id);
+        if (dInfo && !dInfo.revived && !dInfo.uncurable) {
+          dInfo.revived = true;
+          actor.nightEvents.push({
+            type: 'doctor_save',
+            targetId: target.id,
+            text: `💉 危機一髪で ${target.name} の命を救い出した！`
+          });
+          actor.logs.push(`【治療成功】${target.name} を蘇生させました。`);
+        }
+        continue;
+      }
+
+      // 11. 見張り：訪問者監視 (speed: 35)
+      if (role === 'lookout' && target) {
+        const visitors = (visits[target.id] || [])
+          .filter(vId => vId !== actor.id)
+          .map(vId => GM.players.find(p => p.id === vId)?.name)
+          .filter(Boolean);
+        const vText = visitors.length > 0 ? visitors.join('、') : '誰も訪れなかった';
+        actor.nightEvents.push({
+          type: 'lookout_result',
+          targetId: target.id,
+          text: `🔭 ${target.name} の家への訪問者: ${vText}`
+        });
+        actor.logs.push(`【見張り】${target.name} への訪問者: ${vText}`);
+        continue;
+      }
+
+      // 12. ねずみ：正体調査＆朝告発 (speed: 38)
+      if (role === 'rat' && target) {
+        recordVisit(actor.id, target.id);
+        const rName = ROLES[target.role]?.name || target.role;
+        actor.nightEvents.push({
+          type: 'rat_peek',
+          targetId: target.id,
+          role: target.role,
+          text: `🐭 ${target.name} の正体は【${rName}】だと突き止めた！`
+        });
+        actor.logs.push(`【ねずみ調査】${target.name} は【${rName}】でした。`);
+        GM.morningRats.push({
+          actor: actor.id,
+          target: target.id
+        });
+        continue;
+      }
+
+      // 13. インベスティゲーター & バカ：2択調査 (speed: 40)
+      // ※仕様5A: バカには嘘の2択結果が出る仕様を維持
+      if ((role === 'investigator' || role === 'fool') && target) {
+        recordVisit(actor.id, target.id);
+        let effectiveRole = target.role;
+        if (framedIds.has(target.id)) {
+          effectiveRole = 'impostor';
+        }
+        if (role === 'fool') {
+          // バカは実際の役職とは異なるランダムな役職ペアを引く
+          const allRoleIds = Object.keys(ROLES).filter(k => k !== target.role);
+          effectiveRole = allRoleIds[Math.floor(Math.random() * allRoleIds.length)];
+        }
+        const pair = INVEST_PAIRS[effectiveRole] || ['citizen', 'jester'];
+        actor.investMarks[target.id] = pair;
+
+        const n1 = ROLES[pair[0]]?.name || pair[0];
+        const n2 = ROLES[pair[1]]?.name || pair[1];
+        actor.nightEvents.push({
+          type: 'invest_result',
+          targetId: target.id,
+          pair,
+          text: `🔍 ${target.name} は【${n1}】または【${n2}】の可能性が高い。`
+        });
+        actor.logs.push(`【調査】${target.name} → ${n1} / ${n2}`);
+        continue;
+      }
+
+      // 14. 霊媒師：追放者の霊視 (speed: 45)
+      if (role === 'medium' && GM.lastExiled) {
+        const ex = GM.players.find(p => p.id === GM.lastExiled);
+        if (ex) {
+          const rName = ROLES[ex.role]?.name || ex.role;
+          actor.nightEvents.push({
+            type: 'medium_result',
+            targetId: ex.id,
+            text: `👻 追放された ${ex.name} の魂は【${rName}】だった。`
+          });
+          actor.logs.push(`【霊媒】${ex.name} は【${rName}】でした。`);
+        }
+        continue;
       }
     }
-  });
-  checkDayComplete();
-}
 
-function submitBotNightActions() {
-  const g = room.game;
-  if (!g || g.ph !== 'night' || g.phaseTransition || g.over) return;
-  const alive = g.players.filter(p => p.alive);
-  alive.forEach(p => {
-    if (!p.isBot || g.nightActions[p.id] !== undefined) return;
-    const others = alive.filter(x => x.id !== p.id);
-    if (!others.length) {
-      g.nightActions[p.id] = {};
-      return;
-    }
+    // 確定した死亡者の反映
+    deadMap.forEach((info, playerId) => {
+      if (info.revived) return;
+      const victim = GM.players.find(p => p.id === playerId);
+      if (!victim || !victim.alive) return;
 
-    if (p.sur && (p.uses.sur || 0) < 3 && Math.random() < 0.55) {
-      g.nightActions[p.id] = { sh: 1 };
-      return;
-    }
-
-    if (p.er === 'bom') {
-      const plantedCount = g.players.filter(x => x.alive && x.bombPlanted).length;
-      if (plantedCount >= 2 || (plantedCount >= 1 && Math.random() < 0.5)) {
-        g.nightActions[p.id] = { det: 1 };
-        return;
+      victim.alive = false;
+      if (info.cause !== 'bomber') {
+        GM.publicNightEvents.push({
+          type: 'night_death',
+          cause: info.cause,
+          targetId: victim.id,
+          text: `🌅 朝になると、${victim.name} が無残な姿で発見された…`
+        });
       }
-    }
+    });
 
-    if (p.rc === 'r') {
-      const nonMates = others.filter(x => x.rc !== 'r');
-      const targetPool = nonMates.length ? nonMates : others;
-      const limit = LIM[p.er];
-      const used = p.uses[p.er] || 0;
-      const canSub = TG.includes(p.er) && (!limit || used < limit);
-      if (canSub && Math.random() < 0.35) {
-        const noRepeat = ['doc', 'pol', 'trk'].includes(p.er);
-        const valid = targetPool.filter(x => !noRepeat || p.last[p.er] !== x.id);
-        if (valid.length) {
-          g.nightActions[p.id] = { t: rand(valid).id };
+    GM.nightActions = {};
+    GM.phase = 'morning';
+    this.checkWin();
+  }
+
+  /**
+   * 朝フェーズから昼フェーズへ移行（ホストスキップ・自動進行対応）
+   */
+  startDayPhase() {
+    if (this.GM.phase === 'morning') {
+      this.GM.phase = 'day';
+      this.GM.votes = {};
+    }
+  }
+
+  /**
+   * 昼の投票登録
+   */
+  submitVote(voterId, targetId) {
+    if (this.GM.phase !== 'day') return false;
+    const voter = this.GM.players.find(p => p.id === voterId && p.alive);
+    if (!voter) return false;
+    this.GM.votes[voterId] = targetId;
+    return true;
+  }
+
+  /**
+   * 昼の処刑（追放）解決 -> 夜フェーズへ
+   */
+  doDay() {
+    const GM = this.GM;
+    const tally = {};
+    GM.players.filter(p => p.alive).forEach(p => { tally[p.id] = 0; });
+
+    Object.entries(GM.votes).forEach(([voterId, targetId]) => {
+      const voter = GM.players.find(p => p.id === voterId && p.alive);
+      if (!voter || !(targetId in tally)) return;
+      const weight = (voter.role === 'mayor') ? 2 : 1;
+      tally[targetId] += weight;
+    });
+
+    let maxVotes = -1;
+    let candidates = [];
+    Object.entries(tally).forEach(([id, count]) => {
+      if (count > maxVotes) {
+        maxVotes = count;
+        candidates = [id];
+      } else if (count === maxVotes) {
+        candidates.push(id);
+      }
+    });
+
+    GM.lastExiled = null;
+    if (candidates.length > 0 && maxVotes > 0) {
+      const chosenId = candidates[Math.floor(Math.random() * candidates.length)];
+      const t = GM.players.find(p => p.id === chosenId);
+      if (t) {
+        t.alive = false;
+        t.exiled = true;
+        GM.lastExiled = t.id;
+
+        if (t.role === 'jester') {
+          GM.winner = 'third';
+          GM.winReason = `🤡 ジェスター（${t.name}）が追放され、単独勝利しました！`;
+          GM.phase = 'result';
           return;
         }
       }
-      g.nightActions[p.id] = { t: rand(targetPool).id, kill: 1 };
-      return;
     }
 
-    if (p.er === 'mag') {
-      if (Math.random() < 0.5) {
-        const target = rand(others);
-        g.nightActions[p.id] = { t: target.id, guess: rand(GUESS) };
-      } else {
-        g.nightActions[p.id] = {};
-      }
-      return;
-    }
-
-    const limit = LIM[p.er];
-    const used = p.uses[p.er] || 0;
-    if (TG.includes(p.er) && (!limit || used < limit)) {
-      const noRepeat = ['doc', 'pol', 'trk'].includes(p.er);
-      const valid = others.filter(x => !noRepeat || p.last[p.er] !== x.id);
-      if (valid.length) {
-        g.nightActions[p.id] = { t: rand(valid).id };
-        return;
-      }
-    }
-
-    g.nightActions[p.id] = {};
-  });
-  checkNightComplete();
-}
-
-function getVoteTally(g) {
-  const tally = {};
-  let skipCount = 0;
-  g.players.forEach(p => {
-    if (p.alive && p.extraVotes > 0) {
-      tally[p.id] = (tally[p.id] || 0) + p.extraVotes;
-    }
-  });
-  Object.entries(g.votes).forEach(([voterIdStr, targetId]) => {
-    const voter = g.players.find(p => p.id === Number(voterIdStr));
-    if (!voter || !voter.alive) return;
-    if (targetId === -1) {
-      skipCount++;
-    } else {
-      const target = g.players.find(p => p.id === targetId);
-      if (target && target.alive) {
-        tally[target.id] = (tally[target.id] || 0) + 1;
-      }
-    }
-  });
-  return { tally, skipCount };
-}
-
-function checkDayComplete() {
-  const g = room.game;
-  if (!g || g.ph !== 'day' || g.phaseTransition || g.over) return;
-  const alive = g.players.filter(p => p.alive);
-  const votedCount = alive.filter(p => g.votes[p.id] !== undefined).length;
-  if (votedCount >= alive.length) {
-    resolveDayPhase();
-  }
-}
-
-function resolveDayPhase() {
-  const g = room.game;
-  if (!g) return;
-  const gid = g.gid;
-  const alive = g.players.filter(p => p.alive);
-
-  if (g.day === 1) {
-    g.players.forEach(p => { p.extraVotes = 0; });
-    transitionToNight(gid);
-    return;
-  }
-
-  const { tally } = getVoteTally(g);
-  const majority = Math.floor(alive.length / 2) + 1;
-  let exiledPlayer = null;
-  let maxVotes = 0;
-
-  alive.forEach(p => {
-    const v = tally[p.id] || 0;
-    if (v >= majority && v > maxVotes) {
-      maxVotes = v;
-      exiledPlayer = p;
-    }
-  });
-
-  g.players.forEach(p => { p.extraVotes = 0; });
-
-  if (!exiledPlayer) {
-    transitionToNight(gid);
-    return;
-  }
-
-  exiledPlayer.alive = false;
-  exiledPlayer.exiled = true;
-  exiledPlayer.rev = {
-    c: exiledPlayer.rc,
-    role: exiledPlayer.trueRole,
-    t: roleLabel(exiledPlayer.rc, exiledPlayer.trueRole)
-  };
-
-  let ghostVictimId = null;
-  if (exiledPlayer.trueRole === 'gho') {
-    exiledPlayer.ghostWon = true;
-    const votersForGhost = alive.filter(p => p.id !== exiledPlayer.id && g.votes[p.id] === exiledPlayer.id);
-    if (votersForGhost.length > 0) {
-      const victim = rand(votersForGhost);
-      victim.alive = false;
-      victim.rev = {
-        c: victim.rc,
-        role: victim.trueRole,
-        t: roleLabel(victim.rc, victim.trueRole)
-      };
-      ghostVictimId = victim.id;
+    GM.votes = {};
+    if (!this.checkWin()) {
+      GM.day += 1;
+      GM.phase = 'night';
     }
   }
 
-  g.lastExile = {
-    id: exiledPlayer.id,
-    name: exiledPlayer.name,
-    c: exiledPlayer.rc,
-    role: exiledPlayer.trueRole,
-    roleText: roleLabel(exiledPlayer.rc, exiledPlayer.trueRole),
-    ghostVictimId
-  };
+  /**
+   * 勝利条件チェック
+   */
+  checkWin() {
+    const GM = this.GM;
+    const alive = GM.players.filter(p => p.alive && !p.spectator);
+    const reds = alive.filter(p => ROLES[p.role]?.camp === 'red');
+    const sks = alive.filter(p => p.role === 'sk');
+    const blues = alive.filter(p => ROLES[p.role]?.camp === 'blue');
 
-  const logIcons = [
-    { type: 'kick' },
-    { type: 'char', id: exiledPlayer.id },
-    { type: 'role', c: exiledPlayer.rc, role: exiledPlayer.trueRole }
-  ];
-  if (ghostVictimId !== null) {
-    logIcons.push({ type: 'ghost' }, { type: 'char', id: ghostVictimId });
-  }
-  addPublicLog(g.day, logIcons);
-
-  g.phaseTransition = 'exile';
-  broadcastState();
-
-  scheduleTimer(() => {
-    if (!room.game || room.game.gid !== gid) return;
-    if (checkGameOver()) {
-      triggerToResult(gid);
-      return;
-    }
-    transitionToNight(gid);
-  }, PHASE_TIMERS.exile);
-}
-
-function transitionToNight(gid) {
-  const g = room.game;
-  if (!g || g.gid !== gid) return;
-  g.ph = 'night';
-  g.votes = {};
-  g.nightActions = {};
-  g.lastExile = null;
-  g.players.forEach(p => {
-    p.thiefNotice = null;
-    p.nightEvents = [];
-  });
-  g.phaseTransition = 'toNight';
-  broadcastState();
-
-  scheduleTimer(() => {
-    if (!room.game || room.game.gid !== gid) return;
-    g.phaseTransition = null;
-    submitBotNightActions();
-    broadcastState();
-  }, PHASE_TIMERS.toNight);
-}
-
-function checkNightComplete() {
-  const g = room.game;
-  if (!g || g.ph !== 'night' || g.phaseTransition || g.over) return;
-  const alive = g.players.filter(p => p.alive);
-  const doneCount = alive.filter(p => g.nightActions[p.id] !== undefined).length;
-  if (doneCount >= alive.length) {
-    resolveNightPhase();
-  }
-}
-
-function resolveNightPhase() {
-  const g = room.game;
-  if (!g) return;
-  const gid = g.gid;
-
-  const aliveAtNightStart = new Set(g.players.filter(p => p.alive).map(p => p.id));
-
-  g.players.forEach(p => {
-    p.nightEvents = [];
-    p.shieldActive = false;
-    p.cleaned = false;
-    p.blamed = false;
-  });
-
-  const actions = {};
-  g.players.forEach(p => {
-    if (aliveAtNightStart.has(p.id)) {
-      actions[p.id] = g.nightActions[p.id] || {};
-    }
-  });
-
-  const visitedTargets = new Map();
-  const recordVisit = (actorId, targetId) => {
-    if (!visitedTargets.has(actorId)) visitedTargets.set(actorId, new Set());
-    visitedTargets.get(actorId).add(targetId);
-  };
-
-  const pendingKills = new Map();
-  const addPendingKill = (targetId, info) => {
-    if (!pendingKills.has(targetId)) pendingKills.set(targetId, []);
-    pendingKills.get(targetId).push(info);
-  };
-
-  const docSavedTargets = new Set();
-  const docAttempts = [];
-  const foolDocVisits = [];
-  const blockedPlayers = new Set();
-  const pendingThiefCopies = [];
-  const pendingProvokes = [];
-
-  // サバイバーシールド有効化
-  g.players.forEach(p => {
-    if (!p.alive) return;
-    const act = actions[p.id];
-    if (act && act.sh && p.sur && (p.uses.sur || 0) < 3) {
-      p.uses.sur = (p.uses.sur || 0) + 1;
-      p.shieldActive = true;
-      p.nightEvents.push({ kind: 'self_act', actor: p.id, role: 'sur' });
-    }
-  });
-
-  // 【第1段階】シリアルキラー (sk) & 魔術師 (mag)
-  const fastestActors = shuffle(
-    g.players.filter(p => p.alive && (p.trueRole === 'sk' || p.trueRole === 'mag'))
-  );
-
-  fastestActors.forEach(actor => {
-    if (!actor.alive) return;
-    const act = actions[actor.id];
-    if (!act || act.t === undefined || act.t === null) return;
-    const target = g.players.find(x => x.id === act.t);
-    if (!target || !aliveAtNightStart.has(target.id) || target.id === actor.id) return;
-
-    if (actor.trueRole === 'sk') {
-      recordVisit(actor.id, target.id);
-      target.alive = false;
-      target.killedByUnknown = true;
-      addPendingKill(target.id, {
-        killer: actor,
-        role: 'sk',
-        camp: 'b',
-        isImpostorKill: false,
-        isThief: false,
-        forceUnknown: true,
-        priority: 1
-      });
-    } else if (actor.trueRole === 'mag' && act.guess) {
-      const isCorrect = act.guess === 'imp'
-        ? (target.rc === 'r')
-        : (act.guess === target.trueRole);
-
-      if (isCorrect) {
-        const magEvIdx = actor.nightEvents.push({
-          kind: 'mag_cast', actor: actor.id, target: target.id, success: true
-        }) - 1;
-        queuePrivateLog(actor, g.day, [
-          { type: 'role', c: 'b', role: 'mag' },
-          { type: 'char', id: target.id },
-          { type: 'mark', val: 'ok' }
-        ], magEvIdx);
-
-        if (target.shieldActive) {
-          const shIdx = target.nightEvents.push({
-            kind: 'shield_block', target: target.id, role: 'mag', camp: 'b'
-          }) - 1;
-          queuePrivateLog(target, g.day, [
-            { type: 'role', c: 'b', role: 'sur' },
-            { type: 'role', c: 'b', role: 'mag' },
-            { type: 'mark', val: 'ok' }
-          ], shIdx);
-        } else if (docSavedTargets.has(target.id)) {
-          // 後段で蘇生
-        } else {
-          target.alive = false;
-          const tMagIdx = target.nightEvents.push({
-            kind: 'mag_hit', target: target.id
-          }) - 1;
-          queuePrivateLog(target, g.day, [
-            { type: 'grayChar' },
-            { type: 'role', c: 'b', role: 'mag' },
-            { type: 'char', id: target.id }
-          ], tMagIdx);
-        }
-      } else {
-        actor.alive = false;
-        actor.isAsh = true;
-        const evIdx1 = actor.nightEvents.push({
-          kind: 'mag_cast', actor: actor.id, target: target.id, success: false
-        }) - 1;
-        queuePrivateLog(actor, g.day, [
-          { type: 'role', c: 'b', role: 'mag' },
-          { type: 'char', id: target.id },
-          { type: 'mark', val: 'fail' }
-        ], evIdx1);
-      }
-    }
-  });
-
-  // 【第2段階】ポリス & トラッパー
-  g.players.forEach(p => {
-    if (!p.alive || p.trueRole !== 'fool') return;
-    const act = actions[p.id];
-    if (!act || act.t === undefined || act.t === null) return;
-    if (p.er === 'pol' || p.er === 'trap') {
-      p.last[p.er] = act.t;
-      const evIdx = p.nightEvents.push({
-        kind: 'act', actor: p.id, target: act.t, role: p.er, camp: 'g', result: 'fail'
-      }) - 1;
-      queuePrivateLog(p, g.day, [
-        { type: 'role', c: 'g', role: p.er },
-        { type: 'char', id: act.t },
-        { type: 'mark', val: 'fail' }
-      ], evIdx);
-    }
-  });
-
-  const activeTrappers = [];
-  g.players.forEach(p => {
-    if (!p.alive || p.trueRole !== 'trap') return;
-    const act = actions[p.id];
-    if (!act || act.t === undefined || act.t === null || act.kill) return;
-    const target = g.players.find(x => x.id === act.t);
-    if (!target || !aliveAtNightStart.has(target.id) || target.id === p.id) return;
-    activeTrappers.push({
-      player: p,
-      targetId: target.id,
-      stoppedByPolice: false,
-      triggeredByVisitor: false
-    });
-  });
-
-  const activePolices = [];
-  g.players.forEach(p => {
-    if (!p.alive || p.trueRole !== 'pol') return;
-    const act = actions[p.id];
-    if (!act || act.t === undefined || act.t === null || act.kill) return;
-    if (p.last.pol === act.t) return;
-    const target = g.players.find(x => x.id === act.t);
-    if (!target || !aliveAtNightStart.has(target.id) || target.id === p.id) return;
-    activePolices.push({
-      player: p,
-      targetId: target.id
-    });
-  });
-
-  const trapperIdSet = new Set(activeTrappers.map(tr => tr.player.id));
-  const sortedPolices = [
-    ...shuffle(activePolices.filter(po => trapperIdSet.has(po.targetId))),
-    ...shuffle(activePolices.filter(po => !trapperIdSet.has(po.targetId)))
-  ];
-
-  const activeHouseTraps = new Map();
-  activeTrappers.forEach(tr => {
-    if (!tr.player.alive) return;
-    const stoppedByPol = sortedPolices.some(po => po.player.alive && po.targetId === tr.player.id);
-    if (stoppedByPol) {
-      tr.stoppedByPolice = true;
-      return;
-    }
-    tr.player.uses.trap = (tr.player.uses.trap || 0) + 1;
-    recordVisit(tr.player.id, tr.targetId);
-
-    const placeIdx = tr.player.nightEvents.push({
-      kind: 'trap_place', actor: tr.player.id, target: tr.targetId
-    }) - 1;
-    tr.placeEventIdx = placeIdx;
-
-    if (!activeHouseTraps.has(tr.targetId)) activeHouseTraps.set(tr.targetId, []);
-    activeHouseTraps.get(tr.targetId).push(tr);
-  });
-
-  sortedPolices.forEach(po => {
-    const polPlayer = po.player;
-    if (!polPlayer.alive || blockedPlayers.has(polPlayer.id)) return;
-    const targetId = po.targetId;
-    polPlayer.last.pol = targetId;
-
-    const traps = activeHouseTraps.get(targetId);
-    if (traps && traps.length > 0) {
-      const trapEntry = traps.shift();
-      trapEntry.triggeredByVisitor = true;
-      blockedPlayers.add(polPlayer.id);
-      recordVisit(polPlayer.id, targetId);
-
-      const polTrigIdx = polPlayer.nightEvents.push({
-        kind: 'trap_triggered', trapperId: trapEntry.player.id, visitorId: polPlayer.id, house: targetId
-      }) - 1;
-      const trapTrigIdx = trapEntry.player.nightEvents.push({
-        kind: 'trap_triggered', trapperId: trapEntry.player.id, visitorId: polPlayer.id, house: targetId
-      }) - 1;
-
-      queuePrivateLog(trapEntry.player, g.day, [
-        { type: 'char', id: trapEntry.player.id },
-        { type: 'role', c: 'g', role: 'trap' },
-        { type: 'grayChar' }
-      ], trapTrigIdx);
-      queuePrivateLog(polPlayer, g.day, [
-        { type: 'role', c: 'g', role: 'trap' },
-        { type: 'mark', val: 'fail' }
-      ], polTrigIdx);
-      return;
-    }
-
-    const targetPlayer = g.players.find(x => x.id === targetId);
-    if (targetPlayer && (targetPlayer.trueRole === 'sk' || targetPlayer.trueRole === 'mag')) {
-      const evIdx = polPlayer.nightEvents.push({
-        kind: 'act', actor: polPlayer.id, target: targetId, role: 'pol', camp: polPlayer.camp, result: 'fail'
-      }) - 1;
-      queuePrivateLog(polPlayer, g.day, [
-        { type: 'role', c: polPlayer.camp, role: 'pol' },
-        { type: 'char', id: targetId },
-        { type: 'mark', val: 'fail' }
-      ], evIdx);
-      return;
-    }
-
-    blockedPlayers.add(targetId);
-
-    const evIdx = polPlayer.nightEvents.push({
-      kind: 'act', actor: polPlayer.id, target: targetId, role: 'pol', camp: polPlayer.camp, result: 'ok'
-    }) - 1;
-    queuePrivateLog(polPlayer, g.day, [
-      { type: 'role', c: polPlayer.camp, role: 'pol' },
-      { type: 'char', id: targetId },
-      { type: 'mark', val: 'ok' }
-    ], evIdx);
-
-    if (targetPlayer && targetPlayer.alive) {
-      const blkIdx = targetPlayer.nightEvents.push({
-        kind: 'blocked_pol', target: targetId
-      }) - 1;
-      queuePrivateLog(targetPlayer, g.day, [
-        { type: 'role', c: 'g', role: 'pol' },
-        { type: 'mark', val: 'fail' }
-      ], blkIdx);
-    }
-  });
-
-  // 【第3段階】ボマー起爆＆その他役職
-  const checkAndTriggerHouseTrap = (visitor, targetId) => {
-    const traps = activeHouseTraps.get(targetId);
-    if (traps && traps.length > 0) {
-      const trapEntry = traps.shift();
-      trapEntry.triggeredByVisitor = true;
-      blockedPlayers.add(visitor.id);
-
-      const visTrigIdx = visitor.nightEvents.push({
-        kind: 'trap_triggered', trapperId: trapEntry.player.id, visitorId: visitor.id, house: targetId
-      }) - 1;
-      const trapTrigIdx = trapEntry.player.nightEvents.push({
-        kind: 'trap_triggered', trapperId: trapEntry.player.id, visitorId: visitor.id, house: targetId
-      }) - 1;
-
-      queuePrivateLog(trapEntry.player, g.day, [
-        { type: 'char', id: trapEntry.player.id },
-        { type: 'role', c: 'g', role: 'trap' },
-        { type: 'grayChar' }
-      ], trapTrigIdx);
-      queuePrivateLog(visitor, g.day, [
-        { type: 'role', c: 'g', role: 'trap' },
-        { type: 'mark', val: 'fail' }
-      ], visTrigIdx);
+    if (sks.length > 0 && alive.length <= sks.length) {
+      GM.winner = 'third';
+      GM.winReason = `🪓 シリアルキラー（${sks.map(s => s.name).join('・')}）が村を制圧しました！`;
+      GM.phase = 'result';
       return true;
     }
+
+    if (reds.length === 0 && sks.length === 0) {
+      GM.winner = 'blue';
+      GM.winReason = 'すべての脅威が排除され、市民陣営が勝利しました！';
+      GM.phase = 'result';
+      return true;
+    }
+
+    if (reds.length >= (blues.length + sks.length) && sks.length === 0) {
+      GM.winner = 'red';
+      GM.winReason = 'インポスター陣営が村の過半数を制圧し、勝利しました！';
+      GM.phase = 'result';
+      return true;
+    }
+
     return false;
-  };
+  }
 
-  g.players.forEach(p => {
-    if (!p.alive || p.trueRole !== 'bom') return;
-    if (blockedPlayers.has(p.id)) return;
-    const act = actions[p.id];
-    if (act && act.det) {
-      const bombTargets = g.players.filter(x => aliveAtNightStart.has(x.id) && x.bombPlanted).map(x => x.id);
-      if (bombTargets.length > 0) {
-        const killedTargets = [];
-        const blastEv = { kind: 'bomb_blast', targets: bombTargets, killedTargets };
-        g.players.forEach(pl => pl.nightEvents.push(blastEv));
+  /**
+   * チャット送信
+   */
+  addChat(senderId, text, channel = 'public') {
+    const sender = this.GM.players.find(p => p.id === senderId);
+    if (!sender || !text.trim()) return;
 
-        bombTargets.forEach(tid => {
-          const tPlayer = g.players.find(x => x.id === tid);
-          if (tPlayer && aliveAtNightStart.has(tPlayer.id)) {
-            tPlayer.bombPlanted = false;
-            tPlayer.bombed = true;
-            if (!tPlayer.shieldActive) {
-              tPlayer.alive = false;
-              killedTargets.push(tid);
-              const tIdx = tPlayer.nightEvents.length - 1;
-              queuePrivateLog(tPlayer, g.day, [
-                { type: 'grayChar' },
-                { type: 'role', c: 'b', role: 'bom' },
-                { type: 'char', id: tPlayer.id }
-              ], tIdx);
-            }
-          }
-        });
-        const bomIdx = p.nightEvents.length - 1;
-        queuePrivateLog(p, g.day, [
-          { type: 'role', c: 'b', role: 'bom' },
-          ...bombTargets.map(tid => ({ type: 'char', id: tid })),
-          { type: 'mark', val: 'ok' }
-        ], bomIdx);
-      }
-    }
-  });
+    const msg = {
+      id: Date.now() + Math.random(),
+      senderId: sender.id,
+      senderName: sender.name,
+      senderIcon: sender.icon,
+      text: text.trim(),
+      channel,
+      day: this.GM.day,
+      phase: this.GM.phase
+    };
 
-  const remainingActors = shuffle(
-    g.players.filter(p => p.alive && !['sk', 'mag'].includes(p.trueRole))
-  );
-
-  const infoChecks = [];
-
-  remainingActors.forEach(actor => {
-    if (!actor.alive || blockedPlayers.has(actor.id)) return;
-    const act = actions[actor.id];
-    if (!act || act.t === undefined || act.t === null) return;
-
-    if ((actor.trueRole === 'pol' || actor.trueRole === 'trap') && !act.kill) return;
-    if (actor.trueRole === 'fool' && (actor.er === 'pol' || actor.er === 'trap')) return;
-
-    const target = g.players.find(x => x.id === act.t);
-    if (!target || !aliveAtNightStart.has(target.id) || target.id === actor.id) return;
-
-    recordVisit(actor.id, target.id);
-
-    if (checkAndTriggerHouseTrap(actor, target.id)) {
-      return;
-    }
-
-    if (actor.trueRole === 'fool') {
-      if (['doc', 'trk'].includes(actor.er)) actor.last[actor.er] = target.id;
-      if (['inv', 'rat', 'look', 'trk'].includes(actor.er)) {
-        infoChecks.push({ actor, target, isFool: true });
-      } else if (actor.er === 'doc') {
-        const randomRes = Math.random() < 0.5 ? 'ok' : 'fail';
-        const evIdx = actor.nightEvents.push({
-          kind: 'act', actor: actor.id, target: target.id, role: 'doc', camp: 'g', result: randomRes
-        }) - 1;
-        queuePrivateLog(actor, g.day, [
-          { type: 'role', c: 'g', role: 'doc' },
-          { type: 'char', id: target.id },
-          { type: 'mark', val: randomRes }
-        ], evIdx);
-        foolDocVisits.push({ target });
-      } else {
-        const evIdx = actor.nightEvents.push({
-          kind: 'act', actor: actor.id, target: target.id, role: actor.er, camp: 'g', result: 'fail'
-        }) - 1;
-        queuePrivateLog(actor, g.day, [
-          { type: 'role', c: 'g', role: actor.er },
-          { type: 'char', id: target.id },
-          { type: 'mark', val: 'fail' }
-        ], evIdx);
-      }
-      return;
-    }
-
-    if (actor.rc === 'r' && act.kill) {
-      addPendingKill(target.id, {
-        killer: actor,
-        role: actor.trueRole,
-        camp: 'r',
-        isImpostorKill: true,
-        isThief: false,
-        forceUnknown: false,
-        priority: 2
-      });
-      return;
-    }
-
-    const r = actor.trueRole;
-
-    if (r === 'doc') {
-      if (actor.last.doc === target.id) return;
-      actor.last.doc = target.id;
-      docSavedTargets.add(target.id);
-      const docEvObj = {
-        kind: 'act', actor: actor.id, target: target.id, role: 'doc', camp: actor.camp, result: 'fail'
-      };
-      const evIdx = actor.nightEvents.push(docEvObj) - 1;
-      docAttempts.push({ actor, targetId: target.id, evObj: docEvObj, evIdx });
-    } else if (r === 'prov') {
-      if ((actor.uses.prov || 0) >= (LIM.prov || 2)) return;
-      pendingProvokes.push({ actor, target });
-    } else if (r === 'blm') {
-      if ((actor.uses.blm || 0) >= (LIM.blm || 2)) return;
-      actor.uses.blm = (actor.uses.blm || 0) + 1;
-      target.blamed = true;
-      const evIdx = actor.nightEvents.push({
-        kind: 'act', actor: actor.id, target: target.id, role: 'blm', camp: 'r', result: 'ok'
-      }) - 1;
-      queuePrivateLog(actor, g.day, [
-        { type: 'role', c: 'r', role: 'blm' },
-        { type: 'char', id: target.id },
-        { type: 'mark', val: 'ok' }
-      ], evIdx);
-    } else if (r === 'cln') {
-      target.cleaned = true;
-      const evIdx = actor.nightEvents.push({
-        kind: 'act', actor: actor.id, target: target.id, role: 'cln', camp: 'r', result: 'ok'
-      }) - 1;
-      queuePrivateLog(actor, g.day, [
-        { type: 'role', c: 'r', role: 'cln' },
-        { type: 'char', id: target.id },
-        { type: 'mark', val: 'ok' }
-      ], evIdx);
-    } else if (r === 'bom') {
-      target.bombPlanted = true;
-      const evIdx = actor.nightEvents.push({
-        kind: 'act', actor: actor.id, target: target.id, role: 'bom', camp: 'b', result: 'ok'
-      }) - 1;
-      queuePrivateLog(actor, g.day, [
-        { type: 'role', c: 'b', role: 'bom' },
-        { type: 'char', id: target.id },
-        { type: 'mark', val: 'ok' }
-      ], evIdx);
-    } else if (r === 'thf') {
-      if ((actor.uses.thf || 0) >= (LIM.thf || 1)) return;
-      actor.uses.thf = (actor.uses.thf || 0) + 1;
-      addPendingKill(target.id, {
-        killer: actor,
-        role: 'thf',
-        camp: 'b',
-        isImpostorKill: false,
-        isThief: true,
-        forceUnknown: false,
-        priority: 2
-      });
-    } else if (['inv', 'rat', 'look', 'trk'].includes(r)) {
-      if (r === 'trk') {
-        if (actor.last.trk === target.id) return;
-        actor.last.trk = target.id;
-      }
-      if (r === 'rat') {
-        if ((actor.uses.rat || 0) >= (LIM.rat || 1)) return;
-        actor.uses.rat = (actor.uses.rat || 0) + 1;
-      }
-      infoChecks.push({ actor, target, isFool: false });
-    }
-  });
-
-  activeTrappers.forEach(tr => {
-    if (!tr.stoppedByPolice && !tr.triggeredByVisitor && tr.placeEventIdx !== undefined) {
-      queuePrivateLog(tr.player, g.day, [
-        { type: 'char', id: tr.player.id },
-        { type: 'role', c: 'g', role: 'trap' }
-      ], tr.placeEventIdx);
-    }
-  });
-
-  // 【第4段階】重複キル・ドクター蘇生・サバイバーシールド精算
-  const revivedSuccessTargets = new Set();
-
-  pendingKills.forEach((rawKillList, targetId) => {
-    const target = g.players.find(x => x.id === targetId);
-    if (!target) return;
-
-    const killList = rawKillList.slice().sort((a, b) => (a.priority || 2) - (b.priority || 2));
-
-    if (target.shieldActive) {
-      killList.forEach(k => {
-        const kIdx = k.killer.nightEvents.push({
-          kind: 'act',
-          actor: k.killer.id,
-          target: target.id,
-          role: k.isImpostorKill ? '' : k.role,
-          camp: k.isImpostorKill ? 'n' : k.camp,
-          isKill: true,
-          result: 'ok'
-        }) - 1;
-        const killerIcon = k.isImpostorKill
-          ? { type: 'skull' }
-          : { type: 'role', c: k.camp, role: k.role };
-        queuePrivateLog(k.killer, g.day, [
-          killerIcon,
-          { type: 'char', id: target.id },
-          { type: 'mark', val: 'ok' }
-        ], kIdx);
-
-        const shIdx = target.nightEvents.push({
-          kind: 'shield_block',
-          target: target.id,
-          role: k.isImpostorKill ? '' : k.role,
-          camp: k.isImpostorKill ? 'n' : k.camp
-        }) - 1;
-        queuePrivateLog(target, g.day, [
-          { type: 'role', c: 'b', role: 'sur' },
-          killerIcon,
-          { type: 'mark', val: 'ok' }
-        ], shIdx);
-      });
-      return;
-    }
-
-    killList.forEach(k => {
-      const kIdx = k.killer.nightEvents.push({
-        kind: 'act',
-        actor: k.killer.id,
-        target: target.id,
-        role: k.isImpostorKill ? '' : k.role,
-        camp: k.isImpostorKill ? 'n' : k.camp,
-        isKill: true,
-        result: 'ok'
-      }) - 1;
-      const killerIcon = k.isImpostorKill
-        ? { type: 'skull' }
-        : { type: 'role', c: k.camp, role: k.role };
-      queuePrivateLog(k.killer, g.day, [
-        killerIcon,
-        { type: 'char', id: target.id },
-        { type: 'mark', val: 'ok' }
-      ], kIdx);
-
-      const tKillIdx = target.nightEvents.push({
-        kind: 'killed',
-        target: target.id,
-        role: k.isImpostorKill ? '' : k.role,
-        camp: k.isImpostorKill ? 'n' : k.camp
-      }) - 1;
-
-      queuePrivateLog(target, g.day, [
-        { type: 'grayChar' },
-        killerIcon,
-        { type: 'char', id: target.id }
-      ], tKillIdx);
-    });
-
-    if (docSavedTargets.has(target.id)) {
-      target.alive = true;
-      target.killedByUnknown = false;
-      revivedSuccessTargets.add(target.id);
-      const tRevIdx = target.nightEvents.push({
-        kind: 'revived', target: target.id, saved: true
-      }) - 1;
-      queuePrivateLog(target, g.day, [
-        { type: 'grayChar' },
-        { type: 'role', c: 'g', role: 'doc' },
-        { type: 'char', id: target.id }
-      ], tRevIdx);
-      return;
-    }
-
-    target.alive = false;
-    if (killList.some(k => k.forceUnknown || k.role === 'sk')) {
-      target.killedByUnknown = true;
-    }
-
-    killList.forEach(k => {
-      if (k.isThief) {
-        pendingThiefCopies.push({ thief: k.killer, victim: target });
-      }
-    });
-  });
-
-  pendingProvokes.forEach(({ actor, target }) => {
-    if (!actor.alive) return;
-    actor.uses.prov = (actor.uses.prov || 0) + 1;
-    target.extraVotes += 2;
-    const evIdx = actor.nightEvents.push({
-      kind: 'act', actor: actor.id, target: target.id, role: 'prov', camp: actor.camp, result: 'ok'
-    }) - 1;
-    queuePrivateLog(actor, g.day, [
-      { type: 'role', c: actor.camp, role: 'prov' },
-      { type: 'char', id: target.id },
-      { type: 'mark', val: 'ok' }
-    ], evIdx);
-  });
-
-  docAttempts.forEach(({ actor, targetId, evObj, evIdx }) => {
-    const isRevived = revivedSuccessTargets.has(targetId);
-    evObj.result = isRevived ? 'ok' : 'fail';
-    queuePrivateLog(actor, g.day, [
-      { type: 'role', c: actor.camp, role: 'doc' },
-      { type: 'char', id: targetId },
-      { type: 'mark', val: isRevived ? 'ok' : 'fail' }
-    ], evIdx);
-  });
-
-  foolDocVisits.forEach(({ target }) => {
-    if (!target || !target.alive) return;
-    if (revivedSuccessTargets.has(target.id)) return;
-    const tRevIdx = target.nightEvents.push({
-      kind: 'revived', target: target.id, saved: true
-    }) - 1;
-    queuePrivateLog(target, g.day, [
-      { type: 'grayChar' },
-      { type: 'role', c: 'g', role: 'doc' },
-      { type: 'char', id: target.id }
-    ], tRevIdx);
-  });
-
-  pendingThiefCopies.forEach(({ thief, victim }) => {
-    if (!thief.alive) return;
-    thief.rc = victim.rc;
-    thief.trueRole = victim.trueRole;
-    if (victim.trueRole === 'fool') {
-      thief.camp = 'g';
-      thief.er = pickFoolFakeRole(g.players);
+    if (channel === 'public') {
+      this.GM.chat.push(msg);
     } else {
-      thief.camp = victim.rc;
-      thief.er = victim.trueRole;
+      this.GM.factionChat.push(msg);
     }
-    if (victim.trueRole === 'sur') thief.sur = true;
-    thief.roleHistory.push({ c: thief.rc, role: thief.trueRole });
-    thief.thiefNotice = { label: roleLabel(thief.camp, thief.er) };
-  });
+  }
 
-  // 【第5段階】情報系役職
-  const nextMorningRats = [];
+  /**
+   * プレイヤー視点の状態ビュー生成（途中参加・観戦・特殊モード・爆破復元対応）
+   */
+  view(viewerId) {
+    const GM = this.GM;
+    const me = GM.players.find(p => p.id === viewerId);
+    const myRoleDef = me && me.role ? ROLES[me.role] : null;
+    const myCamp = myRoleDef ? myRoleDef.camp : null;
+    const isGameOver = (GM.phase === 'result');
+    const isSpectator = me ? (!me.alive || me.spectator) : true;
 
-  infoChecks.forEach(({ actor, target, isFool }) => {
-    if (!actor.alive) return;
-    const r = actor.er;
-    if (r === 'inv') {
-      const allPool = [
-        ...G.map(x => ({ c: 'g', role: x })),
-        { c: 'g', role: 'fool' },
-        ...R.map(x => ({ c: 'r', role: x })),
-        ...R_SHARED.map(x => ({ c: 'r', role: x })),
-        ...B.map(x => ({ c: 'b', role: x }))
-      ];
-      let realChoice;
-      if (target.blamed) {
-        realChoice = { c: 'r', role: rand(R) };
-      } else {
-        realChoice = { c: target.rc, role: target.trueRole };
-      }
-      const decoyPool = allPool.filter(x => !(x.c === realChoice.c && x.role === realChoice.role));
-      const decoy1 = rand(decoyPool);
-      const decoy2 = rand(decoyPool.filter(x => !(x.c === decoy1.c && x.role === decoy1.role))) || decoy1;
-      const choiceIcons = isFool
-        ? shuffle([decoy1, decoy2])
-        : shuffle([realChoice, decoy1]);
+    const playersView = GM.players.map(p => {
+      const pRoleDef = p.role ? ROLES[p.role] : null;
+      const pCamp = pRoleDef ? pRoleDef.camp : null;
 
-      const evIdx = actor.nightEvents.push({
-        kind: 'act', actor: actor.id, target: target.id, role: 'inv', camp: actor.camp, result: 'ok', choiceIcons
-      }) - 1;
-      queuePrivateLog(actor, g.day, [
-        { type: 'role', c: actor.camp, role: 'inv' },
-        { type: 'char', id: target.id },
-        ...choiceIcons.map(ic => ({ type: 'role', c: ic.c, role: ic.role }))
-      ], evIdx);
-    } else if (r === 'rat') {
-      const evIdx = actor.nightEvents.push({
-        kind: 'act', actor: actor.id, target: target.id, role: 'rat', camp: actor.camp, result: 'ok'
-      }) - 1;
-      queuePrivateLog(actor, g.day, [
-        { type: 'role', c: actor.camp, role: 'rat' },
-        { type: 'char', id: target.id },
-        { type: 'mark', val: 'ok' }
-      ], evIdx);
+      let knownRole = null;
+      let knownFactionCamp = null;
 
-      let revealedC = target.rc;
-      let revealedRole = target.trueRole;
-      if (isFool) {
-        const fakePool = [
-          ...G.map(x => ({ c: 'g', role: x })),
-          ...R.map(x => ({ c: 'r', role: x })),
-          ...B.map(x => ({ c: 'b', role: x }))
-        ].filter(x => !(x.c === target.rc && x.role === target.trueRole));
-        const pick = rand(fakePool);
-        revealedC = pick.c;
-        revealedRole = pick.role;
-      } else if (target.blamed) {
-        revealedC = 'r';
-        revealedRole = 'imp';
-      }
-      nextMorningRats.push({
-        actor: actor.id,
-        target: target.id,
-        c: revealedC,
-        role: revealedRole,
-        roleText: roleLabel(revealedC, revealedRole)
-      });
-    } else if (r === 'look') {
-      let visitorIds = [];
-      if (!isFool) {
-        visitedTargets.forEach((tSet, vId) => {
-          if (vId !== actor.id && tSet.has(target.id)) {
-            visitorIds.push(vId);
+      if (me && p.id === me.id && p.role) {
+        knownRole = p.role;
+      } else if (isGameOver && p.role) {
+        knownRole = p.role;
+      } else if (me && p.role && !isSpectator) {
+        // 赤陣営の相互認識（狂人は除く通常モード、fanatic/whisper時は赤陣営全体）
+        if (myCamp === 'red' && pCamp === 'red') {
+          if (GM.specialMode === 'fanatic' || GM.specialMode === 'whisper') {
+            knownFactionCamp = 'red';
+          } else if (me.role !== 'madman' && p.role !== 'madman') {
+            knownRole = p.role;
           }
-        });
+        }
+        // whisperモード時は第三陣営同士も陣営認識
+        if (GM.specialMode === 'whisper' && myCamp === 'third' && pCamp === 'third') {
+          knownFactionCamp = 'third';
+        }
       }
-      const evIdx = actor.nightEvents.push({
-        kind: 'act', actor: actor.id, target: target.id, role: 'look', camp: actor.camp, result: visitorIds.length ? 'ok' : 'fail', visitorIds
-      }) - 1;
-      queuePrivateLog(actor, g.day, [
-        { type: 'role', c: actor.camp, role: 'look' },
-        { type: 'char', id: target.id },
-        ...(visitorIds.length
-          ? visitorIds.map(vid => ({ type: 'char', id: vid }))
-          : [{ type: 'mark', val: 'fail' }])
-      ], evIdx);
-    } else if (r === 'trk') {
-      let destIds = [];
-      if (!isFool && visitedTargets.has(target.id)) {
-        destIds = Array.from(visitedTargets.get(target.id));
-      }
-      const evIdx = actor.nightEvents.push({
-        kind: 'act', actor: actor.id, target: target.id, role: 'trk', camp: actor.camp, result: destIds.length ? 'ok' : 'fail', destIds
-      }) - 1;
-      queuePrivateLog(actor, g.day, [
-        { type: 'role', c: actor.camp, role: 'trk' },
-        { type: 'char', id: target.id },
-        ...(destIds.length
-          ? destIds.map(did => ({ type: 'char', id: did }))
-          : [{ type: 'mark', val: 'fail' }])
-      ], evIdx);
-    }
-  });
 
-  // 【第6段階】新規死亡者リスト作成＆夜の演出再生フェーズ開始
-  const newlyDead = [];
-  g.players.forEach(p => {
-    if (!p.alive && !p.rev) {
-      const hideRole = p.cleaned || p.killedByUnknown;
-      const revC = hideRole ? 'u' : (p.blamed ? 'r' : p.rc);
-      const revRole = hideRole ? 'unknown' : (p.blamed ? 'imp' : p.trueRole);
-      const revText = roleLabel(revC, revRole);
-      p.rev = { c: revC, role: revRole, t: revText };
-      newlyDead.push({
+      return {
         id: p.id,
         name: p.name,
-        c: revC,
-        role: revRole,
-        roleText: revText
-      });
-    }
-  });
-
-  g.newDeaths = newlyDead;
-  g.morningDeathIdx = 0;
-  g.pendingMorningRats = nextMorningRats;
-  g.morningRats = [];
-  g.morningRatIdx = 0;
-
-  const maxEvents = Math.max(0, ...g.players.map(p => p.nightEvents.length));
-  const nightAnimMs = maxEvents > 0
-    ? maxEvents * PHASE_TIMERS.nightEvent
-    : PHASE_TIMERS.nightEmpty;
-
-  g.phaseTransition = 'nightAction';
-  broadcastState();
-
-  for (let idx = 0; idx < maxEvents; idx++) {
-    scheduleTimer(() => {
-      if (!room.game || room.game.gid !== gid) return;
-      let anyUpdated = false;
-      room.game.players.forEach(pl => {
-        if (flushPrivateLogsUpTo(pl, idx)) anyUpdated = true;
-      });
-      if (anyUpdated) broadcastState();
-    }, (idx + 1) * PHASE_TIMERS.nightEvent - 200);
-  }
-
-  scheduleTimer(() => {
-    if (!room.game || room.game.gid !== gid) return;
-    flushAllPendingPrivateLogs();
-    startMorningSequence(gid);
-  }, nightAnimMs);
-}
-
-function startMorningSequence(gid) {
-  const g = room.game;
-  if (!g || g.gid !== gid) return;
-
-  g.day += 1;
-  g.ph = 'day';
-  g.votes = {};
-  g.nightActions = {};
-  g.phaseTransition = 'toDay';
-  broadcastState();
-
-  scheduleTimer(() => {
-    if (!room.game || room.game.gid !== gid) return;
-
-    const validRats = (g.pendingMorningRats || []).filter(r => {
-      const actor = g.players.find(p => p.id === r.actor);
-      const target = g.players.find(p => p.id === r.target);
-      return actor && actor.alive && target;
+        icon: p.icon,
+        isHost: p.isHost,
+        alive: p.alive,
+        spectator: p.spectator,
+        exiled: p.exiled,
+        exploded: GM.explodedIds.includes(p.id),
+        knownRole,
+        knownFactionCamp,
+        // 観戦者（死亡・途中参加）には全役職を公開
+        deadReveal: (isSpectator && !isGameOver && p.role) ? p.role : null,
+        // 観戦時は二重表示防止のため investMarks を隠す（生存中のみ表示）
+        investMarks: (!isSpectator && me && me.investMarks) ? (me.investMarks[p.id] || null) : null,
+        voted: Boolean(GM.votes[p.id])
+      };
     });
 
-    if (validRats.length > 0) {
-      g.morningRats = validRats.map(r => ({
-        actor: r.actor,
-        target: r.target,
-        c: r.c,
-        role: r.role,
-        roleText: r.roleText
-      }));
-      playMorningRats(gid, 0);
-      return;
-    }
+    // 観戦者には現在の夜の動き（誰が誰をターゲットにしているか）もリアルタイム公開
+    const spectatorLiveActions = (isSpectator && GM.phase === 'night')
+      ? Object.values(GM.nightActions).map(a => ({
+          actorId: a.actorId,
+          role: a.role,
+          type: a.type,
+          targetId: a.targetId
+        }))
+      : [];
 
-    playMorningDeaths(gid, 0);
-  }, PHASE_TIMERS.toDay);
-}
-
-function playMorningRats(gid, idx) {
-  const g = room.game;
-  if (!g || g.gid !== gid) return;
-
-  if (idx < g.morningRats.length) {
-    const rInfo = g.morningRats[idx];
-    g.phaseTransition = 'morningRat';
-    g.morningRatIdx = idx;
-
-    // 全体ログ：使用者キャラ + ねずみアイコン + 対象キャラのみ（役職は非公開）
-    addPublicLog(g.day, [
-      { type: 'char', id: rInfo.actor },
-      { type: 'role', c: 'g', role: 'rat' },
-      { type: 'char', id: rInfo.target }
-    ]);
-
-    // 個人ログ：ねずみを使った本人にだけ対象の役職を記録
-    const ratActor = g.players.find(p => p.id === rInfo.actor);
-    if (ratActor) {
-      addImmediatePrivateLog(ratActor, g.day, [
-        { type: 'char', id: rInfo.actor },
-        { type: 'role', c: 'g', role: 'rat' },
-        { type: 'char', id: rInfo.target },
-        { type: 'role', c: rInfo.c, role: rInfo.role }
-      ]);
-    }
-
-    broadcastState();
-
-    scheduleTimer(() => {
-      if (!room.game || room.game.gid !== gid) return;
-      playMorningRats(gid, idx + 1);
-    }, PHASE_TIMERS.morningRat);
-    return;
-  }
-
-  playMorningDeaths(gid, 0);
-}
-
-function playMorningDeaths(gid, idx) {
-  const g = room.game;
-  if (!g || g.gid !== gid) return;
-
-  if (idx < g.newDeaths.length) {
-    g.phaseTransition = 'morningDeaths';
-    g.morningDeathIdx = idx;
-    broadcastState();
-
-    scheduleTimer(() => {
-      if (!room.game || room.game.gid !== gid) return;
-      const deathInfo = g.newDeaths[idx];
-      if (deathInfo) {
-        addPublicLog(g.day, [
-          { type: 'skull' },
-          { type: 'char', id: deathInfo.id },
-          { type: 'role', c: deathInfo.c, role: deathInfo.role }
-        ]);
+    const visibleFactionChat = GM.factionChat.filter(m => {
+      if (isGameOver || isSpectator) return true;
+      if (!me || !myCamp) return false;
+      if (m.channel === 'red') {
+        if (GM.specialMode === 'fanatic' || GM.specialMode === 'whisper') return myCamp === 'red';
+        return myCamp === 'red' && me.role !== 'madman';
       }
-      playMorningDeaths(gid, idx + 1);
-    }, PHASE_TIMERS.morningDeath);
-    return;
-  }
-
-  if (checkGameOver()) {
-    triggerToResult(gid);
-    return;
-  }
-
-  g.phaseTransition = null;
-  submitBotDayVotes();
-  broadcastState();
-}
-
-function checkGameOver() {
-  const g = room.game;
-  if (!g) return false;
-  const alive = g.players.filter(p => p.alive);
-  const aliveR = alive.filter(p => p.rc === 'r');
-  const aliveSK = alive.filter(p => p.trueRole === 'sk');
-  const aliveMag = alive.filter(p => p.trueRole === 'mag');
-  const aliveBom = alive.filter(p => p.trueRole === 'bom');
-  const aliveG = alive.filter(p => p.rc === 'g');
-
-  if (alive.length === 0) {
-    const winners = g.players.filter(p => p.ghostWon).map(p => p.id);
-    g.over = winners.length ? 'ゴースト勝利！' : '引き分け（全滅）';
-    g.winners = winners;
-    return true;
-  }
-
-  if (aliveSK.length > 0 && alive.length <= 2 && aliveR.length === 0 && aliveMag.length === 0 && aliveBom.length === 0) {
-    const winners = new Set(aliveSK.map(p => p.id));
-    alive.filter(p => p.sur).forEach(p => winners.add(p.id));
-    g.players.filter(p => p.ghostWon).forEach(p => winners.add(p.id));
-    g.over = 'シリアルキラー陣営の勝利！';
-    g.winners = Array.from(winners);
-    return true;
-  }
-
-  if (aliveR.length === 0 && aliveSK.length === 0 && alive.length <= 2) {
-    if (aliveMag.length > 0 && aliveBom.length === 0) {
-      const winners = new Set(aliveMag.map(p => p.id));
-      alive.filter(p => p.sur).forEach(p => winners.add(p.id));
-      g.players.filter(p => p.ghostWon).forEach(p => winners.add(p.id));
-      g.over = '魔術師の勝利！';
-      g.winners = Array.from(winners);
-      return true;
-    }
-    if (aliveBom.length > 0 && aliveMag.length === 0) {
-      const winners = new Set(aliveBom.map(p => p.id));
-      alive.filter(p => p.sur).forEach(p => winners.add(p.id));
-      g.players.filter(p => p.ghostWon).forEach(p => winners.add(p.id));
-      g.over = 'ボマーの勝利！';
-      g.winners = Array.from(winners);
-      return true;
-    }
-  }
-
-  if (aliveR.length > 0 && aliveSK.length === 0 && aliveMag.length === 0 && aliveBom.length === 0) {
-    const nonR = alive.length - aliveR.length;
-    if (aliveR.length > nonR) {
-      const winners = new Set(g.players.filter(p => p.rc === 'r').map(p => p.id));
-      alive.filter(p => p.sur).forEach(p => winners.add(p.id));
-      g.players.filter(p => p.ghostWon).forEach(p => winners.add(p.id));
-      g.over = '赤陣営（インポスター）の勝利！';
-      g.winners = Array.from(winners);
-      return true;
-    }
-  }
-
-  if (aliveR.length === 0 && aliveSK.length === 0 && aliveMag.length === 0 && aliveBom.length === 0 && aliveG.length > 0) {
-    const winners = new Set(g.players.filter(p => p.rc === 'g').map(p => p.id));
-    alive.filter(p => p.sur).forEach(p => winners.add(p.id));
-    g.players.filter(p => p.ghostWon).forEach(p => winners.add(p.id));
-    g.over = '緑陣営（イノセント）の勝利！';
-    g.winners = Array.from(winners);
-    return true;
-  }
-
-  return false;
-}
-
-function triggerToResult(gid) {
-  const g = room.game;
-  if (!g || g.gid !== gid) return;
-  g.phaseTransition = 'toResult';
-  broadcastState();
-
-  scheduleTimer(() => {
-    if (!room.game || room.game.gid !== gid) return;
-    g.phaseTransition = null;
-    g.showResult = true;
-    broadcastState();
-  }, PHASE_TIMERS.toResult);
-}
-
-function buildPlayerView(uid) {
-  const g = room.game;
-  if (!g) return null;
-
-  let mePlayer = g.players.find(p => p.uid === uid);
-  if (!mePlayer) mePlayer = g.players[0];
-
-  const { tally, skipCount } = getVoteTally(g);
-  const aliveCount = g.players.filter(p => p.alive).length;
-  const majorityNeeded = Math.floor(aliveCount / 2) + 1;
-
-  // seq による厳密な時系列ソート保証
-  const timeline = [...g.publicLogs, ...mePlayer.privateLogs].sort((a, b) => {
-    if (a.day !== b.day) return a.day - b.day;
-    return (a.seq || 0) - (b.seq || 0);
-  });
-
-  // 夜フェーズ中・夜の演出再生中にその夜死んだばかりの人は、朝になるまで全員の役職を見せない
-  const isNightPhaseOrAnim = (g.ph === 'night' || g.phaseTransition === 'nightAction');
-  const isNewlyDeadTonight = (!mePlayer.alive && !mePlayer.rev && isNightPhaseOrAnim);
-  const canSeeAllRoles = !mePlayer.alive && !isNewlyDeadTonight;
-  const spMode = g.specialMode || 'none';
-
-  const playersView = g.players.map(p => {
-    const isMate = (mePlayer.rc === 'r' && p.rc === 'r' && p.id !== mePlayer.id);
-
-    let knownFactionCamp = '';
-    if (p.id !== mePlayer.id) {
-      if (spMode === 'fanatic') {
-        if (mePlayer.rc === 'b' && p.rc === 'r') {
-          knownFactionCamp = 'r';
-        }
-      } else if (spMode === 'whisper') {
-        if (mePlayer.rc === 'b' && p.rc === 'r') {
-          knownFactionCamp = 'r';
-        } else if (mePlayer.rc === 'r' && p.rc === 'b') {
-          knownFactionCamp = 'b';
-        }
+      if (m.channel === 'third') {
+        return GM.specialMode === 'whisper' && myCamp === 'third';
       }
-    }
-
-    const fullRoleData = g.showResult
-      ? {
-          text: p.roleHistory.map(rh => roleLabel(rh.c, rh.role)).join(' ➔ '),
-          icons: p.roleHistory.map(rh => ({ c: rh.c, role: rh.role }))
-        }
-      : null;
-
-    const deadReveal = canSeeAllRoles
-      ? { c: p.rc, role: p.trueRole, t: roleLabel(p.rc, p.trueRole) }
-      : null;
+      return false;
+    });
 
     return {
-      id: p.id,
-      name: p.name,
-      color: p.color,
-      alive: p.alive,
-      exiled: !!p.exiled,
-      isAsh: p.isAsh,
-      bombed: p.bombed,
-      mate: isMate,
-      knownFactionCamp,
-      rev: p.rev || null,
-      deadReveal,
-      fullRoleData
+      phase: GM.phase,
+      day: GM.day,
+      specialMode: GM.specialMode,
+      randomPools: GM.randomPools,
+      explodedIds: GM.explodedIds,
+      me: me ? {
+        id: me.id,
+        name: me.name,
+        role: me.role,
+        camp: myCamp,
+        alive: me.alive,
+        spectator: me.spectator,
+        isHost: me.isHost,
+        exiled: me.exiled,
+        shieldsLeft: me.shieldsLeft,
+        logs: me.logs,
+        nightActionDone: Boolean(GM.nightActions[me.id]),
+        voteDone: Boolean(GM.votes[me.id]),
+        hasPlantedBomb: Object.values(GM.bombs).includes(me.id)
+      } : null,
+      players: playersView,
+      chat: GM.chat,
+      factionChat: visibleFactionChat,
+      morningRats: GM.morningRats,
+      publicNightEvents: GM.publicNightEvents,
+      myNightEvents: me ? me.nightEvents : [],
+      spectatorLiveActions,
+      winner: GM.winner,
+      winReason: GM.winReason
     };
-  });
-
-  const campOrder = { g: 0, r: 1, b: 2 };
-  const otherSlots = [];
-  let mySlotItem = null;
-
-  g.roleBarBase.forEach(slot => {
-    if (slot.slotIdx === mePlayer.slotIdx) {
-      mySlotItem = {
-        c: mePlayer.camp,
-        role: mePlayer.er,
-        isMe: true
-      };
-    } else {
-      otherSlots.push({
-        c: slot.c,
-        role: slot.role,
-        isMe: false
-      });
-    }
-  });
-
-  otherSlots.sort((a, b) => {
-    const ca = campOrder[a.c] ?? 9;
-    const cb = campOrder[b.c] ?? 9;
-    if (ca !== cb) return ca - cb;
-    const aRand = !a.role;
-    const bRand = !b.role;
-    if (aRand !== bRand) return aRand ? -1 : 1;
-    if (!a.role && !b.role) return 0;
-    return String(a.role).localeCompare(String(b.role));
-  });
-
-  const roleBar = mySlotItem ? [...otherSlots, mySlotItem] : otherSlots;
-  const bombsCount = g.players.filter(x => x.alive && x.bombPlanted).length;
-
-  return {
-    gid: g.gid,
-    day: g.day,
-    ph: g.ph,
-    over: g.over,
-    winners: g.winners,
-    specialMode: spMode,
-    me: {
-      id: mePlayer.id,
-      name: mePlayer.name,
-      color: mePlayer.color,
-      alive: mePlayer.alive,
-      isAsh: mePlayer.isAsh,
-      camp: mePlayer.camp,
-      rc: mePlayer.rc,
-      er: mePlayer.er,
-      label: roleLabel(mePlayer.camp, mePlayer.er),
-      uses: mePlayer.uses,
-      last: mePlayer.last,
-      bombs: bombsCount,
-      sur: mePlayer.sur,
-      thiefNotice: mePlayer.thiefNotice
-    },
-    players: playersView,
-    timeline,
-    tally,
-    skipCount,
-    majorityNeeded,
-    myVote: g.votes[mePlayer.id],
-    roleBar,
-    myNightEvents: mePlayer.nightEvents || [],
-    newDeaths: g.newDeaths || [],
-    morningDeathIdx: g.morningDeathIdx || 0,
-    morningRats: (g.morningRats || []).map(r => {
-      const canSeeRatRole = canSeeAllRoles || r.actor === mePlayer.id;
-      return canSeeRatRole
-        ? r
-        : { actor: r.actor, target: r.target, c: null, role: null, roleText: '' };
-    }),
-    morningRatIdx: g.morningRatIdx || 0,
-    lastExile: g.lastExile
-  };
+  }
 }
 
-function broadcastState() {
-  const errors = validateSlots();
-  const slotsWithLabel = room.slots.map(s => ({
-    c: s.c,
-    role: s.role || null,
-    label: slotLabel(s.c, s.role)
-  }));
-
-  room.users.forEach(u => {
-    if (!u.online || !u.socketId) return;
-    const sock = io.sockets.sockets.get(u.socketId);
-    if (!sock) return;
-
-    let progress = { done: 0, total: 0 };
-    let submitted = false;
-    let myNightAction = null;
-
-    if (room.mode === 'game' && room.game) {
-      const g = room.game;
-      const alive = g.players.filter(p => p.alive);
-      const meP = g.players.find(p => p.uid === u.uid);
-      if (g.ph === 'day') {
-        progress = {
-          done: alive.filter(p => g.votes[p.id] !== undefined).length,
-          total: alive.length
-        };
-        submitted = meP ? (g.votes[meP.id] !== undefined) : false;
-      } else {
-        progress = {
-          done: alive.filter(p => g.nightActions[p.id] !== undefined).length,
-          total: alive.length
-        };
-        submitted = meP ? (g.nightActions[meP.id] !== undefined) : false;
-        myNightAction = meP ? (g.nightActions[meP.id] || null) : null;
-      }
-    }
-
-    sock.emit('state', {
-      mode: room.mode,
-      hostUid: room.hostUid,
-      users: room.users.map(x => ({
-        uid: x.uid,
-        name: x.name,
-        color: x.color,
-        online: x.online
-      })),
-      totalPlayers: room.slots.length,
-      slots: slotsWithLabel,
-      settings: room.settings,
-      chatMessages: room.chatMessages,
-      errors,
-      showResult: room.game ? room.game.showResult : false,
-      phaseTransition: room.game ? room.game.phaseTransition : null,
-      submitted,
-      myNightAction,
-      progress,
-      view: room.mode === 'game' ? buildPlayerView(u.uid) : null,
-      meta: META
-    });
-  });
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { GameEngine, ROLES, INVEST_PAIRS };
 }
-
-io.on('connection', (socket) => {
-  let currentUid = null;
-
-  socket.on('join', ({ uid, name, preferredColor }) => {
-    if (!uid) return;
-    currentUid = uid;
-    const cleanName = String(name || 'プレイヤー').trim().slice(0, 12) || 'プレイヤー';
-
-    let user = room.users.find(u => u.uid === uid);
-    if (!user) {
-      if (room.mode === 'game') {
-        socket.emit('spectator');
-        return;
-      }
-      user = {
-        uid,
-        name: cleanName,
-        color: getAvailableColor(preferredColor),
-        online: true,
-        socketId: socket.id
-      };
-      room.users.push(user);
-    } else {
-      user.name = cleanName;
-      user.online = true;
-      user.socketId = socket.id;
-      if (room.mode === 'lobby' && typeof preferredColor === 'number') {
-        user.color = getAvailableColor(preferredColor, uid);
-      }
-    }
-
-    if (!room.hostUid || !room.users.some(u => u.uid === room.hostUid && u.online)) {
-      room.hostUid = uid;
-    }
-
-    broadcastState();
-  });
-
-  socket.on('transferHost', (targetUid) => {
-    if (currentUid !== room.hostUid) return;
-    const target = room.users.find(u => u.uid === targetUid && u.online);
-    if (target) {
-      room.hostUid = target.uid;
-      broadcastState();
-    }
-  });
-
-  socket.on('kickUser', (targetUid) => {
-    if (currentUid !== room.hostUid || targetUid === currentUid) return;
-    const idx = room.users.findIndex(u => u.uid === targetUid);
-    if (idx >= 0) {
-      const [kicked] = room.users.splice(idx, 1);
-      if (kicked.socketId) {
-        const s = io.sockets.sockets.get(kicked.socketId);
-        if (s) s.emit('kicked');
-      }
-      broadcastState();
-    }
-  });
-
-  socket.on('selectColor', (colorId) => {
-    if (room.mode !== 'lobby') return;
-    const user = room.users.find(u => u.uid === currentUid);
-    if (!user) return;
-    const isTaken = room.users.some(u => u.uid !== currentUid && u.color === colorId);
-    if (!isTaken && colorId >= 0 && colorId < COLORS.length) {
-      user.color = colorId;
-      broadcastState();
-    }
-  });
-
-  socket.on('updateConfig', ({ totalPlayers, slots, settings }) => {
-    if (room.mode !== 'lobby' || currentUid !== room.hostUid) return;
-    if (Array.isArray(slots)) {
-      room.slots = slots.slice(0, 20)
-        .filter(s => !(s.c === 'r' && s.role === 'doc'))
-        .map(s => ({
-          c: ['g', 'r', 'b'].includes(s.c) ? s.c : 'g',
-          role: s.role || null
-        }));
-      room.totalPlayers = room.slots.length;
-    } else if (typeof totalPlayers === 'number') {
-      const clamped = Math.max(3, Math.min(20, Math.floor(totalPlayers)));
-      while (room.slots.length < clamped) {
-        room.slots.push({ c: 'g', role: null });
-      }
-      while (room.slots.length > clamped) {
-        room.slots.pop();
-      }
-      room.totalPlayers = clamped;
-    }
-    if (settings && typeof settings === 'object') {
-      if (['none', 'fanatic', 'whisper'].includes(settings.specialMode)) {
-        room.settings.specialMode = settings.specialMode;
-      }
-      if (settings.randomPools && typeof settings.randomPools === 'object') {
-        ['g', 'r', 'b'].forEach(c => {
-          if (Array.isArray(settings.randomPools[c])) {
-            const allowed = DEFAULT_RANDOM_POOLS[c];
-            room.settings.randomPools[c] = settings.randomPools[c].filter(r => allowed.includes(r));
-          }
-        });
-      }
-    }
-    broadcastState();
-  });
-
-  socket.on('sendLobbyChat', (text) => {
-    if (room.mode !== 'lobby') return;
-    const user = room.users.find(u => u.uid === currentUid);
-    if (!user) return;
-    const clean = String(text || '').trim().slice(0, 120);
-    if (!clean) return;
-    room.chatMessages.push({
-      id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-      uid: user.uid,
-      name: user.name,
-      color: user.color,
-      text: clean
-    });
-    if (room.chatMessages.length > 200) {
-      room.chatMessages.splice(0, room.chatMessages.length - 200);
-    }
-    broadcastState();
-  });
-
-  socket.on('startGame', () => {
-    if (room.mode !== 'lobby' || currentUid !== room.hostUid) return;
-    if (validateSlots().length > 0) return;
-    startNewGame();
-  });
-
-  socket.on('submitAction', (payload) => {
-    if (room.mode !== 'game' || !room.game || room.game.phaseTransition || room.game.over) return;
-    const g = room.game;
-    const me = g.players.find(p => p.uid === currentUid);
-    if (!me || !me.alive) return;
-
-    if (g.ph === 'day') {
-      if (g.votes[me.id] !== undefined) return;
-      const targetId = Number(payload);
-      if (targetId === -1 || g.players.some(p => p.id === targetId && p.alive)) {
-        g.votes[me.id] = targetId;
-        broadcastState();
-        checkDayComplete();
-      }
-    } else if (g.ph === 'night') {
-      g.nightActions[me.id] = (payload && typeof payload === 'object') ? payload : {};
-      broadcastState();
-      checkNightComplete();
-    }
-  });
-
-  socket.on('cancelNightAction', () => {
-    if (room.mode !== 'game' || !room.game || room.game.ph !== 'night' || room.game.phaseTransition) return;
-    const g = room.game;
-    const me = g.players.find(p => p.uid === currentUid);
-    if (!me || !me.alive) return;
-    delete g.nightActions[me.id];
-    broadcastState();
-  });
-
-  socket.on('forceAdvance', () => {
-    if (room.mode !== 'game' || !room.game || currentUid !== room.hostUid) return;
-    const g = room.game;
-    if (g.phaseTransition || g.over) return;
-    if (g.ph === 'day') {
-      g.players.forEach(p => {
-        if (p.alive && g.votes[p.id] === undefined) g.votes[p.id] = -1;
-      });
-      resolveDayPhase();
-    } else {
-      g.players.forEach(p => {
-        if (p.alive && g.nightActions[p.id] === undefined) g.nightActions[p.id] = {};
-      });
-      resolveNightPhase();
-    }
-  });
-
-  socket.on('backToLobby', () => {
-    if (currentUid !== room.hostUid) return;
-    clearTransitionTimers();
-    room.mode = 'lobby';
-    room.game = null;
-    room.users = room.users.filter(u => u.online);
-    broadcastState();
-  });
-
-  socket.on('disconnect', () => {
-    if (!currentUid) return;
-    const user = room.users.find(u => u.uid === currentUid && u.socketId === socket.id);
-    if (user) {
-      user.online = false;
-      user.socketId = null;
-      if (room.hostUid === currentUid) {
-        const nextHost = room.users.find(u => u.online);
-        if (nextHost) room.hostUid = nextHost.uid;
-      }
-      broadcastState();
-    }
-  });
-});
-
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log(`Mask Village server running on port ${PORT}`);
-});
