@@ -794,7 +794,15 @@ function resolveNightPhase() {
     return false;
   };
 
+  // =========================================================================
+// server.js 修正①: resolveNightPhase 内の applyAttackToTarget とドクター部分
+// （被害者側の nightEvents にも actor を持たせて訪問アニメーションを正常化）
+// =========================================================================
   const applyAttackToTarget = (actor, target, info) => {
+    const killerIcon = info.isImpostorKill
+      ? { type: 'skull' }
+      : { type: 'role', c: info.camp, role: info.role };
+
     if (target.shieldActive) {
       const kIdx = actor.nightEvents.push({
         kind: 'act',
@@ -805,28 +813,53 @@ function resolveNightPhase() {
         isKill: true,
         result: 'ok'
       }) - 1;
-      const killerIcon = info.isImpostorKill
-        ? { type: 'skull' }
-        : { type: 'role', c: info.camp, role: info.role };
-      queuePrivateLog(actor, g.day, [
-        killerIcon,
-        { type: 'char', id: target.id },
-        { type: 'mark', val: 'ok' }
-      ], kIdx);
+      queuePrivateLog(actor, g.day, [killerIcon, { type: 'char', id: target.id }, { type: 'mark', val: 'ok' }], kIdx);
 
+      // ★ actor: actor.id を追加し、被害者視点でも訪問者が歩いてくる演出にする
       const shIdx = target.nightEvents.push({
         kind: 'shield_block',
+        actor: actor.id,
         target: target.id,
         role: info.isImpostorKill ? '' : info.role,
         camp: info.isImpostorKill ? 'n' : info.camp
       }) - 1;
-      queuePrivateLog(target, g.day, [
-        { type: 'role', c: 'b', role: 'sur' },
-        killerIcon,
-        { type: 'mark', val: 'ok' }
-      ], shIdx);
+      queuePrivateLog(target, g.day, [{ type: 'role', c: 'b', role: 'sur' }, killerIcon, { type: 'mark', val: 'ok' }], shIdx);
       return;
     }
+
+    const kIdx = actor.nightEvents.push({
+      kind: 'act',
+      actor: actor.id,
+      target: target.id,
+      role: info.isImpostorKill ? '' : info.role,
+      camp: info.isImpostorKill ? 'n' : info.camp,
+      isKill: true,
+      result: 'ok'
+    }) - 1;
+    queuePrivateLog(actor, g.day, [killerIcon, { type: 'char', id: target.id }, { type: 'mark', val: 'ok' }], kIdx);
+
+    // ★ actor: actor.id を追加
+    const tKillIdx = target.nightEvents.push({
+      kind: 'killed',
+      actor: actor.id,
+      target: target.id,
+      role: info.isImpostorKill ? '' : info.role,
+      camp: info.isImpostorKill ? 'n' : info.camp
+    }) - 1;
+    queuePrivateLog(target, g.day, [{ type: 'grayChar' }, killerIcon, { type: 'char', id: target.id }], tKillIdx);
+
+    const dInfo = getDeathInfo(target.id);
+    if (docSavedTargets.has(target.id)) {
+      const tRevIdx = target.nightEvents.push({
+        kind: 'revived', actor: actor.id, target: target.id, saved: true
+      }) - 1;
+      queuePrivateLog(target, g.day, [{ type: 'grayChar' }, { type: 'role', c: 'g', role: 'doc' }, { type: 'char', id: target.id }], tRevIdx);
+      return;
+    }
+
+    dInfo.dead = true;
+    dInfo.kills.push(info);
+  };
 
     const kIdx = actor.nightEvents.push({
       kind: 'act',
@@ -1476,10 +1509,14 @@ function startMorningSequence(gid) {
   scheduleTimer(() => {
     if (!room.game || room.game.gid !== gid) return;
 
+    // =========================================================================
+// server.js 修正②: startMorningSequence 内のねずみ有効判定（対象が生存している場合のみ）
+// =========================================================================
     const validRats = (g.pendingMorningRats || []).filter(r => {
       const actor = g.players.find(p => p.id === r.actor);
       const target = g.players.find(p => p.id === r.target);
-      return actor && actor.alive && target;
+      // ★ target.alive を追加：夜に死亡した対象の役職は見られないようにする
+      return actor && actor.alive && target && target.alive;
     });
 
     if (validRats.length > 0) {
@@ -1694,13 +1731,39 @@ function buildPlayerView(uid) {
   });
 
   // 途中観戦者は即座に全役職・爆破状態・夜の動きを閲覧可能
+  // =========================================================================
+// server.js 修正③: buildPlayerView 内の票・死亡表示のタイミング制御
+// =========================================================================
   const isNightPhaseOrAnim = (g.ph === 'night' || g.phaseTransition === 'nightAction');
-  const isNewlyDeadTonight = (!isMidGameSpectator && !mePlayer.alive && !mePlayer.rev && isNightPhaseOrAnim);
+
+  // ★ 夜フェーズ・夜アニメーション中は挑発者の票を含む全投票数を隠す
+  const rawVoteData = isNightPhaseOrAnim ? { tally: {}, skipCount: 0 } : getVoteTally(g);
+  const { tally, skipCount } = rawVoteData;
+
+  const aliveCount = g.players.filter(p => p.alive).length;
+  const majorityNeeded = Math.floor(aliveCount / 2) + 1;
+
+  // ★ まだ朝の死体発見演出で公開されていない新規死亡者IDのセット
+  const hiddenNewDeathIds = new Set();
+  if (Array.isArray(g.newDeaths)) {
+    if (isNightPhaseOrAnim || g.phaseTransition === 'toDay' || g.phaseTransition === 'morningRat') {
+      g.newDeaths.forEach(d => hiddenNewDeathIds.add(d.id));
+    } else if (g.phaseTransition === 'morningDeaths') {
+      // 現在発表中およびそれ以降の死体はまだ隠す（発表終了後に公開）
+      g.newDeaths.slice(g.morningDeathIdx || 0).forEach(d => hiddenNewDeathIds.add(d.id));
+    }
+  }
+
+  const isNewlyDeadTonight = (!isMidGameSpectator && !mePlayer.alive && hiddenNewDeathIds.has(mePlayer.id));
   const canSeeAllRoles = isMidGameSpectator || (!mePlayer.alive && !isNewlyDeadTonight);
   const spMode = g.specialMode || 'none';
 
   const playersView = g.players.map(p => {
     const isMate = (!isMidGameSpectator && mePlayer.rc === 'r' && p.rc === 'r' && p.id !== mePlayer.id);
+    // ★ 朝演出が来るまでは生存しているように見せる
+    const apparentAlive = hiddenNewDeathIds.has(p.id) ? true : p.alive;
+    const apparentRev = hiddenNewDeathIds.has(p.id) ? null : (p.rev || null);
+    const apparentIsAsh = hiddenNewDeathIds.has(p.id) ? false : p.isAsh;
 
     let knownFactionCamp = '';
     if (!isMidGameSpectator && p.id !== mePlayer.id) {
@@ -1723,7 +1786,6 @@ function buildPlayerView(uid) {
           icons: p.roleHistory.map(rh => ({ c: rh.c, role: rh.role }))
         }
       : null;
-
     const deadReveal = canSeeAllRoles
       ? { c: p.rc, role: p.trueRole, t: roleLabel(p.rc, p.trueRole) }
       : null;
@@ -1732,13 +1794,13 @@ function buildPlayerView(uid) {
       id: p.id,
       name: p.name,
       color: p.color,
-      alive: p.alive,
+      alive: apparentAlive,
       exiled: !!p.exiled,
-      isAsh: p.isAsh,
+      isAsh: apparentIsAsh,
       bombed: p.bombed,
       mate: isMate,
       knownFactionCamp,
-      rev: p.rev || null,
+      rev: apparentRev,
       deadReveal,
       fullRoleData
     };
@@ -1790,8 +1852,8 @@ function buildPlayerView(uid) {
       id: mePlayer.id,
       name: mePlayer.name,
       color: mePlayer.color,
-      alive: mePlayer.alive,
-      isAsh: mePlayer.isAsh,
+      alive: hiddenNewDeathIds.has(mePlayer.id) ? true : mePlayer.alive,
+      isAsh: hiddenNewDeathIds.has(mePlayer.id) ? false : mePlayer.isAsh,
       camp: mePlayer.camp,
       rc: mePlayer.rc,
       er: mePlayer.er,
