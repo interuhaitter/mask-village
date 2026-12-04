@@ -10,7 +10,7 @@ const io = new Server(server);
 app.use(express.static(path.join(__dirname, 'public')));
 
 const PHASE_TIMERS = {
-  roleReveal: 4500,
+  roleReveal: 2500,
   toDay: 3800,
   toNight: 3500,
   nightEvent: 8200,
@@ -786,8 +786,9 @@ function resolveNightPhase() {
         { type: 'grayChar' }
       ], trapTrigIdx);
       queuePrivateLog(visitor, g.day, [
+        { type: 'grayChar' },
         { type: 'role', c: 'g', role: 'trap' },
-        { type: 'mark', val: 'fail' }
+        { type: 'char', id: visitor.id }
       ], visTrigIdx);
       return true;
     }
@@ -953,7 +954,7 @@ function resolveNightPhase() {
 
        if (target.shieldActive) {
           const shIdx = target.nightEvents.push({
-            kind: 'shield_block', actor: actor.id, target: target.id, role: 'mag', camp: 'b'
+            kind: 'shield_block', actor: actor.id, target: target.id, role: 'mag', camp: 'b', anonymousActor: true
           }) - 1;
           queuePrivateLog(target, g.day, [
             { type: 'role', c: 'b', role: 'sur' },
@@ -965,7 +966,7 @@ function resolveNightPhase() {
           dInfo.dead = true;
           dInfo.uncurable = true;
           const tMagIdx = target.nightEvents.push({
-            kind: 'mag_hit', actor: actor.id, target: target.id
+            kind: 'mag_hit', actor: actor.id, target: target.id, anonymousActor: true
           }) - 1;
           queuePrivateLog(target, g.day, [
             { type: 'grayChar' },
@@ -1708,6 +1709,7 @@ function buildPlayerView(uid) {
 
   // 昨晩死亡した未発表の死者が朝フェーズに入った場合のみ家の中に隠す（前日以前の死者は対象外）
   const isMorningBeforeReveal = (
+    g.phaseTransition === 'toDay' ||
     g.phaseTransition === 'morningRat' ||
     g.phaseTransition === 'morningDeaths'
   );
@@ -2086,7 +2088,7 @@ io.on('connection', (socket) => {
         g.morningRats = g.pendingMorningRats.filter(r => {
           const a = g.players.find(p => p.id === r.actor);
           const t = g.players.find(p => p.id === r.target);
-          return a && a.alive && t;
+          return a && a.alive && t && t.alive;
         });
         g.morningRats.forEach(rInfo => {
           addPublicLog(g.day, [
