@@ -777,7 +777,7 @@ function resolveNightPhase() {
         kind: 'trap_triggered', trapperId: trapEntry.player.id, visitorId: visitor.id, house: targetId
       }) - 1;
       const trapTrigIdx = trapEntry.player.nightEvents.push({
-        kind: 'trap_triggered', trapperId: trapEntry.player.id, visitorId: visitor.id, house: targetId
+        kind: 'trap_triggered', trapperId: trapEntry.player.id, visitorId: visitor.id, house: targetId, anonymousActor: true
       }) - 1;
 
       queuePrivateLog(trapEntry.player, g.day, [
@@ -821,7 +821,8 @@ function resolveNightPhase() {
         actor: actor.id,
         target: target.id,
         role: info.isImpostorKill ? '' : info.role,
-        camp: info.isImpostorKill ? 'n' : info.camp
+        camp: info.isImpostorKill ? 'n' : info.camp,
+        anonymousActor: true
       }) - 1;
       queuePrivateLog(target, g.day, [{ type: 'role', c: 'b', role: 'sur' }, killerIcon, { type: 'mark', val: 'ok' }], shIdx);
       return;
@@ -844,15 +845,16 @@ function resolveNightPhase() {
       actor: actor.id,
       target: target.id,
       role: info.isImpostorKill ? '' : info.role,
-      camp: info.isImpostorKill ? 'n' : info.camp
+      camp: info.isImpostorKill ? 'n' : info.camp,
+      anonymousActor: true
     }) - 1;
     queuePrivateLog(target, g.day, [{ type: 'grayChar' }, killerIcon, { type: 'char', id: target.id }], tKillIdx);
 
     const dInfo = getDeathInfo(target.id);
     if (docSavedTargets.has(target.id)) {
       const tRevIdx = target.nightEvents.push({
-        kind: 'revived', actor: actor.id, target: target.id, saved: true
-      }) - 1;
+          kind: 'revived', actor: actor.id, target: target.id, saved: true, anonymousActor: true
+        }) - 1;
       queuePrivateLog(target, g.day, [{ type: 'grayChar' }, { type: 'role', c: 'g', role: 'doc' }, { type: 'char', id: target.id }], tRevIdx);
       return;
     }
@@ -1042,7 +1044,7 @@ function resolveNightPhase() {
       ], evIdx);
 
       const blkIdx = target.nightEvents.push({
-        kind: 'blocked_pol', actor: actor.id, target: target.id
+        kind: 'blocked_pol', actor: actor.id, target: target.id, anonymousActor: true
       }) - 1;
       queuePrivateLog(target, g.day, [
         { type: 'role', c: 'g', role: 'pol' },
@@ -1066,7 +1068,7 @@ function resolveNightPhase() {
         tDeath.kills = [];
         savedNow = true;
         const tRevIdx = target.nightEvents.push({
-          kind: 'revived', actor: actor.id, target: target.id, saved: true
+          kind: 'revived', actor: actor.id, target: target.id, saved: true, anonymousActor: true
         }) - 1;
         queuePrivateLog(target, g.day, [
           { type: 'grayChar' },
@@ -1218,8 +1220,8 @@ function resolveNightPhase() {
     const tDeath = getDeathInfo(target.id);
     if (!target || tDeath.dead || docSavedTargets.has(target.id)) return;
     const tRevIdx = target.nightEvents.push({
-      kind: 'revived', target: target.id, saved: true
-    }) - 1;
+          kind: 'revived', actor: actor.id, target: target.id, saved: true, anonymousActor: true
+        }) - 1;
     queuePrivateLog(target, g.day, [
       { type: 'grayChar' },
       { type: 'role', c: 'g', role: 'doc' },
@@ -1288,7 +1290,6 @@ function resolveNightPhase() {
     if (r === 'inv') {
       const allPool = [
         ...G.map(x => ({ c: 'g', role: x })),
-        { c: 'g', role: 'fool' },
         ...R.map(x => ({ c: 'r', role: x })),
         ...R_SHARED.map(x => ({ c: 'r', role: x })),
         ...B.map(x => ({ c: 'b', role: x }))
@@ -1296,6 +1297,8 @@ function resolveNightPhase() {
       let realChoice;
       if (target.blamed) {
         realChoice = { c: 'r', role: rand(R) };
+      } else if (target.trueRole === 'fool') {
+        realChoice = { c: target.camp, role: target.er };
       } else {
         realChoice = { c: target.rc, role: target.trueRole };
       }
@@ -1703,9 +1706,8 @@ function buildPlayerView(uid) {
     }
   }
 
-  // 夜〜朝の移動・ねずみ演出までは全体目線では生存扱いだが、朝（toDay / morningRat / morningDeaths）は家から出てこない
+  // 昨晩死亡した未発表の死者が朝フェーズに入った場合のみ家の中に隠す（前日以前の死者は対象外）
   const isMorningBeforeReveal = (
-    g.phaseTransition === 'toDay' ||
     g.phaseTransition === 'morningRat' ||
     g.phaseTransition === 'morningDeaths'
   );
@@ -2052,7 +2054,12 @@ io.on('connection', (socket) => {
         checkDayComplete();
       }
     } else if (g.ph === 'night') {
-      g.nightActions[me.id] = (payload && typeof payload === 'object') ? payload : {};
+      const act = (payload && typeof payload === 'object') ? payload : {};
+      if (act.t !== undefined && act.t !== null) {
+        const target = g.players.find(p => p.id === Number(act.t));
+        if (!target || !target.alive || target.id === me.id) return;
+      }
+      g.nightActions[me.id] = act;
       broadcastState();
       checkNightComplete();
     }
