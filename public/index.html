@@ -1478,38 +1478,37 @@
         opacity 0.4s ease 2.95s,
         transform 0.4s ease 2.95s;
     }
-
-    .char-node.night-entering-door {
+.char-node.night-entering-door {
       opacity: 0;
       transform: translate(-50%, -50%) scale(0.26);
       pointer-events: none;
-      transition: left 0.55s ease-in 0s,
-        top 0.55s ease-in 0s,
+      transition: left 0.55s ease-in,
+        top 0.55s ease-in,
         opacity 0.35s ease 0.2s,
-        transform 0.55s ease-in 0s !important;
+        transform 0.55s ease-in;
       z-index: 44 !important;
     }
 
     .char-node.night-returning {
-      opacity: 0;
-      transform: translate(-50%, -50%) scale(0.26);
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(var(--depth-scale, 1));
       pointer-events: none;
-      transition: left 2.1s cubic-bezier(0.25, 0.08, 0.35, 0.98) 0s,
-        top 2.1s cubic-bezier(0.25, 0.08, 0.35, 0.98) 0s,
-        opacity 0.35s ease 1.85s,
-        transform 0.35s ease 1.85s !important;
+      transition: left 2.1s cubic-bezier(0.25, 0.08, 0.35, 0.98),
+        top 2.1s cubic-bezier(0.25, 0.08, 0.35, 0.98),
+        opacity 0.35s ease,
+        transform 0.35s ease;
       z-index: 44 !important;
     }
 
-   .char-node.night-acting {
+    .char-node.night-acting {
       opacity: 1;
       transform: translate(-50%, -50%) scale(var(--depth-scale, 1));
       transition: left 2.2s cubic-bezier(0.25, 0.08, 0.38, 0.98),
         top 2.2s cubic-bezier(0.25, 0.08, 0.38, 0.98),
         opacity 0.3s ease,
-        transform 0.4s ease !important;
+        transform 0.4s ease;
       z-index: 44 !important;
-   }
+    }
 
     .char-node.night-step-out {
       opacity: 1;
@@ -1517,11 +1516,11 @@
       transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1),
         top 0.35s cubic-bezier(0.22, 1, 0.36, 1),
         opacity 0.2s ease,
-        transform 0.3s ease !important;
+        transform 0.3s ease;
       z-index: 45 !important;
     }
 
-    /* 連続イベント切替時の座標スナップ・死体その場倒れ用（トランジション無効化） */
+    /* 連続イベント切替時の座標スナップ用（これだけ !important にする） */
     .char-node.no-transition {
       transition: none !important;
     }
@@ -3229,16 +3228,15 @@
       activeNightEventIdx = idx;
       nightSubStep = 0;
 
-      // 移動を伴うイベントかどうかを判定
       const isMovingEvent = ev && (
-        (ev.kind === 'trap_triggered' && ev.visitorId !== undefined && ev.house !== undefined && ev.visitorId !== ev.house) ||
-        (ev.kind !== 'self_act' && ev.kind !== 'bomb_blast' && ev.kind !== 'trap_triggered' && ev.actor !== undefined && ev.target !== undefined && ev.actor !== ev.target)
+        (ev.kind === 'trap_triggered' && ev.visitorId !== undefined && ev.house !== undefined && String(ev.visitorId) !== String(ev.house)) ||
+        (ev.kind !== 'self_act' && ev.kind !== 'bomb_blast' && ev.kind !== 'trap_triggered' && ev.actor !== undefined && ev.target !== undefined && String(ev.actor) !== String(ev.target))
       );
       const moverId = isMovingEvent
         ? (ev.kind === 'trap_triggered' ? ev.visitorId : ev.actor)
         : null;
 
-      // 連続イベント再生時の座標ズレ防止：移動するキャラのみ自宅の玄関座標へスナップ配置
+      // まず自宅の座標にトランジションなしでスナップ配置
       if (isMovingEvent && moverId !== null && currentState && currentState.view) {
         const players = currentState.view.players || [];
         const n = players.length;
@@ -3253,13 +3251,11 @@
             charEl.style.left = hLeft + '%';
             charEl.style.top = hTop + '%';
             charLastX.set(moverId, hLeft);
-            void charEl.offsetWidth; // 強制リフローで座標確定
-            charEl.classList.remove('no-transition');
+            void charEl.offsetWidth;
           }
         }
       }
 
-      // 0ms: ドアが開く（移動イベント時のみドア音を鳴らす）
       if (isMovingEvent) {
         SoundFX.doorOpen();
       }

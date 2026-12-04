@@ -1103,7 +1103,7 @@ function resolveNightPhase() {
           { type: 'char', id: target.id },
           { type: 'mark', val: randomRes }
         ], evIdx);
-        foolDocVisits.push({ target });
+        foolDocVisits.push({ actor, target });
       } else {
         const evIdx = actor.nightEvents.push({
           kind: 'act', actor: actor.id, target: target.id, role: actor.er, camp: 'g', result: 'fail'
@@ -1216,12 +1216,12 @@ function resolveNightPhase() {
     ], evIdx);
   });
 
-  foolDocVisits.forEach(({ target }) => {
+  foolDocVisits.forEach(({ actor, target }) => {
     const tDeath = getDeathInfo(target.id);
     if (!target || tDeath.dead || docSavedTargets.has(target.id)) return;
     const tRevIdx = target.nightEvents.push({
-          kind: 'revived', actor: actor.id, target: target.id, saved: true, anonymousActor: true
-        }) - 1;
+      kind: 'revived', actor: actor.id, target: target.id, saved: true, anonymousActor: true
+    }) - 1;
     queuePrivateLog(target, g.day, [
       { type: 'grayChar' },
       { type: 'role', c: 'g', role: 'doc' },
