@@ -1561,6 +1561,10 @@ function playMorningDeaths(gid, idx) {
     return;
   }
 
+  // 全員の死亡発表が完了したら newDeaths をクリア（夜移行時に死体が蘇生・帰宅するのを防止）
+  g.newDeaths = [];
+  g.morningDeathIdx = 0;
+
   if (checkGameOver()) {
     triggerToResult(gid);
     return;
@@ -1702,11 +1706,11 @@ function buildPlayerView(uid) {
   const aliveCount = g.players.filter(p => p.alive).length;
   const majorityNeeded = Math.floor(aliveCount / 2) + 1;
 
-  // ★ 夜フェーズ中・朝の移動中・ねずみ演出中は、昨晩の死亡者をまだ公開しない
-  // ★ morningDeaths に入ったら「現在発表中の死体（morningDeathIdx）」までを公開し、未発表の死体は隠す
+  // 夜の行動再生中・朝の移動中・ねずみ演出中のみ、昨晩の死亡者をまだ公開しない
+  const isNightAnim = (g.ph === 'night' && g.phaseTransition === 'nightAction');
   const unrevealedDeathIds = new Set();
   if (Array.isArray(g.newDeaths)) {
-    if (isNightPhaseOrAnim || g.phaseTransition === 'toDay' || g.phaseTransition === 'morningRat') {
+    if (isNightAnim || g.phaseTransition === 'toDay' || g.phaseTransition === 'morningRat') {
       g.newDeaths.forEach(d => unrevealedDeathIds.add(d.id));
     } else if (g.phaseTransition === 'morningDeaths') {
       g.newDeaths.slice((g.morningDeathIdx || 0) + 1).forEach(d => unrevealedDeathIds.add(d.id));
@@ -2143,6 +2147,9 @@ io.on('connection', (socket) => {
           ]);
         }
       }
+
+      g.newDeaths = [];
+      g.morningDeathIdx = 0;
 
       if (checkGameOver()) {
         triggerToResult(g.gid);
