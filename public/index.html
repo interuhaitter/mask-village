@@ -3242,7 +3242,7 @@
       if (isMovingEvent && moverId !== null && currentState && currentState.view) {
         const players = currentState.view.players || [];
         const n = players.length;
-        const actorIdx = players.findIndex(p => p.id === moverId);
+        const actorIdx = players.findIndex(p => String(p.id) === String(moverId));
         if (actorIdx >= 0 && n > 0) {
           const angle = (2 * Math.PI * actorIdx / n) - Math.PI / 2;
           const hLeft = 50 + ELLIPSE_CONFIG.houseRx * Math.cos(angle);
@@ -3601,7 +3601,7 @@
       }
 
       // 立体配置＆ドア開閉・窓明かり・キャラ移動更新
-      const housePositions = [];
+      const housePositions = new Map();
       const newlyDeadIds = new Set(
         (phaseTransition === 'morningDeaths' && Array.isArray(newDeaths))
           ? newDeaths.slice(morningDeathIdx).map(d => d.id)
@@ -3614,11 +3614,10 @@
 
       if (isNightAnim && activeNightEvent) {
         const ev = activeNightEvent;
-        // ★ 移動を伴うイベントのみ歩行させる（actor === target や self_act、bomb_blast は自宅前ウロウロを防止）
         if (ev.kind === 'trap_triggered') {
-          if (ev.visitorId !== undefined && ev.house !== undefined && ev.visitorId !== ev.house) {
-            activeNightActorId = ev.visitorId;
-            activeNightTargetId = ev.house;
+          if (ev.visitorId !== undefined && ev.house !== undefined && String(ev.visitorId) !== String(ev.house)) {
+            activeNightActorId = String(ev.visitorId);
+            activeNightTargetId = String(ev.house);
             if (nightSubStep === 0 || nightSubStep === 4) {
               openDoorHouseIds.add(ev.visitorId);
             }
@@ -3628,10 +3627,10 @@
           ev.kind !== 'bomb_blast' &&
           ev.actor !== undefined &&
           ev.target !== undefined &&
-          ev.actor !== ev.target
+          String(ev.actor) !== String(ev.target)
         ) {
-          activeNightActorId = ev.actor;
-          activeNightTargetId = ev.target;
+          activeNightActorId = String(ev.actor);
+          activeNightTargetId = String(ev.target);
           if (nightSubStep === 0 || nightSubStep === 4) {
             openDoorHouseIds.add(ev.actor);
           }
@@ -3656,7 +3655,7 @@
         const pTop = 50 + ELLIPSE_CONFIG.plazaRy * Math.sin(angle);
         const dLeft = 50 + ELLIPSE_CONFIG.deadRx * Math.cos(angle);
         const dTop = 50 + ELLIPSE_CONFIG.deadRy * Math.sin(angle);
-        housePositions[p.id] = {hLeft, hTop, pLeft, pTop, dLeft, dTop, depthScale, zBase};
+        housePositions.set(String(p.id), {hLeft, hTop, pLeft, pTop, dLeft, dTop, depthScale, zBase});
 
         const col = COLORS[p.color] || COLORS[0];
         const isMe = !view.isSpectator && (p.id === me.id);
@@ -3733,7 +3732,6 @@
         `;
 
         // キャラクター移動制御
-        // キャラクター移動制御
         const cDiv = document.getElementById(`char-${p.id}`);
         if (p.exiled && phaseTransition === 'exile') {
           cDiv.className = 'char-node exile-anim';
@@ -3771,12 +3769,12 @@
             targetY = hTop;
             extraClass = 'entering-house is-walking';
           } else if (isNight) {
-            if (isNightAnim && activeNightActorId === p.id && activeNightTargetId !== null) {
+            if (isNightAnim && activeNightActorId === String(p.id) && activeNightTargetId !== null) {
               // 被害者視点（anonymousActor）のときは灰色キャラクターで描画
               if (activeNightEvent && activeNightEvent.anonymousActor) {
                 renderCol = GRAY_COLOR;
               }
-              const tPos = housePositions[activeNightTargetId];
+              const tPos = housePositions.get(activeNightTargetId);
               // 相手の家の正面（少し中央寄り）を目的地にする
               const destX = tPos ? (tPos.hLeft * 0.85 + 50 * 0.15) : hLeft;
               const destY = tPos ? (tPos.hTop * 0.85 + 50 * 0.15) : hTop;
@@ -3871,8 +3869,8 @@
           prevMorningRatKey = currentFxKey;
           SoundFX.rat();
         }
-        const aPos = housePositions[rInfo.actor];
-        const tPos = housePositions[rInfo.target];
+        const aPos = housePositions.get(String(rInfo.actor));
+        const tPos = housePositions.get(String(rInfo.target));
         if (aPos && tPos) {
           const hx = aPos.pLeft * 0.25 + tPos.hLeft * 0.75;
           const hy = aPos.pTop * 0.25 + tPos.hTop * 0.75;
@@ -3890,7 +3888,7 @@
           prevMorningDeathKey = currentFxKey;
           SoundFX.death();
         }
-        const pos = housePositions[dInfo.id];
+        const pos = housePositions.get(String(dInfo.id));
         if (pos) {
           fxHtml = `
             <div class="death-reveal-popup" style="left:${pos.dLeft}%; top:${pos.dTop}%;">
@@ -3904,7 +3902,7 @@
         currentFxKey = `nightEv_${day}_${activeNightEventIdx}_step2`;
         if (ev.kind === 'bomb_blast' && Array.isArray(ev.targets)) {
           fxHtml = ev.targets.map(tid => {
-            const tPos = housePositions[tid];
+            const tPos = housePositions.get(String(tid));
             if (!tPos) return '';
             const wasKilled = (ev.killedTargets || []).includes(tid);
             return `
@@ -3918,8 +3916,8 @@
             `;
           }).join('');
         } else if (ev.kind === 'mag_cast') {
-          const tPos = housePositions[ev.target];
-          const aPos = housePositions[ev.actor];
+          const tPos = housePositions.get(String(ev.target));
+          const aPos = housePositions.get(String(ev.actor));
           const pos = ev.success ? tPos : aPos;
           if (pos) {
             fxHtml = `
@@ -3932,7 +3930,7 @@
             `;
           }
         } else if (ev.kind === 'mag_hit') {
-          const tPos = housePositions[ev.target];
+          const tPos = housePositions.get(String(ev.target));
           if (tPos) {
             fxHtml = `
               <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${tPos.hTop}%;">
@@ -3944,7 +3942,7 @@
             `;
           }
         } else if (ev.kind === 'shield_block') {
-          const tPos = housePositions[ev.target];
+          const tPos = housePositions.get(String(ev.target));
           if (tPos) {
             fxHtml = `
               <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${tPos.hTop}%;">
@@ -3953,7 +3951,7 @@
             `;
           }
         } else if (ev.kind === 'killed') {
-          const tPos = housePositions[ev.target];
+          const tPos = housePositions.get(String(ev.target));
           if (tPos) {
             const attackerIcon = ev.role
               ? renderRoleIcon(ev.camp || 'b', ev.role, 'sm', false)
@@ -3968,7 +3966,7 @@
             `;
           }
         } else if (ev.kind === 'revived') {
-          const tPos = housePositions[ev.target];
+          const tPos = housePositions.get(String(ev.target));
           if (tPos) {
             fxHtml = `
               <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${tPos.hTop}%;">
@@ -3980,7 +3978,7 @@
             `;
           }
         } else if (ev.kind === 'trap_place') {
-          const tPos = housePositions[ev.target];
+          const tPos = housePositions.get(String(ev.target));
           if (tPos) {
             fxHtml = `
               <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${tPos.hTop}%;">
@@ -3992,7 +3990,7 @@
             `;
           }
         } else if (ev.kind === 'trap_triggered') {
-          const tPos = housePositions[ev.house];
+          const tPos = housePositions.get(String(ev.house));
           if (tPos) {
             fxHtml = `
               <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${tPos.hTop}%;">
@@ -4004,7 +4002,7 @@
             `;
           }
         } else if (ev.kind === 'blocked_pol') {
-          const tPos = housePositions[ev.target];
+          const tPos = housePositions.get(String(ev.target));
           if (tPos) {
             fxHtml = `
               <div class="night-motion-fx" style="left:${tPos.hLeft}%; top:${tPos.hTop}%;">
@@ -4016,7 +4014,7 @@
             `;
           }
         } else if (ev.kind === 'self_act') {
-          const aPos = housePositions[ev.actor];
+          const aPos = housePositions.get(String(ev.actor));
           if (aPos) {
             fxHtml = `
               <div class="night-motion-fx" style="left:${aPos.hLeft}%; top:${aPos.hTop}%;">
@@ -4028,11 +4026,11 @@
             `;
           }
         } else if (ev.kind === 'act') {
-          const tPos = housePositions[ev.target];
+          const tPos = housePositions.get(String(ev.target));
           if (tPos) {
             if (ev.role === 'trk' && Array.isArray(ev.destIds) && ev.destIds.length > 0) {
               const prints = ev.destIds.map(did => {
-                const dPos = housePositions[did];
+                const dPos = housePositions.get(String(did));
                 if (!dPos) return '';
                 const steps = [0.22, 0.44, 0.66, 0.88];
                 return steps.map((st, si) => {
