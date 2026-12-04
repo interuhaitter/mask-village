@@ -177,19 +177,39 @@
     }
 
     @keyframes pulseCelestial {
-      from { transform: scale(1); }
-      to { transform: scale(1.06); }
+      from {
+        transform: scale(1);
+      }
+
+      to {
+        transform: scale(1.06);
+      }
     }
 
     @keyframes driftCloud {
-      0% { transform: translateX(-12px); }
-      50% { transform: translateX(22px); }
-      100% { transform: translateX(-12px); }
+      0% {
+        transform: translateX(-12px);
+      }
+
+      50% {
+        transform: translateX(22px);
+      }
+
+      100% {
+        transform: translateX(-12px);
+      }
     }
 
     @keyframes twinkleStar {
-      from { opacity: 0.25; transform: scale(0.8); }
-      to { opacity: 1; transform: scale(1.2); }
+      from {
+        opacity: 0.25;
+        transform: scale(0.8);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1.2);
+      }
     }
 
     .container {
@@ -207,7 +227,9 @@
       flex-direction: column;
     }
 
-    h1, h2, h3 {
+    h1,
+    h2,
+    h3 {
       margin: 0 0 10px;
     }
 
@@ -219,7 +241,9 @@
       border: 1px solid #2d3646;
     }
 
-    input, select, button {
+    input,
+    select,
+    button {
       font-size: 14px;
       padding: 8px 12px;
       border-radius: 8px;
@@ -275,15 +299,49 @@
       font-weight: bold;
     }
 
-    .c-g { background: rgba(46, 160, 67, 0.22); color: #56d364; border: 1px solid var(--g); }
-    .c-r { background: rgba(218, 54, 51, 0.22); color: #ff7b72; border: 1px solid var(--r); }
-    .c-b { background: rgba(56, 139, 253, 0.22); color: #79c0ff; border: 1px solid var(--b); }
-    .c-u { background: rgba(251, 191, 36, 0.22); color: #fbbf24; border: 1px solid #fbbf24; }
+    .c-g {
+      background: rgba(46, 160, 67, 0.22);
+      color: #56d364;
+      border: 1px solid var(--g);
+    }
 
-    body.is-day .c-g { background: rgba(46, 160, 67, 0.16); color: #166534; }
-    body.is-day .c-r { background: rgba(218, 54, 51, 0.16); color: #991b1b; }
-    body.is-day .c-b { background: rgba(56, 139, 253, 0.16); color: #1e40af; }
-    body.is-day .c-u { background: rgba(251, 191, 36, 0.2); color: #92400e; }
+    .c-r {
+      background: rgba(218, 54, 51, 0.22);
+      color: #ff7b72;
+      border: 1px solid var(--r);
+    }
+
+    .c-b {
+      background: rgba(56, 139, 253, 0.22);
+      color: #79c0ff;
+      border: 1px solid var(--b);
+    }
+
+    .c-u {
+      background: rgba(251, 191, 36, 0.22);
+      color: #fbbf24;
+      border: 1px solid #fbbf24;
+    }
+
+    body.is-day .c-g {
+      background: rgba(46, 160, 67, 0.16);
+      color: #166534;
+    }
+
+    body.is-day .c-r {
+      background: rgba(218, 54, 51, 0.16);
+      color: #991b1b;
+    }
+
+    body.is-day .c-b {
+      background: rgba(56, 139, 253, 0.16);
+      color: #1e40af;
+    }
+
+    body.is-day .c-u {
+      background: rgba(251, 191, 36, 0.2);
+      color: #92400e;
+    }
 
     .error {
       color: #ff7b72;
@@ -332,10 +390,21 @@
       animation: popTooltip 0.14s ease-out forwards;
     }
 
-    .role-tooltip.camp-g { border-color: #2ea043; }
-    .role-tooltip.camp-r { border-color: #da3633; }
-    .role-tooltip.camp-b { border-color: #388bfd; }
-    .role-tooltip.camp-u { border-color: #fbbf24; }
+    .role-tooltip.camp-g {
+      border-color: #2ea043;
+    }
+
+    .role-tooltip.camp-r {
+      border-color: #da3633;
+    }
+
+    .role-tooltip.camp-b {
+      border-color: #388bfd;
+    }
+
+    .role-tooltip.camp-u {
+      border-color: #fbbf24;
+    }
 
     .role-tooltip-head {
       display: flex;
@@ -357,8 +426,15 @@
     }
 
     @keyframes popTooltip {
-      from { opacity: 0; transform: translateY(-4px) scale(0.96); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+      from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.96);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
     }
 
     /* ゲーム開始時の役職ポップアップオーバーレイ */
@@ -387,9 +463,20 @@
       animation: popRoleReveal 0.8s cubic-bezier(0.18, 1.35, 0.4, 1) forwards;
     }
 
-    .role-reveal-card.camp-g { border-color: #2ea043; box-shadow: 0 0 40px rgba(46, 160, 67, 0.45); }
-    .role-reveal-card.camp-r { border-color: #da3633; box-shadow: 0 0 40px rgba(218, 54, 51, 0.45); }
-    .role-reveal-card.camp-b { border-color: #388bfd; box-shadow: 0 0 40px rgba(56, 139, 253, 0.45); }
+    .role-reveal-card.camp-g {
+      border-color: #2ea043;
+      box-shadow: 0 0 40px rgba(46, 160, 67, 0.45);
+    }
+
+    .role-reveal-card.camp-r {
+      border-color: #da3633;
+      box-shadow: 0 0 40px rgba(218, 54, 51, 0.45);
+    }
+
+    .role-reveal-card.camp-b {
+      border-color: #388bfd;
+      box-shadow: 0 0 40px rgba(56, 139, 253, 0.45);
+    }
 
     .role-reveal-lead {
       font-size: 18px;
@@ -416,13 +503,28 @@
       letter-spacing: 0.04em;
     }
 
-    .role-reveal-name.camp-g { color: #56d364; }
-    .role-reveal-name.camp-r { color: #ff7b72; }
-    .role-reveal-name.camp-b { color: #79c0ff; }
+    .role-reveal-name.camp-g {
+      color: #56d364;
+    }
+
+    .role-reveal-name.camp-r {
+      color: #ff7b72;
+    }
+
+    .role-reveal-name.camp-b {
+      color: #79c0ff;
+    }
 
     @keyframes popRoleReveal {
-      0% { opacity: 0; transform: scale(0.45) translateY(24px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
+      0% {
+        opacity: 0;
+        transform: scale(0.45) translateY(24px);
+      }
+
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
     }
 
     /* 画面右下フローティング統合ログ */
@@ -638,7 +740,7 @@
       overflow: hidden;
     }
 
-    .lobby-right-stack > .lobby-col {
+    .lobby-right-stack>.lobby-col {
       flex: 1;
       min-height: 0;
     }
@@ -656,9 +758,18 @@
       margin-bottom: 7px;
     }
 
-    .catalog-row.camp-border-g { border-color: rgba(46, 160, 67, 0.72); }
-    .catalog-row.camp-border-r { border-color: rgba(218, 54, 51, 0.72); }
-    .catalog-row.camp-border-b { border-color: rgba(56, 139, 253, 0.72); }
+    .catalog-row.camp-border-g {
+      border-color: rgba(46, 160, 67, 0.72);
+    }
+
+    .catalog-row.camp-border-r {
+      border-color: rgba(218, 54, 51, 0.72);
+    }
+
+    .catalog-row.camp-border-b {
+      border-color: rgba(56, 139, 253, 0.72);
+    }
+
     .catalog-row.camp-border-dual {
       border-color: rgba(46, 160, 67, 0.72);
       border-right-color: rgba(218, 54, 51, 0.72);
@@ -739,9 +850,17 @@
       margin-bottom: 6px;
     }
 
-    .comp-item-row.camp-border-g { border-color: rgba(46, 160, 67, 0.78); }
-    .comp-item-row.camp-border-r { border-color: rgba(218, 54, 51, 0.78); }
-    .comp-item-row.camp-border-b { border-color: rgba(56, 139, 253, 0.78); }
+    .comp-item-row.camp-border-g {
+      border-color: rgba(46, 160, 67, 0.78);
+    }
+
+    .comp-item-row.camp-border-r {
+      border-color: rgba(218, 54, 51, 0.78);
+    }
+
+    .comp-item-row.camp-border-b {
+      border-color: rgba(56, 139, 253, 0.78);
+    }
 
     .color-grid-compact {
       display: grid;
@@ -749,8 +868,13 @@
       gap: 5px;
     }
 
-    .color-grid-compact .color-chip { padding: 4px 2px; }
-    .color-grid-compact .color-chip span { font-size: 10px; }
+    .color-grid-compact .color-chip {
+      padding: 4px 2px;
+    }
+
+    .color-grid-compact .color-chip span {
+      font-size: 10px;
+    }
 
     .setting-box {
       background: #121722;
@@ -887,16 +1011,52 @@
       position: relative;
     }
 
-    .role-sq-icon.xs { width: 20px; height: 20px; border-radius: 5px; border-width: 1.8px; }
-    .role-sq-icon.sm { width: 26px; height: 26px; border-radius: 7px; }
-    .role-sq-icon.bar { width: 32px; height: 32px; border-radius: 8px; border-width: 2.2px; }
-    .role-sq-icon.lg { width: 68px; height: 68px; border-radius: 16px; border-width: 3.5px; }
-    
-    .role-sq-icon.camp-g { border: 2.5px solid #2ea043; }
-    .role-sq-icon.camp-r { border: 2.5px solid #da3633; }
-    .role-sq-icon.camp-b { border: 2.5px solid #388bfd; }
-    .role-sq-icon.camp-u { border: 2.5px solid #fbbf24; }
-    .role-sq-icon.camp-n { border: 2.5px solid #64748b; }
+    .role-sq-icon.xs {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      border-width: 1.8px;
+    }
+
+    .role-sq-icon.sm {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+    }
+
+    .role-sq-icon.bar {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border-width: 2.2px;
+    }
+
+    .role-sq-icon.lg {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      border-width: 3.5px;
+    }
+
+    .role-sq-icon.camp-g {
+      border: 2.5px solid #2ea043;
+    }
+
+    .role-sq-icon.camp-r {
+      border: 2.5px solid #da3633;
+    }
+
+    .role-sq-icon.camp-b {
+      border: 2.5px solid #388bfd;
+    }
+
+    .role-sq-icon.camp-u {
+      border: 2.5px solid #fbbf24;
+    }
+
+    .role-sq-icon.camp-n {
+      border: 2.5px solid #64748b;
+    }
 
     .role-sq-icon.xs.camp-g,
     .role-sq-icon.xs.camp-r,
@@ -1007,9 +1167,9 @@
       overflow: hidden;
       /* ★ transform-origin も transition に含めてカクつきを解消 */
       transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1),
-                  transform-origin 0.95s cubic-bezier(0.22, 1, 0.36, 1),
-                  background 0.8s ease,
-                  border-color 0.8s ease;
+        transform-origin 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+        background 0.8s ease,
+        border-color 0.8s ease;
       transform-origin: 50% 50%;
       will-change: transform, transform-origin;
     }
@@ -1248,8 +1408,13 @@
       transition: background 0.45s ease, box-shadow 0.45s ease, border-color 0.45s ease;
     }
 
-    .house-window.win-left { left: 5px; }
-    .house-window.win-right { right: 5px; }
+    .house-window.win-left {
+      left: 5px;
+    }
+
+    .house-window.win-right {
+      right: 5px;
+    }
 
     /* 夜の窓明かり（生存者が在宅している夜、暖かく灯る） */
     .village-wrap.night-mode .house-node:not(.dead):not(.bombed).window-lit .house-window {
@@ -1267,9 +1432,17 @@
     }
 
     @keyframes windowFlicker {
-      0% { opacity: 0.88; }
-      50% { opacity: 1; }
-      100% { opacity: 0.92; }
+      0% {
+        opacity: 0.88;
+      }
+
+      50% {
+        opacity: 1;
+      }
+
+      100% {
+        opacity: 0.92;
+      }
     }
 
     /* ドア枠＆開閉する扉 */
@@ -1365,9 +1538,20 @@
     }
 
     @keyframes riseSmoke {
-      0% { opacity: 0.2; transform: translate(-50%, 4px) scale(0.8); }
-      50% { opacity: 0.85; transform: translate(-45%, -6px) scale(1.1); }
-      100% { opacity: 0; transform: translate(-55%, -16px) scale(1.3); }
+      0% {
+        opacity: 0.2;
+        transform: translate(-50%, 4px) scale(0.8);
+      }
+
+      50% {
+        opacity: 0.85;
+        transform: translate(-45%, -6px) scale(1.1);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(-55%, -16px) scale(1.3);
+      }
     }
 
     .house-name {
@@ -1391,12 +1575,35 @@
       border-color: #2d3748;
     }
 
-    .house-node.is-me .house-name { border-color: #16a34a; color: #15803d; }
-    .village-wrap.night-mode .house-node.is-me .house-name { border-color: var(--g); color: #7ee787; }
-    .house-node.is-mate .house-name { border-color: #dc2626; color: #b91c1c; }
-    .village-wrap.night-mode .house-node.is-mate .house-name { border-color: var(--r); color: #ffa198; }
-    .house-node.is-known-b .house-name { border-color: #2563eb; color: #1d4ed8; }
-    .village-wrap.night-mode .house-node.is-known-b .house-name { border-color: var(--b); color: #79c0ff; }
+    .house-node.is-me .house-name {
+      border-color: #16a34a;
+      color: #15803d;
+    }
+
+    .village-wrap.night-mode .house-node.is-me .house-name {
+      border-color: var(--g);
+      color: #7ee787;
+    }
+
+    .house-node.is-mate .house-name {
+      border-color: #dc2626;
+      color: #b91c1c;
+    }
+
+    .village-wrap.night-mode .house-node.is-mate .house-name {
+      border-color: var(--r);
+      color: #ffa198;
+    }
+
+    .house-node.is-known-b .house-name {
+      border-color: #2563eb;
+      color: #1d4ed8;
+    }
+
+    .village-wrap.night-mode .house-node.is-known-b .house-name {
+      border-color: var(--b);
+      color: #79c0ff;
+    }
 
     .house-sub {
       font-size: 10px;
@@ -1406,7 +1613,9 @@
       margin-top: 1px;
     }
 
-    .village-wrap.night-mode .house-sub { color: var(--muted); }
+    .village-wrap.night-mode .house-sub {
+      color: var(--muted);
+    }
 
     .house-dead-reveal {
       display: inline-flex;
@@ -1478,7 +1687,8 @@
         opacity 0.4s ease 2.95s,
         transform 0.4s ease 2.95s;
     }
-.char-node.night-entering-door {
+
+    .char-node.night-entering-door {
       opacity: 0;
       transform: translate(-50%, -50%) scale(0.26);
       pointer-events: none;
@@ -1555,20 +1765,41 @@
     }
 
     @keyframes walkBodyBob {
-      0% { transform: translateY(0px) rotate(-3deg); }
-      100% { transform: translateY(-4.5px) rotate(4deg); }
+      0% {
+        transform: translateY(0px) rotate(-3deg);
+      }
+
+      100% {
+        transform: translateY(-4.5px) rotate(4deg);
+      }
     }
 
     @keyframes walkFootLeft {
-      0% { transform: translate(-3px, -5px) rotate(-18deg); }
-      50% { transform: translate(4px, 0px) rotate(12deg); }
-      100% { transform: translate(-3px, -5px) rotate(-18deg); }
+      0% {
+        transform: translate(-3px, -5px) rotate(-18deg);
+      }
+
+      50% {
+        transform: translate(4px, 0px) rotate(12deg);
+      }
+
+      100% {
+        transform: translate(-3px, -5px) rotate(-18deg);
+      }
     }
 
     @keyframes walkFootRight {
-      0% { transform: translate(4px, 0px) rotate(12deg); }
-      50% { transform: translate(-3px, -5px) rotate(-18deg); }
-      100% { transform: translate(4px, 0px) rotate(12deg); }
+      0% {
+        transform: translate(4px, 0px) rotate(12deg);
+      }
+
+      50% {
+        transform: translate(-3px, -5px) rotate(-18deg);
+      }
+
+      100% {
+        transform: translate(4px, 0px) rotate(12deg);
+      }
     }
 
     .char-node.inside-house {
@@ -1577,12 +1808,18 @@
       pointer-events: none;
     }
 
-    .char-node.is-dead { cursor: default; }
+    .char-node.is-dead {
+      cursor: default;
+    }
+
     .char-node.is-dead:not(.is-ash) .char-sprite {
       transform: rotate(90deg);
       filter: grayscale(0.45) brightness(0.75);
     }
-    .char-node.is-dead .char-tag { display: none; }
+
+    .char-node.is-dead .char-tag {
+      display: none;
+    }
 
     .char-tag {
       font-size: 10px;
@@ -1606,11 +1843,40 @@
     }
 
     @keyframes exileThreeStep {
-      0% { left: var(--sx); top: var(--sy); transform: translate(-50%, -50%) scale(1.1) rotate(0deg); opacity: 1; }
-      24% { left: 50%; top: 52%; transform: translate(-50%, -50%) scale(1.34) rotate(0deg); opacity: 1; }
-      68% { left: 50%; top: 52%; transform: translate(-50%, -50%) scale(1.34) rotate(0deg); opacity: 1; }
-      75% { left: 50%; top: 52%; transform: translate(-50%, -50%) scale(1.34) rotate(-25deg); opacity: 1; }
-      100% { left: 135%; top: -35%; transform: translate(-50%, -50%) scale(0.25) rotate(1260deg); opacity: 0; }
+      0% {
+        left: var(--sx);
+        top: var(--sy);
+        transform: translate(-50%, -50%) scale(1.1) rotate(0deg);
+        opacity: 1;
+      }
+
+      24% {
+        left: 50%;
+        top: 52%;
+        transform: translate(-50%, -50%) scale(1.34) rotate(0deg);
+        opacity: 1;
+      }
+
+      68% {
+        left: 50%;
+        top: 52%;
+        transform: translate(-50%, -50%) scale(1.34) rotate(0deg);
+        opacity: 1;
+      }
+
+      75% {
+        left: 50%;
+        top: 52%;
+        transform: translate(-50%, -50%) scale(1.34) rotate(-25deg);
+        opacity: 1;
+      }
+
+      100% {
+        left: 135%;
+        top: -35%;
+        transform: translate(-50%, -50%) scale(0.25) rotate(1260deg);
+        opacity: 0;
+      }
     }
 
     .exile-role-popup {
@@ -1634,9 +1900,24 @@
     }
 
     @keyframes exilePopupFade {
-      0%, 21% { opacity: 0; transform: translate(-50%, -40%) scale(0.6); }
-      28%, 68% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
-      76%, 100% { opacity: 0; transform: translate(-50%, -60%) scale(0.8); }
+
+      0%,
+      21% {
+        opacity: 0;
+        transform: translate(-50%, -40%) scale(0.6);
+      }
+
+      28%,
+      68% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.06);
+      }
+
+      76%,
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -60%) scale(0.8);
+      }
     }
 
     .death-reveal-popup {
@@ -1658,9 +1939,23 @@
     }
 
     @keyframes popDeathRole {
-      0%, 22% { opacity: 0; transform: translate(-50%, -105%) scale(0.5); }
-      34%, 88% { opacity: 1; transform: translate(-50%, -128%) scale(1.06); }
-      100% { opacity: 0; transform: translate(-50%, -138%) scale(0.9); }
+
+      0%,
+      22% {
+        opacity: 0;
+        transform: translate(-50%, -105%) scale(0.5);
+      }
+
+      34%,
+      88% {
+        opacity: 1;
+        transform: translate(-50%, -128%) scale(1.06);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -138%) scale(0.9);
+      }
     }
 
     .rat-point-svg {
@@ -1680,7 +1975,9 @@
     }
 
     @keyframes dashFlow {
-      to { stroke-dashoffset: -8.6; }
+      to {
+        stroke-dashoffset: -8.6;
+      }
     }
 
     .rat-point-hand {
@@ -1694,8 +1991,13 @@
     }
 
     @keyframes pointPulse {
-      from { transform: translate(-50%, -50%) scale(0.95); }
-      to { transform: translate(-50%, -50%) scale(1.25); }
+      from {
+        transform: translate(-50%, -50%) scale(0.95);
+      }
+
+      to {
+        transform: translate(-50%, -50%) scale(1.25);
+      }
     }
 
     .tracker-footprint {
@@ -1709,8 +2011,15 @@
     }
 
     @keyframes popFootprint {
-      from { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
-      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      from {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.3);
+      }
+
+      to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
     }
 
     .bomb-blast-fx {
@@ -1731,11 +2040,30 @@
     }
 
     @keyframes bombBlastAnim {
-      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
-      20% { opacity: 1; transform: translate(-50%, -50%) scale(1.35); }
-      45% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
-      85% { opacity: 1; transform: translate(-50%, -55%) scale(1.2); }
-      100% { opacity: 0; transform: translate(-50%, -65%) scale(0.9); }
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.2);
+      }
+
+      20% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.35);
+      }
+
+      45% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.1);
+      }
+
+      85% {
+        opacity: 1;
+        transform: translate(-50%, -55%) scale(1.2);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -65%) scale(0.9);
+      }
     }
 
     .night-motion-fx {
@@ -1785,26 +2113,65 @@
     }
 
     @keyframes breakLeft {
-      0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
-      35% { transform: translate(0, 0) rotate(0deg) scale(1.15); opacity: 1; }
-      100% { transform: translate(-22px, 16px) rotate(-36deg) scale(0.8); opacity: 0; }
+      0% {
+        transform: translate(0, 0) rotate(0deg) scale(1);
+        opacity: 1;
+      }
+
+      35% {
+        transform: translate(0, 0) rotate(0deg) scale(1.15);
+        opacity: 1;
+      }
+
+      100% {
+        transform: translate(-22px, 16px) rotate(-36deg) scale(0.8);
+        opacity: 0;
+      }
     }
 
     @keyframes breakRight {
-      0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
-      35% { transform: translate(0, 0) rotate(0deg) scale(1.15); opacity: 1; }
-      100% { transform: translate(22px, 16px) rotate(36deg) scale(0.8); opacity: 0; }
+      0% {
+        transform: translate(0, 0) rotate(0deg) scale(1);
+        opacity: 1;
+      }
+
+      35% {
+        transform: translate(0, 0) rotate(0deg) scale(1.15);
+        opacity: 1;
+      }
+
+      100% {
+        transform: translate(22px, 16px) rotate(36deg) scale(0.8);
+        opacity: 0;
+      }
     }
 
     @keyframes popMotionFx {
-      0% { opacity: 0; transform: translate(-50%, -85%) scale(0.5); }
-      16% { opacity: 1; transform: translate(-50%, -118%) scale(1.08); }
-      86% { opacity: 1; transform: translate(-50%, -122%) scale(1); }
-      100% { opacity: 0; transform: translate(-50%, -132%) scale(0.88); }
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -85%) scale(0.5);
+      }
+
+      16% {
+        opacity: 1;
+        transform: translate(-50%, -118%) scale(1.08);
+      }
+
+      86% {
+        opacity: 1;
+        transform: translate(-50%, -122%) scale(1);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -132%) scale(0.88);
+      }
     }
 
     /* リザルト画面 */
-    .result-screen { animation: fadeInScene 0.6s ease forwards; }
+    .result-screen {
+      animation: fadeInScene 0.6s ease forwards;
+    }
 
     .result-banner {
       text-align: center;
@@ -1868,8 +2235,15 @@
     }
 
     @keyframes fadeInScene {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
 
     /* モーダル */
@@ -1916,35 +2290,141 @@
       color: #eef2f7;
     }
 
-    .guess-grid button.guess-g { background: rgba(46, 160, 67, 0.16); border: 2px solid #2ea043; }
-    .guess-grid button.guess-r { background: rgba(218, 54, 51, 0.16); border: 2px solid #da3633; }
-    .guess-grid button.guess-b { background: rgba(56, 139, 253, 0.16); border: 2px solid #388bfd; }
+    .guess-grid button.guess-g {
+      background: rgba(46, 160, 67, 0.16);
+      border: 2px solid #2ea043;
+    }
+
+    .guess-grid button.guess-r {
+      background: rgba(218, 54, 51, 0.16);
+      border: 2px solid #da3633;
+    }
+
+    .guess-grid button.guess-b {
+      background: rgba(56, 139, 253, 0.16);
+      border: 2px solid #388bfd;
+    }
 
     @media (max-width: 560px) {
-      .village-wrap { width: 96vw; height: min(68dvh, 460px); }
-      .house-node { width: 64px; }
-      .house-graphic { width: 44px; height: 36px; }
-      .house-ground-shadow { width: 46px; height: 10px; }
-      .house-roof { border-left-width: 24px; border-right-width: 24px; border-bottom-width: 15px; left: -2px; }
-      .house-body { width: 36px; height: 21px; }
-      .house-window { width: 6px; height: 6px; top: 4px; }
-      .house-window.win-left { left: 3px; }
-      .house-window.win-right { right: 3px; }
-      .house-door-frame { width: 10px; height: 13px; }
-      .house-icon-overlay { font-size: 12px; top: -5px; right: -6px; }
-      .vote-pill { font-size: 9px; padding: 0 5px; }
-      .house-name { font-size: 9px; padding: 1px 4px; }
-      .house-sub { font-size: 8px; }
-      .village-center { width: 30%; min-width: 104px; padding: 5px; border-radius: 12px; }
-      .phase-label { font-size: 12px; }
-      .progress-label { font-size: 9px; margin-bottom: 2px; }
-      .skip-count-pill { font-size: 9px; padding: 0 6px; }
-      .center-actions button { padding: 4px 4px; font-size: 10px; }
-      .char-node { width: 42px; }
-      .char-node .char-sprite svg { width: 38px; height: 38px; }
-      .char-tag { font-size: 8px; max-width: 54px; }
-      .floating-log-panel { width: 240px; right: 8px; bottom: 8px; }
-      .log-box { max-height: 150px; }
+      .village-wrap {
+        width: 96vw;
+        height: min(68dvh, 460px);
+      }
+
+      .house-node {
+        width: 64px;
+      }
+
+      .house-graphic {
+        width: 44px;
+        height: 36px;
+      }
+
+      .house-ground-shadow {
+        width: 46px;
+        height: 10px;
+      }
+
+      .house-roof {
+        border-left-width: 24px;
+        border-right-width: 24px;
+        border-bottom-width: 15px;
+        left: -2px;
+      }
+
+      .house-body {
+        width: 36px;
+        height: 21px;
+      }
+
+      .house-window {
+        width: 6px;
+        height: 6px;
+        top: 4px;
+      }
+
+      .house-window.win-left {
+        left: 3px;
+      }
+
+      .house-window.win-right {
+        right: 3px;
+      }
+
+      .house-door-frame {
+        width: 10px;
+        height: 13px;
+      }
+
+      .house-icon-overlay {
+        font-size: 12px;
+        top: -5px;
+        right: -6px;
+      }
+
+      .vote-pill {
+        font-size: 9px;
+        padding: 0 5px;
+      }
+
+      .house-name {
+        font-size: 9px;
+        padding: 1px 4px;
+      }
+
+      .house-sub {
+        font-size: 8px;
+      }
+
+      .village-center {
+        width: 30%;
+        min-width: 104px;
+        padding: 5px;
+        border-radius: 12px;
+      }
+
+      .phase-label {
+        font-size: 12px;
+      }
+
+      .progress-label {
+        font-size: 9px;
+        margin-bottom: 2px;
+      }
+
+      .skip-count-pill {
+        font-size: 9px;
+        padding: 0 6px;
+      }
+
+      .center-actions button {
+        padding: 4px 4px;
+        font-size: 10px;
+      }
+
+      .char-node {
+        width: 42px;
+      }
+
+      .char-node .char-sprite svg {
+        width: 38px;
+        height: 38px;
+      }
+
+      .char-tag {
+        font-size: 8px;
+        max-width: 54px;
+      }
+
+      .floating-log-panel {
+        width: 240px;
+        right: 8px;
+        bottom: 8px;
+      }
+
+      .log-box {
+        max-height: 150px;
+      }
     }
   </style>
 </head>
@@ -1982,9 +2462,10 @@
     <div id="topTitleRow" class="row" style="justify-content:space-between; margin-bottom:6px;">
       <h1 style="font-size:18px; margin:0;">🎭 Mask Village</h1>
       <div style="display:flex; gap:6px; align-items:center;">
-        <button id="muteBtn" class="secondary" style="padding:4px 10px; font-size:12px;"
-          onclick="toggleMute()">🔊 SE ON</button>
-        <button id="skipMorningBtn" class="secondary hidden" style="padding:4px 10px; font-size:12px; border-color:#fbbf24; color:#fbbf24;"
+        <button id="muteBtn" class="secondary" style="padding:4px 10px; font-size:12px;" onclick="toggleMute()">🔊 SE
+          ON</button>
+        <button id="skipMorningBtn" class="secondary hidden"
+          style="padding:4px 10px; font-size:12px; border-color:#fbbf24; color:#fbbf24;"
           onclick="skipMorningTransition()">⏭ 演出スキップ</button>
         <button id="forceBtn" class="secondary hidden" style="padding:4px 10px; font-size:12px;"
           onclick="forceAdvance()">強制進行（ホスト）</button>
@@ -2156,7 +2637,8 @@
         <h2 id="resultWinnerTitle"></h2>
         <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">👑 が勝利プレイヤーです</div>
         <button id="resultBackBtn" class="hidden" onclick="backToLobby()">ロビーに戻る</button>
-        <div id="resultWaitHostText" class="hidden" style="font-size:12px; color:var(--muted);">ホストがロビーに戻るのを待っています...</div>
+        <div id="resultWaitHostText" class="hidden" style="font-size:12px; color:var(--muted);">ホストがロビーに戻るのを待っています...
+        </div>
       </div>
 
       <div class="card">
@@ -2221,7 +2703,7 @@
           if (AudioCtx) ctx = new AudioCtx();
         }
         if (ctx && ctx.state === 'suspended') {
-          ctx.resume().catch(() => {});
+          ctx.resume().catch(() => { });
         }
         return ctx;
       }
@@ -2301,15 +2783,15 @@
           tone(330, 'triangle', 0.00, 0.28, 0.12);
           tone(440, 'triangle', 0.10, 0.28, 0.12);
           tone(554, 'triangle', 0.20, 0.32, 0.13);
-          tone(659, 'sine',     0.30, 0.55, 0.15);
+          tone(659, 'sine', 0.30, 0.55, 0.15);
         },
         morning() {
-          tone(880,  'sine', 0.00, 0.12, 0.09, 1174);
+          tone(880, 'sine', 0.00, 0.12, 0.09, 1174);
           tone(1318, 'sine', 0.13, 0.14, 0.09, 1046);
           tone(1174, 'sine', 0.28, 0.18, 0.10, 1567);
         },
         night() {
-          tone(440, 'sine',     0.00, 0.45, 0.09, 293);
+          tone(440, 'sine', 0.00, 0.45, 0.09, 293);
           tone(293, 'triangle', 0.22, 0.55, 0.08, 220);
         },
         death() {
@@ -2345,7 +2827,7 @@
         },
         shield() {
           tone(520, 'triangle', 0.00, 0.12, 0.12, 1040);
-          tone(1040, 'sine',    0.08, 0.28, 0.12, 1320);
+          tone(1040, 'sine', 0.08, 0.28, 0.12, 1320);
         },
         victory() {
           const notes = [523.25, 659.25, 783.99, 1046.50];
@@ -2354,7 +2836,7 @@
       };
     })();
 
-    document.addEventListener('pointerdown', () => SoundFX.unlock(), { once: true });
+    document.addEventListener('pointerdown', () => SoundFX.unlock(), {once: true});
 
     function updateMuteButtonUI() {
       const btn = document.getElementById('muteBtn');
@@ -2554,7 +3036,7 @@
     }
 
     function clearNightPlayback() {
-      if (nightPlaybackTimer) { clearInterval(nightPlaybackTimer); nightPlaybackTimer = null; }
+      if (nightPlaybackTimer) {clearInterval(nightPlaybackTimer); nightPlaybackTimer = null;}
       clearNightSubTimers();
       activeNightEvent = null;
       activeNightEventIdx = -1;
@@ -3134,8 +3616,8 @@
       });
     }
 
-    function transferHost(targetUid) { SoundFX.click(); socket.emit('transferHost', targetUid); }
-    function kickUser(targetUid) { SoundFX.click(); socket.emit('kickUser', targetUid); }
+    function transferHost(targetUid) {SoundFX.click(); socket.emit('transferHost', targetUid);}
+    function kickUser(targetUid) {SoundFX.click(); socket.emit('kickUser', targetUid);}
 
     function selectColor(colorId) {
       SoundFX.click();
@@ -3156,10 +3638,10 @@
       socket.emit('updateConfig', {totalPlayers: slots.length, slots});
     }
 
-    function startGame() { SoundFX.click(); socket.emit('startGame'); }
-    function skipMorningTransition() { SoundFX.click(); socket.emit('skipMorningTransition'); }
-    function forceAdvance() { SoundFX.click(); socket.emit('forceAdvance'); }
-    function backToLobby() { SoundFX.click(); socket.emit('backToLobby'); }
+    function startGame() {SoundFX.click(); socket.emit('startGame');}
+    function skipMorningTransition() {SoundFX.click(); socket.emit('skipMorningTransition');}
+    function forceAdvance() {SoundFX.click(); socket.emit('forceAdvance');}
+    function backToLobby() {SoundFX.click(); socket.emit('backToLobby');}
 
     function renderResult(state, isHost) {
       const {view, meta} = state;
@@ -3222,7 +3704,7 @@
     }
 
     // 夜の歩行＆アクション再生管理（1イベント = PHASE_TIMERS.nightEvent = 8200ms）
-    function startNightEventSteps(ev, idx) {
+    function startNightEventSteps(ev, idx, skipRender = false) {
       clearNightSubTimers();
       activeNightEvent = ev;
       activeNightEventIdx = idx;
@@ -3230,7 +3712,7 @@
 
       const isMovingEvent = ev && (
         (ev.kind === 'trap_triggered' && ev.visitorId !== undefined && ev.house !== undefined && String(ev.visitorId) !== String(ev.house)) ||
-        (ev.kind !== 'self_act' && ev.kind !== 'bomb_blast' && ev.kind !== 'trap_triggered' && ev.actor !== undefined && ev.target !== undefined && String(ev.actor) !== String(ev.target))
+        (ev.kind !== 'self_act' && ev.kind !== 'bomb_blast' && ev.actor !== undefined && ev.target !== undefined && String(ev.actor) !== String(ev.target))
       );
       const moverId = isMovingEvent
         ? (ev.kind === 'trap_triggered' ? ev.visitorId : ev.actor)
@@ -3259,7 +3741,7 @@
       if (isMovingEvent) {
         SoundFX.doorOpen();
       }
-      if (currentState) renderGame(currentState, currentState.hostUid === uid);
+      if (!skipRender && currentState) renderGame(currentState, currentState.hostUid === uid);
 
       // 250ms: 相手の家へ向かって歩行開始
       nightSubTimers.push(setTimeout(() => {
@@ -3268,7 +3750,7 @@
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
       }, 250));
 
-      // 2700ms: 相手の家に到着してアクション発動＋効果音（足踏み停止）
+      // 2700ms: 相手の家に到着して能力発動＋効果音（足踏み停止）
       nightSubTimers.push(setTimeout(() => {
         if (activeNightEventIdx !== idx) return;
         nightSubStep = 2;
@@ -3321,12 +3803,12 @@
       if (!events.length) return;
 
       let idx = 0;
-      startNightEventSteps(events[0], 0);
+      startNightEventSteps(events[0], 0, true);
 
       nightPlaybackTimer = setInterval(() => {
         idx++;
         if (idx < events.length) {
-          startNightEventSteps(events[idx], idx);
+          startNightEventSteps(events[idx], idx, false);
         } else {
           clearInterval(nightPlaybackTimer);
           nightPlaybackTimer = null;
@@ -3597,7 +4079,24 @@
       }
 
       // 立体配置＆ドア開閉・窓明かり・キャラ移動更新
+      // 先に全員分の座標を確定させる（インデックス順による未定義参照を防止）
+      // 立体配置＆ドア開閉・窓明かり・キャラ移動更新
       const housePositions = new Map();
+      players.forEach((p, i) => {
+        const angle = (2 * Math.PI * i / n) - Math.PI / 2;
+        const depthRatio = (Math.sin(angle) + 1) / 2;
+        const depthScale = (ELLIPSE_CONFIG.minScale + depthRatio * (ELLIPSE_CONFIG.maxScale - ELLIPSE_CONFIG.minScale)).toFixed(3);
+        const zBase = Math.round(10 + depthRatio * 18);
+
+        const hLeft = 50 + ELLIPSE_CONFIG.houseRx * Math.cos(angle);
+        const hTop = 50 + ELLIPSE_CONFIG.houseRy * Math.sin(angle);
+        const pLeft = 50 + ELLIPSE_CONFIG.plazaRx * Math.cos(angle);
+        const pTop = 50 + ELLIPSE_CONFIG.plazaRy * Math.sin(angle);
+        const dLeft = 50 + ELLIPSE_CONFIG.deadRx * Math.cos(angle);
+        const dTop = 50 + ELLIPSE_CONFIG.deadRy * Math.sin(angle);
+        housePositions.set(String(p.id), {hLeft, hTop, pLeft, pTop, dLeft, dTop, depthScale, zBase});
+      });
+
       const newlyDeadIds = new Set(
         (phaseTransition === 'morningDeaths' && Array.isArray(newDeaths))
           ? newDeaths.slice(morningDeathIdx).map(d => d.id)
@@ -3639,20 +4138,8 @@
         });
       }
 
-      players.forEach((p, i) => {
-        const angle = (2 * Math.PI * i / n) - Math.PI / 2;
-        const depthRatio = (Math.sin(angle) + 1) / 2;
-        const depthScale = (ELLIPSE_CONFIG.minScale + depthRatio * (ELLIPSE_CONFIG.maxScale - ELLIPSE_CONFIG.minScale)).toFixed(3);
-        const zBase = Math.round(10 + depthRatio * 18);
-
-        const hLeft = 50 + ELLIPSE_CONFIG.houseRx * Math.cos(angle);
-        const hTop = 50 + ELLIPSE_CONFIG.houseRy * Math.sin(angle);
-        const pLeft = 50 + ELLIPSE_CONFIG.plazaRx * Math.cos(angle);
-        const pTop = 50 + ELLIPSE_CONFIG.plazaRy * Math.sin(angle);
-        const dLeft = 50 + ELLIPSE_CONFIG.deadRx * Math.cos(angle);
-        const dTop = 50 + ELLIPSE_CONFIG.deadRy * Math.sin(angle);
-        housePositions.set(String(p.id), {hLeft, hTop, pLeft, pTop, dLeft, dTop, depthScale, zBase});
-
+      players.forEach((p) => {
+        const {hLeft, hTop, pLeft, pTop, dLeft, dTop, depthScale, zBase} = housePositions.get(String(p.id));
         const col = COLORS[p.color] || COLORS[0];
         const isMe = !view.isSpectator && (p.id === me.id);
         const isSelectedTarget = (ph === 'day' && myVote === p.id) || (ph === 'night' && myNightAction && myNightAction.t === p.id);
@@ -3833,7 +4320,7 @@
             <div class="char-sprite">${renderCharacterSvg(renderCol, !p.alive, 48, p.isAsh)}</div>
             <div class="char-tag">${escapeHtml(p.name)}</div>
           `;
-        }     
+        }
       });
 
       if (phaseTransition === 'toDay') {
