@@ -1504,12 +1504,12 @@
    .char-node.night-acting {
       opacity: 1;
       transform: translate(-50%, -50%) scale(var(--depth-scale, 1));
-      transition: left 2.3s cubic-bezier(0.25, 0.08, 0.38, 0.98),
-        top 2.3s cubic-bezier(0.25, 0.08, 0.38, 0.98),
+      transition: left 2.2s cubic-bezier(0.25, 0.08, 0.38, 0.98),
+        top 2.2s cubic-bezier(0.25, 0.08, 0.38, 0.98),
         opacity 0.3s ease,
         transform 0.4s ease !important;
       z-index: 44 !important;
-    }
+   }
 
     .char-node.night-step-out {
       opacity: 1;
@@ -3229,39 +3229,50 @@
       activeNightEventIdx = idx;
       nightSubStep = 0;
 
-      // 連続イベント再生時の座標ズレ防止：アクターを自分の玄関座標へトランジションなしでスナップ配置
-      if (ev && ev.actor !== undefined && currentState && currentState.view) {
+      // 移動を伴うイベントかどうかを判定
+      const isMovingEvent = ev && (
+        (ev.kind === 'trap_triggered' && ev.visitorId !== undefined && ev.house !== undefined && ev.visitorId !== ev.house) ||
+        (ev.kind !== 'self_act' && ev.kind !== 'bomb_blast' && ev.kind !== 'trap_triggered' && ev.actor !== undefined && ev.target !== undefined && ev.actor !== ev.target)
+      );
+      const moverId = isMovingEvent
+        ? (ev.kind === 'trap_triggered' ? ev.visitorId : ev.actor)
+        : null;
+
+      // 連続イベント再生時の座標ズレ防止：移動するキャラのみ自宅の玄関座標へスナップ配置
+      if (isMovingEvent && moverId !== null && currentState && currentState.view) {
         const players = currentState.view.players || [];
         const n = players.length;
-        const actorIdx = players.findIndex(p => p.id === ev.actor);
+        const actorIdx = players.findIndex(p => p.id === moverId);
         if (actorIdx >= 0 && n > 0) {
           const angle = (2 * Math.PI * actorIdx / n) - Math.PI / 2;
           const hLeft = 50 + ELLIPSE_CONFIG.houseRx * Math.cos(angle);
           const hTop = 50 + ELLIPSE_CONFIG.houseRy * Math.sin(angle);
-          const charEl = document.getElementById(`char-${ev.actor}`);
+          const charEl = document.getElementById(`char-${moverId}`);
           if (charEl) {
             charEl.className = 'char-node inside-house no-transition';
             charEl.style.left = hLeft + '%';
             charEl.style.top = hTop + '%';
-            charLastX.set(ev.actor, hLeft);
+            charLastX.set(moverId, hLeft);
             void charEl.offsetWidth; // 強制リフローで座標確定
             charEl.classList.remove('no-transition');
           }
         }
       }
 
-      // 0ms: 往路出発（ドアが開く音）
-      SoundFX.doorOpen();
+      // 0ms: ドアが開く（移動イベント時のみドア音を鳴らす）
+      if (isMovingEvent) {
+        SoundFX.doorOpen();
+      }
       if (currentState) renderGame(currentState, currentState.hostUid === uid);
 
-      // 350ms: 歩行開始
+      // 250ms: 相手の家へ向かって歩行開始
       nightSubTimers.push(setTimeout(() => {
         if (activeNightEventIdx !== idx) return;
         nightSubStep = 1;
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
-      }, 350));
+      }, 250));
 
-      // 2700ms: アクション発動＋効果音
+      // 2700ms: 相手の家に到着してアクション発動＋効果音（足踏み停止）
       nightSubTimers.push(setTimeout(() => {
         if (activeNightEventIdx !== idx) return;
         nightSubStep = 2;
@@ -3286,20 +3297,22 @@
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
       }, 2700));
 
-      // 4600ms: 復路出発
+      // 4600ms: 自分の家へ向かって復路出発
       nightSubTimers.push(setTimeout(() => {
         if (activeNightEventIdx !== idx) return;
         nightSubStep = 3;
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
       }, 4600));
 
-      // 6500ms: 帰宅入室（ドアが開く音）
+      // 6800ms: 帰宅入室（ドアが開く音）
       nightSubTimers.push(setTimeout(() => {
         if (activeNightEventIdx !== idx) return;
         nightSubStep = 4;
-        SoundFX.doorOpen();
+        if (isMovingEvent) {
+          SoundFX.doorOpen();
+        }
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
-      }, 6500));
+      }, 6800));
     }
 
     function ensureNightPlayback(view) {
@@ -3764,28 +3777,35 @@
                 renderCol = GRAY_COLOR;
               }
               const tPos = housePositions[activeNightTargetId];
-              const destX = tPos ? (tPos.hLeft * 0.86 + 50 * 0.14) : hLeft;
-              const destY = tPos ? (tPos.hTop * 0.86 + 50 * 0.14) : hTop;
-              const stepOutX = hLeft * 0.88 + 50 * 0.12;
-              const stepOutY = hTop * 0.88 + 50 * 0.12;
+              // 相手の家の正面（少し中央寄り）を目的地にする
+              const destX = tPos ? (tPos.hLeft * 0.85 + 50 * 0.15) : hLeft;
+              const destY = tPos ? (tPos.hTop * 0.85 + 50 * 0.15) : hTop;
+              // 自宅の玄関前座標
+              const homeDoorX = hLeft * 0.92 + 50 * 0.08;
+              const homeDoorY = hTop * 0.92 + 50 * 0.08;
 
               if (nightSubStep === 0) {
-                targetX = stepOutX;
-                targetY = stepOutY;
+                // 0ms: 自宅ドアが開き、玄関前に姿を現す（まだ歩かない）
+                targetX = homeDoorX;
+                targetY = homeDoorY;
                 extraClass = 'night-step-out';
               } else if (nightSubStep === 1) {
+                // 250ms〜2700ms: 相手の家に向かって歩きながら移動
                 targetX = destX;
                 targetY = destY;
                 extraClass = 'night-acting is-walking';
               } else if (nightSubStep === 2) {
+                // 2700ms〜4600ms: 相手の家の前で立ち止まって能力発動
                 targetX = destX;
                 targetY = destY;
                 extraClass = 'night-acting';
               } else if (nightSubStep === 3) {
-                targetX = stepOutX;
-                targetY = stepOutY;
+                // 4600ms〜6800ms: 自宅の玄関前まで歩いて帰る
+                targetX = homeDoorX;
+                targetY = homeDoorY;
                 extraClass = 'night-returning is-walking';
               } else {
+                // 6800ms〜: 自宅の中に入って消える
                 targetX = hLeft;
                 targetY = hTop;
                 extraClass = 'night-entering-door';
