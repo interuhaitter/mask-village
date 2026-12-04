@@ -1808,12 +1808,25 @@
       pointer-events: none;
     }
 
-    .char-node.is-dead {
-      cursor: default;
+    .char-node.exiled-gone {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transition: none !important;
     }
 
-    .char-node.is-dead:not(.is-ash) .char-sprite {
+    .char-node.is-dead {
+      cursor: default;
+      transition: none !important;
+    }
+
+    .char-node.is-dead.is-collapsing:not(.is-ash) .char-sprite {
       animation: charCollapseSlow 1.15s cubic-bezier(0.45, 0.05, 0.85, 0.25) forwards;
+    }
+
+    .char-node.is-dead.is-collapsed:not(.is-ash) .char-sprite {
+      animation: none !important;
+      transform: scaleX(var(--facing, 1)) rotate(90deg);
+      filter: grayscale(0.45) brightness(0.75);
     }
 
     @keyframes charCollapseSlow {
@@ -3045,6 +3058,8 @@
     const invHouseResults = new Map();
     const charLastX = new Map();
     const charFacing = new Map();
+    const collapsedDeadIds = new Set();
+    const collapsingDeadIds = new Set();
     let dayWalkStopTimer = null;
     let revealedBombedHouses = new Set();
 
@@ -3342,6 +3357,8 @@
         charFacing.clear();
         invHouseResults.clear();
         revealedBombedHouses.clear();
+        collapsedDeadIds.clear();
+        collapsingDeadIds.clear();
         clearNightPlayback();
         closeModal();
         document.getElementById('roleRevealOverlay').classList.add('hidden');
@@ -3730,6 +3747,7 @@
     }
 
     // 夜の歩行＆アクション再生管理（1イベント = PHASE_TIMERS.nightEvent = 8200ms）
+    // 夜の歩行＆アクション再生管理（1イベント = PHASE_TIMERS.nightEvent = 8200ms）
     function startNightEventSteps(ev, idx, skipRender = false) {
       clearNightSubTimers();
       activeNightEvent = ev;
@@ -3744,24 +3762,34 @@
         ? (ev.kind === 'trap_triggered' ? ev.visitorId : ev.actor)
         : null;
 
-      // まず自宅の座標にトランジションなしでスナップ配置
-      // まず出発地点（来客なら中央50%,50%、それ以外は自宅）にトランジションなしでスナップ配置
+      // まず出発地点（匿名演出なら専用キャラ#char-anonを中央50%,50%、それ以外は実キャラを自宅）にスナップ配置
       if (isMovingEvent && moverId !== null && currentState && currentState.view) {
         const isAnon = !!(ev && ev.anonymousActor);
-        const players = currentState.view.players || [];
-        const n = players.length;
-        const actorIdx = players.findIndex(p => String(p.id) === String(moverId));
-        if (actorIdx >= 0 && n > 0) {
-          const angle = (2 * Math.PI * actorIdx / n) - Math.PI / 2;
-          const snapLeft = isAnon ? 50 : (50 + ELLIPSE_CONFIG.houseRx * Math.cos(angle));
-          const snapTop = isAnon ? 50 : (50 + ELLIPSE_CONFIG.houseRy * Math.sin(angle));
-          const charEl = document.getElementById(`char-${moverId}`);
-          if (charEl) {
-            charEl.className = 'char-node inside-house no-transition';
-            charEl.style.left = snapLeft + '%';
-            charEl.style.top = snapTop + '%';
-            charLastX.set(moverId, snapLeft);
-            void charEl.offsetWidth;
+        if (isAnon) {
+          const anonEl = document.getElementById('char-anon');
+          if (anonEl) {
+            anonEl.className = 'char-node inside-house no-transition';
+            anonEl.style.left = '50%';
+            anonEl.style.top = '50%';
+            charLastX.set('anon', 50);
+            void anonEl.offsetWidth;
+          }
+        } else {
+          const players = currentState.view.players || [];
+          const n = players.length;
+          const actorIdx = players.findIndex(p => String(p.id) === String(moverId));
+          if (actorIdx >= 0 && n > 0) {
+            const angle = (2 * Math.PI * actorIdx / n) - Math.PI / 2;
+            const snapLeft = 50 + ELLIPSE_CONFIG.houseRx * Math.cos(angle);
+            const snapTop = 50 + ELLIPSE_CONFIG.houseRy * Math.sin(angle);
+            const charEl = document.getElementById(`char-${moverId}`);
+            if (charEl) {
+              charEl.className = 'char-node inside-house no-transition';
+              charEl.style.left = snapLeft + '%';
+              charEl.style.top = snapTop + '%';
+              charLastX.set(moverId, snapLeft);
+              void charEl.offsetWidth;
+            }
           }
         }
       }
@@ -3803,7 +3831,7 @@
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
       }, 2700));
 
-      // 4600ms: 自分の家へ向かって復路出発
+      // 4600ms: 出発地点へ向かって復路出発
       nightSubTimers.push(setTimeout(() => {
         if (activeNightEventIdx !== idx) return;
         nightSubStep = 3;
@@ -3856,12 +3884,17 @@
       lastRoleBarSig = '';
       charLastX.clear();
       charFacing.clear();
+      collapsedDeadIds.clear();
+      collapsingDeadIds.clear();
       invHouseResults.clear();
       revealedBombedHouses.clear();
 
-      // リロード・途中観戦時に既に爆破済みの家を即座に反映
+      // リロード・途中観戦時に既に爆破済みの家・既に倒れ終わっている死体を同期
       (view.players || []).forEach(p => {
         if (p.bombed) revealedBombedHouses.add(p.id);
+        if (!p.alive && !p.exiled) {
+          collapsedDeadIds.add(p.id);
+        }
       });
 
       const housesLayer = document.getElementById('housesLayer');
@@ -3883,8 +3916,20 @@
         cDiv.onclick = () => onHouseClick(p.id);
         charsLayer.appendChild(cDiv);
       });
-    }
 
+      // 匿名演出専用の灰色キャラクターノード（実際のプレイヤーとは完全に分離）
+      const anonDiv = document.createElement('div');
+      anonDiv.id = 'char-anon';
+      anonDiv.className = 'char-node inside-house no-transition';
+      anonDiv.style.left = '50%';
+      anonDiv.style.top = '50%';
+      anonDiv.innerHTML = `
+        <div class="char-ground-shadow"></div>
+        <div class="char-sprite">${renderCharacterSvg(GRAY_COLOR, false, 48, false)}</div>
+        <div class="char-tag">誰か</div>
+      `;
+      charsLayer.appendChild(anonDiv);
+    }
     function renderGame(state, isHost) {
       const {view, meta, progress, phaseTransition, submitted, myNightAction} = state;
       if (!view) return;
@@ -4265,7 +4310,6 @@
           ${subHtml}
           ${invIconsHtml}
         `;
-
         // キャラクター移動制御
         const cDiv = document.getElementById(`char-${p.id}`);
         if (p.exiled && phaseTransition === 'exile') {
@@ -4274,65 +4318,90 @@
           cDiv.style.setProperty('--sy', pTop + '%');
           cDiv.style.zIndex = 46;
           cDiv.style.setProperty('--depth-scale', depthScale);
-          cDiv.innerHTML = `
-            <div class="char-ground-shadow"></div>
-            <div class="char-sprite">${renderCharacterSvg(col, false, 48, false)}</div>
-            <div class="char-tag">${escapeHtml(p.name)}</div>
-          `;
+          if (cDiv.dataset.renderState !== 'exiling') {
+            cDiv.dataset.renderState = 'exiling';
+            cDiv.innerHTML = `
+              <div class="char-ground-shadow"></div>
+              <div class="char-sprite">${renderCharacterSvg(col, false, 48, false)}</div>
+              <div class="char-tag">${escapeHtml(p.name)}</div>
+            `;
+          }
         } else if (p.exiled) {
-          cDiv.className = 'char-node inside-house no-transition';
+          // 追放済みの人は夜になっても家に戻らず非表示のまま
+          cDiv.className = 'char-node exiled-gone';
           cDiv.style.left = hLeft + '%';
           cDiv.style.top = hTop + '%';
-          cDiv.innerHTML = '';
+          if (cDiv.dataset.renderState !== 'exiled_gone') {
+            cDiv.dataset.renderState = 'exiled_gone';
+            cDiv.innerHTML = '';
+          }
         } else if (isUnannouncedDead) {
           // 夜に死んだ人は朝の発表順が来るまで家から出てこない
           cDiv.className = 'char-node inside-house no-transition';
           cDiv.style.left = hLeft + '%';
           cDiv.style.top = hTop + '%';
-          cDiv.innerHTML = '';
+          if (cDiv.dataset.renderState !== 'unannounced_dead') {
+            cDiv.dataset.renderState = 'unannounced_dead';
+            cDiv.innerHTML = '';
+          }
         } else if (!p.alive || p.id === currentAnnouncedDeathId) {
-          // 既に死亡済みの人は夜になっても家に戻らず、常に死体位置に留まる
-          cDiv.className = `char-node ${p.isAsh ? 'is-dead is-ash no-transition' : 'is-dead no-transition'}`;
+          // 役職公開と同時に1回だけ倒れるアニメーションを再生し、その後はずっと倒れっぱなし
+          if (!collapsedDeadIds.has(p.id) && !collapsingDeadIds.has(p.id)) {
+            collapsingDeadIds.add(p.id);
+            const deadPid = p.id;
+            setTimeout(() => {
+              collapsingDeadIds.delete(deadPid);
+              collapsedDeadIds.add(deadPid);
+              const el = document.getElementById(`char-${deadPid}`);
+              if (el && el.classList.contains('is-collapsing')) {
+                el.classList.remove('is-collapsing');
+                el.classList.add('is-collapsed');
+              }
+            }, 1200);
+          }
+
+          const collapseStateClass = collapsingDeadIds.has(p.id) ? 'is-collapsing' : 'is-collapsed';
+          cDiv.className = `char-node is-dead ${p.isAsh ? 'is-ash' : collapseStateClass}`;
           cDiv.style.left = dLeft + '%';
           cDiv.style.top = dTop + '%';
           cDiv.style.zIndex = zBase + 1;
           cDiv.style.setProperty('--depth-scale', depthScale);
           cDiv.style.setProperty('--facing', charFacing.get(p.id) || 1);
-          cDiv.innerHTML = `
-            <div class="char-ground-shadow"></div>
-            <div class="char-sprite">${renderCharacterSvg(col, true, 48, p.isAsh)}</div>
-            <div class="char-tag">${escapeHtml(p.name)}</div>
-          `;
+
+          const deadSig = `dead_${p.isAsh ? 'ash' : 'body'}_${p.color}_${p.name}`;
+          if (cDiv.dataset.renderState !== deadSig) {
+            cDiv.dataset.renderState = deadSig;
+            cDiv.innerHTML = `
+              <div class="char-ground-shadow"></div>
+              <div class="char-sprite">${renderCharacterSvg(col, true, 48, p.isAsh)}</div>
+              <div class="char-tag">${escapeHtml(p.name)}</div>
+            `;
+          }
         } else if (p.hiddenInHouse) {
-          cDiv.className = 'char-node inside-house';
+          cDiv.className = 'char-node inside-house no-transition';
           cDiv.style.left = hLeft + '%';
           cDiv.style.top = hTop + '%';
-          cDiv.innerHTML = '';
+          if (cDiv.dataset.renderState !== 'hidden_house') {
+            cDiv.dataset.renderState = 'hidden_house';
+            cDiv.innerHTML = '';
+          }
         } else {
           let targetX = pLeft;
           let targetY = pTop;
           let extraClass = '';
-          let renderCol = col;
-          let displayName = escapeHtml(p.name);
 
           if (phaseTransition === 'toNight') {
             targetX = hLeft;
             targetY = hTop;
             extraClass = 'entering-house is-walking';
           } else if (isNight) {
-            if (isNightAnim && activeNightActorId === String(p.id) && activeNightTargetId !== null) {
-              // 来客視点（anonymousActor）のときは灰色キャラ＆名前を「誰か」にして中央から出発・帰還
-              if (isAnonVisitEvent) {
-                renderCol = GRAY_COLOR;
-                displayName = '誰か';
-              }
+            // 匿名演出（isAnonVisitEvent）の時は実キャラは動かさず自宅に待機させる
+            if (isNightAnim && !isAnonVisitEvent && activeNightActorId === String(p.id) && activeNightTargetId !== null) {
               const tPos = housePositions.get(activeNightTargetId);
               const destX = tPos ? (tPos.hLeft * 0.85 + 50 * 0.15) : hLeft;
               const destY = tPos ? (tPos.hTop * 0.85 + 50 * 0.15) : hTop;
-              const startDoorX = isAnonVisitEvent ? 50 : (hLeft * 0.92 + 50 * 0.08);
-              const startDoorY = isAnonVisitEvent ? 50 : (hTop * 0.92 + 50 * 0.08);
-              const endHideX = isAnonVisitEvent ? 50 : hLeft;
-              const endHideY = isAnonVisitEvent ? 50 : hTop;
+              const startDoorX = hLeft * 0.92 + 50 * 0.08;
+              const startDoorY = hTop * 0.92 + 50 * 0.08;
 
               if (nightSubStep === 0) {
                 targetX = startDoorX;
@@ -4344,7 +4413,6 @@
                 extraClass = 'night-acting is-walking';
               } else if (nightSubStep === 2) {
                 if (isDoctorVisitEvent && tPos) {
-                  // ドクターは相手の家の中に入る
                   targetX = tPos.hLeft;
                   targetY = tPos.hTop;
                   extraClass = 'night-entering-door';
@@ -4358,8 +4426,8 @@
                 targetY = startDoorY;
                 extraClass = 'night-returning is-walking';
               } else {
-                targetX = endHideX;
-                targetY = endHideY;
+                targetX = hLeft;
+                targetY = hTop;
                 extraClass = 'night-entering-door';
               }
             } else {
@@ -4386,13 +4454,77 @@
           cDiv.style.zIndex = zBase + 2;
           cDiv.style.setProperty('--depth-scale', depthScale);
           cDiv.style.setProperty('--facing', facing);
-          cDiv.innerHTML = `
-            <div class="char-ground-shadow"></div>
-            <div class="char-sprite">${renderCharacterSvg(renderCol, false, 48, false)}</div>
-            <div class="char-tag">${displayName}</div>
-          `;
+
+          const aliveSig = `alive_${p.color}_${p.name}`;
+          if (cDiv.dataset.renderState !== aliveSig) {
+            cDiv.dataset.renderState = aliveSig;
+            cDiv.innerHTML = `
+              <div class="char-ground-shadow"></div>
+              <div class="char-sprite">${renderCharacterSvg(col, false, 48, false)}</div>
+              <div class="char-tag">${escapeHtml(p.name)}</div>
+            `;
+          }
         }
       });
+
+      // 匿名専用キャラクター（#char-anon）の制御
+      const anonDiv = document.getElementById('char-anon');
+      if (anonDiv) {
+        if (isNight && isNightAnim && isAnonVisitEvent && activeNightTargetId !== null) {
+          const tPos = housePositions.get(activeNightTargetId);
+          const destX = tPos ? (tPos.hLeft * 0.85 + 50 * 0.15) : 50;
+          const destY = tPos ? (tPos.hTop * 0.85 + 50 * 0.15) : 50;
+          let aX = 50;
+          let aY = 50;
+          let aClass = '';
+
+          if (nightSubStep === 0) {
+            aX = 50;
+            aY = 50;
+            aClass = 'night-step-out';
+          } else if (nightSubStep === 1) {
+            aX = destX;
+            aY = destY;
+            aClass = 'night-acting is-walking';
+          } else if (nightSubStep === 2) {
+            if (isDoctorVisitEvent && tPos) {
+              aX = tPos.hLeft;
+              aY = tPos.hTop;
+              aClass = 'night-entering-door';
+            } else {
+              aX = destX;
+              aY = destY;
+              aClass = 'night-acting';
+            }
+          } else if (nightSubStep === 3) {
+            aX = 50;
+            aY = 50;
+            aClass = 'night-returning is-walking';
+          } else {
+            aX = 50;
+            aY = 50;
+            aClass = 'night-entering-door';
+          }
+
+          const prevAnonX = charLastX.get('anon');
+          if (prevAnonX !== undefined && Math.abs(aX - prevAnonX) > 0.3) {
+            charFacing.set('anon', aX < prevAnonX ? -1 : 1);
+          }
+          charLastX.set('anon', aX);
+          const anonFacing = charFacing.get('anon') || 1;
+
+          anonDiv.className = `char-node ${aClass}`;
+          anonDiv.style.left = aX + '%';
+          anonDiv.style.top = aY + '%';
+          anonDiv.style.zIndex = 44;
+          anonDiv.style.setProperty('--depth-scale', '1');
+          anonDiv.style.setProperty('--facing', anonFacing);
+        } else {
+          anonDiv.className = 'char-node inside-house no-transition';
+          anonDiv.style.left = '50%';
+          anonDiv.style.top = '50%';
+        }
+      }
 
       // 演出レイヤー（fxLayer）
       const fxLayer = document.getElementById('fxLayer');

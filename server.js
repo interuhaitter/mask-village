@@ -1048,8 +1048,9 @@ function resolveNightPhase() {
         kind: 'blocked_pol', actor: actor.id, target: target.id, anonymousActor: true
       }) - 1;
       queuePrivateLog(target, g.day, [
+        { type: 'grayChar' },
         { type: 'role', c: 'g', role: 'pol' },
-        { type: 'mark', val: 'fail' }
+        { type: 'char', id: target.id }
       ], blkIdx);
       continue;
     }
@@ -1289,8 +1290,8 @@ function resolveNightPhase() {
     if (!actor.alive) return;
     const r = actor.er;
     if (r === 'inv') {
-      const allPool = [
-        ...G.map(x => ({ c: 'g', role: x })),
+      const greenPool = G.map(x => ({ c: 'g', role: x }));
+      const nonGreenPool = [
         ...R.map(x => ({ c: 'r', role: x })),
         ...R_SHARED.map(x => ({ c: 'r', role: x })),
         ...B.map(x => ({ c: 'b', role: x }))
@@ -1303,12 +1304,17 @@ function resolveNightPhase() {
       } else {
         realChoice = { c: target.rc, role: target.trueRole };
       }
-      const decoyPool = allPool.filter(x => !(x.c === realChoice.c && x.role === realChoice.role));
-      const decoy1 = rand(decoyPool);
-      const decoy2 = rand(decoyPool.filter(x => !(x.c === decoy1.c && x.role === decoy1.role))) || decoy1;
-      const choiceIcons = isFool
-        ? shuffle([decoy1, decoy2])
-        : shuffle([realChoice, decoy1]);
+
+      let choiceIcons;
+      if (isFool) {
+        const gDecoy = rand(greenPool.filter(x => !(x.c === realChoice.c && x.role === realChoice.role))) || rand(greenPool);
+        const ngDecoy = rand(nonGreenPool.filter(x => !(x.c === realChoice.c && x.role === realChoice.role))) || rand(nonGreenPool);
+        choiceIcons = shuffle([gDecoy, ngDecoy]);
+      } else {
+        const oppositePool = (realChoice.c === 'g') ? nonGreenPool : greenPool;
+        const decoy = rand(oppositePool);
+        choiceIcons = shuffle([realChoice, decoy]);
+      }
 
       const evIdx = actor.nightEvents.push({
         kind: 'act', actor: actor.id, target: target.id, role: 'inv', camp: actor.camp, result: 'ok', choiceIcons
