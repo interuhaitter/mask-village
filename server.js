@@ -861,54 +861,6 @@ function resolveNightPhase() {
     dInfo.kills.push(info);
   };
 
-    const kIdx = actor.nightEvents.push({
-      kind: 'act',
-      actor: actor.id,
-      target: target.id,
-      role: info.isImpostorKill ? '' : info.role,
-      camp: info.isImpostorKill ? 'n' : info.camp,
-      isKill: true,
-      result: 'ok'
-    }) - 1;
-    const killerIcon = info.isImpostorKill
-      ? { type: 'skull' }
-      : { type: 'role', c: info.camp, role: info.role };
-    queuePrivateLog(actor, g.day, [
-      killerIcon,
-      { type: 'char', id: target.id },
-      { type: 'mark', val: 'ok' }
-    ], kIdx);
-
-    const tKillIdx = target.nightEvents.push({
-      kind: 'killed',
-      target: target.id,
-      role: info.isImpostorKill ? '' : info.role,
-      camp: info.isImpostorKill ? 'n' : info.camp
-    }) - 1;
-    queuePrivateLog(target, g.day, [
-      { type: 'grayChar' },
-      killerIcon,
-      { type: 'char', id: target.id }
-    ], tKillIdx);
-
-    const dInfo = getDeathInfo(target.id);
-    if (docSavedTargets.has(target.id)) {
-      // ドクター治療済みの対象への後から来た通常攻撃も防御
-      const tRevIdx = target.nightEvents.push({
-        kind: 'revived', target: target.id, saved: true
-      }) - 1;
-      queuePrivateLog(target, g.day, [
-        { type: 'grayChar' },
-        { type: 'role', c: 'g', role: 'doc' },
-        { type: 'char', id: target.id }
-      ], tRevIdx);
-      return;
-    }
-
-    dInfo.dead = true;
-    dInfo.kills.push(info);
-  };
-
   // 全生存プレイヤーを速度順（同速ランダム）でソートして順番に解決
   const orderedActors = g.players
     .filter(p => aliveAtNightStart.has(p.id))
@@ -1719,10 +1671,6 @@ function buildPlayerView(uid) {
       nightEvents: []
     };
   }
-
-  const { tally, skipCount } = getVoteTally(g);
-  const aliveCount = g.players.filter(p => p.alive).length;
-  const majorityNeeded = Math.floor(aliveCount / 2) + 1;
 
   // seq による厳密な時系列ソート保証
   const timeline = [...g.publicLogs, ...(mePlayer.privateLogs || [])].sort((a, b) => {
