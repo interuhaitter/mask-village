@@ -949,9 +949,9 @@ function resolveNightPhase() {
           { type: 'mark', val: 'ok' }
         ], magEvIdx);
 
-        if (target.shieldActive) {
+       if (target.shieldActive) {
           const shIdx = target.nightEvents.push({
-            kind: 'shield_block', target: target.id, role: 'mag', camp: 'b'
+            kind: 'shield_block', actor: actor.id, target: target.id, role: 'mag', camp: 'b'
           }) - 1;
           queuePrivateLog(target, g.day, [
             { type: 'role', c: 'b', role: 'sur' },
@@ -963,7 +963,7 @@ function resolveNightPhase() {
           dInfo.dead = true;
           dInfo.uncurable = true;
           const tMagIdx = target.nightEvents.push({
-            kind: 'mag_hit', target: target.id
+            kind: 'mag_hit', actor: actor.id, target: target.id
           }) - 1;
           queuePrivateLog(target, g.day, [
             { type: 'grayChar' },
@@ -976,8 +976,9 @@ function resolveNightPhase() {
         selfD.dead = true;
         selfD.uncurable = true;
         actor.isAsh = true;
+        // ★ 失敗時は自分の家で灰になるため self_act 扱いにして自宅前ウロウロを防ぐ
         const evIdx1 = actor.nightEvents.push({
-          kind: 'mag_cast', actor: actor.id, target: target.id, success: false
+          kind: 'mag_cast', actor: actor.id, target: actor.id, success: false
         }) - 1;
         queuePrivateLog(actor, g.day, [
           { type: 'role', c: 'b', role: 'mag' },
@@ -1041,7 +1042,7 @@ function resolveNightPhase() {
       ], evIdx);
 
       const blkIdx = target.nightEvents.push({
-        kind: 'blocked_pol', target: target.id
+        kind: 'blocked_pol', actor: actor.id, target: target.id
       }) - 1;
       queuePrivateLog(target, g.day, [
         { type: 'role', c: 'g', role: 'pol' },
@@ -1065,7 +1066,7 @@ function resolveNightPhase() {
         tDeath.kills = [];
         savedNow = true;
         const tRevIdx = target.nightEvents.push({
-          kind: 'revived', target: target.id, saved: true
+          kind: 'revived', actor: actor.id, target: target.id, saved: true
         }) - 1;
         queuePrivateLog(target, g.day, [
           { type: 'grayChar' },
@@ -1680,8 +1681,8 @@ function buildPlayerView(uid) {
 
   // 途中観戦者は即座に全役職・爆破状態・夜の動きを閲覧可能
   // =========================================================================
-// server.js 修正③: buildPlayerView 内の票・死亡表示のタイミング制御
-// =========================================================================
+  // server.js 修正③: buildPlayerView 内の票・死亡表示のタイミング制御
+  // =========================================================================
   const isNightPhaseOrAnim = (g.ph === 'night' || g.phaseTransition === 'nightAction');
 
   // ★ 夜フェーズ・夜アニメーション中は挑発者の票を含む全投票数を隠す
@@ -1691,27 +1692,38 @@ function buildPlayerView(uid) {
   const aliveCount = g.players.filter(p => p.alive).length;
   const majorityNeeded = Math.floor(aliveCount / 2) + 1;
 
-  // ★ まだ朝の死体発見演出で公開されていない新規死亡者IDのセット
-  const hiddenNewDeathIds = new Set();
+  // ★ 夜フェーズ中・朝の移動中・ねずみ演出中は、昨晩の死亡者をまだ公開しない
+  // ★ morningDeaths に入ったら「現在発表中の死体（morningDeathIdx）」までを公開し、未発表の死体は隠す
+  const unrevealedDeathIds = new Set();
   if (Array.isArray(g.newDeaths)) {
     if (isNightPhaseOrAnim || g.phaseTransition === 'toDay' || g.phaseTransition === 'morningRat') {
-      g.newDeaths.forEach(d => hiddenNewDeathIds.add(d.id));
+      g.newDeaths.forEach(d => unrevealedDeathIds.add(d.id));
     } else if (g.phaseTransition === 'morningDeaths') {
-      // 現在発表中およびそれ以降の死体はまだ隠す（発表終了後に公開）
-      g.newDeaths.slice(g.morningDeathIdx || 0).forEach(d => hiddenNewDeathIds.add(d.id));
+      g.newDeaths.slice((g.morningDeathIdx || 0) + 1).forEach(d => unrevealedDeathIds.add(d.id));
     }
   }
 
-  const isNewlyDeadTonight = (!isMidGameSpectator && !mePlayer.alive && hiddenNewDeathIds.has(mePlayer.id));
+  // 夜〜朝の移動・ねずみ演出までは全体目線では生存扱いだが、朝（toDay / morningRat / morningDeaths）は家から出てこない
+  const isMorningBeforeReveal = (
+    g.phaseTransition === 'toDay' ||
+    g.phaseTransition === 'morningRat' ||
+    g.phaseTransition === 'morningDeaths'
+  );
+
+  const isNewlyDeadTonight = (!isMidGameSpectator && !mePlayer.alive && unrevealedDeathIds.has(mePlayer.id));
   const canSeeAllRoles = isMidGameSpectator || (!mePlayer.alive && !isNewlyDeadTonight);
   const spMode = g.specialMode || 'none';
 
   const playersView = g.players.map(p => {
     const isMate = (!isMidGameSpectator && mePlayer.rc === 'r' && p.rc === 'r' && p.id !== mePlayer.id);
-    // ★ 朝演出が来るまでは生存しているように見せる
-    const apparentAlive = hiddenNewDeathIds.has(p.id) ? true : p.alive;
-    const apparentRev = hiddenNewDeathIds.has(p.id) ? null : (p.rev || null);
-    const apparentIsAsh = hiddenNewDeathIds.has(p.id) ? false : p.isAsh;
+    const isUnrevealedDead = unrevealedDeathIds.has(p.id);
+
+    // 未発表の死者は全体目線ではまだ「死亡確定（deadアイコン・役職公開）」を出さない
+    const apparentAlive = isUnrevealedDead ? true : p.alive;
+    const apparentRev = isUnrevealedDead ? null : (p.rev || null);
+    const apparentIsAsh = isUnrevealedDead ? false : p.isAsh;
+    // ★ 未発表の死者が朝フェーズに入った場合、家の中から出てこないようにするフラグ
+    const hiddenInHouse = isUnrevealedDead && isMorningBeforeReveal;
 
     let knownFactionCamp = '';
     if (!isMidGameSpectator && p.id !== mePlayer.id) {
@@ -1743,6 +1755,7 @@ function buildPlayerView(uid) {
       name: p.name,
       color: p.color,
       alive: apparentAlive,
+      hiddenInHouse,
       exiled: !!p.exiled,
       isAsh: apparentIsAsh,
       bombed: p.bombed,
@@ -1800,8 +1813,8 @@ function buildPlayerView(uid) {
       id: mePlayer.id,
       name: mePlayer.name,
       color: mePlayer.color,
-      alive: hiddenNewDeathIds.has(mePlayer.id) ? true : mePlayer.alive,
-      isAsh: hiddenNewDeathIds.has(mePlayer.id) ? false : mePlayer.isAsh,
+      alive: unrevealedDeathIds.has(mePlayer.id) ? true : mePlayer.alive,
+      isAsh: unrevealedDeathIds.has(mePlayer.id) ? false : mePlayer.isAsh,
       camp: mePlayer.camp,
       rc: mePlayer.rc,
       er: mePlayer.er,

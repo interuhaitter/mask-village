@@ -889,8 +889,9 @@
 
     .role-sq-icon.xs { width: 20px; height: 20px; border-radius: 5px; border-width: 1.8px; }
     .role-sq-icon.sm { width: 26px; height: 26px; border-radius: 7px; }
+    .role-sq-icon.bar { width: 32px; height: 32px; border-radius: 8px; border-width: 2.2px; }
     .role-sq-icon.lg { width: 68px; height: 68px; border-radius: 16px; border-width: 3.5px; }
-
+    
     .role-sq-icon.camp-g { border: 2.5px solid #2ea043; }
     .role-sq-icon.camp-r { border: 2.5px solid #da3633; }
     .role-sq-icon.camp-b { border: 2.5px solid #388bfd; }
@@ -937,7 +938,15 @@
       align-items: center;
       justify-content: center;
       flex-wrap: wrap;
-      gap: 5px;
+      gap: 7px;
+    }
+
+    .role-bar-me-tag {
+      font-size: 10px;
+      font-weight: 800;
+      color: #d97706;
+      margin-top: 2px;
+      line-height: 1;
     }
 
     .role-bar-item {
@@ -2693,8 +2702,8 @@
       const key = (role === undefined || role === null) ? '' : role;
       const effectiveCamp = key === 'unknown' ? 'u' : camp;
       const svgInner = ROLE_SVGS[key] || ROLE_SVGS[''];
-      const cls = sizeMode === 'xs' ? 'xs' : (sizeMode === 'sm' ? 'sm' : (sizeMode === 'lg' ? 'lg' : ''));
-      const px = sizeMode === 'xs' ? 13 : (sizeMode === 'sm' ? 18 : (sizeMode === 'lg' ? 46 : 24));
+      const cls = ['xs', 'sm', 'bar', 'lg'].includes(sizeMode) ? sizeMode : '';
+      const px = sizeMode === 'xs' ? 13 : (sizeMode === 'sm' ? 18 : (sizeMode === 'bar' ? 22 : (sizeMode === 'lg' ? 46 : 24)));
       return `
         <span class="role-sq-icon camp-${effectiveCamp} ${cls} ${isMineSlot ? 'is-mine-slot' : ''}">
           <svg width="${px}" height="${px}" viewBox="0 0 32 32">${svgInner}</svg>
@@ -3484,7 +3493,7 @@
         thiefBanner.classList.add('hidden');
       }
 
-      // 役職構成バー
+      // 役職構成バー（サイズ拡大）
       const roleBarSig = JSON.stringify(roleBar);
       if (roleBarSig !== lastRoleBarSig) {
         lastRoleBarSig = roleBarSig;
@@ -3494,7 +3503,7 @@
                onmouseenter="onRoleIconEnter(this)"
                onmouseleave="onRoleIconLeave()"
                onclick="onRoleIconClick(event, this)">
-            ${renderRoleIcon(slot.c, slot.role, 'xs', slot.isMe)}
+            ${renderRoleIcon(slot.c, slot.role, 'bar', slot.isMe)}
             ${slot.isMe ? `<span class="role-bar-me-tag">自分</span>` : ''}
           </div>
         `).join('');
@@ -3585,17 +3594,26 @@
 
       if (isNightAnim && activeNightEvent) {
         const ev = activeNightEvent;
-        if (ev.actor !== undefined && ev.target !== undefined) {
+        // ★ 移動を伴うイベントのみ歩行させる（actor === target や self_act、bomb_blast は自宅前ウロウロを防止）
+        if (ev.kind === 'trap_triggered') {
+          if (ev.visitorId !== undefined && ev.house !== undefined && ev.visitorId !== ev.house) {
+            activeNightActorId = ev.visitorId;
+            activeNightTargetId = ev.house;
+            if (nightSubStep === 0 || nightSubStep === 4) {
+              openDoorHouseIds.add(ev.visitorId);
+            }
+          }
+        } else if (
+          ev.kind !== 'self_act' &&
+          ev.kind !== 'bomb_blast' &&
+          ev.actor !== undefined &&
+          ev.target !== undefined &&
+          ev.actor !== ev.target
+        ) {
           activeNightActorId = ev.actor;
           activeNightTargetId = ev.target;
           if (nightSubStep === 0 || nightSubStep === 4) {
             openDoorHouseIds.add(ev.actor);
-          }
-        } else if (ev.kind === 'trap_triggered') {
-          activeNightActorId = ev.visitorId;
-          activeNightTargetId = ev.house;
-          if (nightSubStep === 0 || nightSubStep === 4) {
-            openDoorHouseIds.add(ev.visitorId);
           }
         }
       }
@@ -3707,7 +3725,8 @@
             <div class="char-sprite">${renderCharacterSvg(col, false, 48, false)}</div>
             <div class="char-tag">${escapeHtml(p.name)}</div>
           `;
-        } else if (p.exiled) {
+        } else if (p.exiled || p.hiddenInHouse) {
+          // ★ 追放済み、または「昨晩死亡したがまだ朝に発表されていない人」は家の中から出てこない
           cDiv.className = 'char-node inside-house';
           cDiv.style.left = hLeft + '%';
           cDiv.style.top = hTop + '%';
@@ -3783,7 +3802,7 @@
             <div class="char-sprite">${renderCharacterSvg(col, !p.alive, 48, p.isAsh)}</div>
             <div class="char-tag">${escapeHtml(p.name)}</div>
           `;
-        }
+        }          
       });
 
       if (phaseTransition === 'toDay') {
