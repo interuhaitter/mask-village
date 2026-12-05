@@ -1174,7 +1174,7 @@
 
     /* 夜の行動演出中はカメラも歩行に合わせてゆったり追従 */
     .village-wrap.night-cam {
-      transition: transform 2.1s cubic-bezier(0.25, 0.1, 0.25, 1),
+      transition: transform 1.45s cubic-bezier(0.25, 0.1, 0.25, 1),
         background 0.8s ease,
         border-color 0.8s ease;
     }
@@ -4050,7 +4050,6 @@
       } else {
         clearMorningRatPlayback();
       }
-
       // ズーム演出（朝の死体発見・ねずみ指さし・夜のキャラクター行動追従）
       let focusX = 50;
       let focusY = 50;
@@ -4075,7 +4074,7 @@
           const ty = 50 + ELLIPSE_CONFIG.houseRy * Math.sin(tAng);
           focusX = (50 + tx) / 2;
           focusY = (50 + ty) / 2;
-          zoomScale = 1.32;
+          zoomScale = 1.35;
         }
       } else if (isNightAnim && activeNightEvent) {
         const ev = activeNightEvent;
@@ -4100,16 +4099,16 @@
             if (pt) {sx += pt.x; sy += pt.y; cnt++;}
           });
           if (cnt > 0) {
-            focusX = 50 + ((sx / cnt) - 50) * 0.72;
-            focusY = 50 + ((sy / cnt) - 50) * 0.72;
-            zoomScale = cnt === 1 ? 1.24 : 1.15;
+            focusX = 50 + ((sx / cnt) - 50) * 0.85;
+            focusY = 50 + ((sy / cnt) - 50) * 0.85;
+            zoomScale = cnt === 1 ? 1.42 : 1.25;
           }
         } else if (ev.kind === 'self_act' || (ev.kind === 'mag_cast' && !ev.success)) {
           const aPt = getHouseXY(actorId);
           if (aPt) {
-            focusX = 50 + (aPt.x - 50) * 0.72;
-            focusY = 50 + (aPt.y - 50) * 0.72;
-            zoomScale = 1.24;
+            focusX = 50 + (aPt.x - 50) * 0.85;
+            focusY = 50 + (aPt.y - 50) * 0.85;
+            zoomScale = 1.42;
           }
         } else if (actorId !== undefined && targetId !== undefined && String(actorId) !== String(targetId)) {
           const aPt = isAnonEv ? {x: 50, y: 50} : getHouseXY(actorId);
@@ -4118,36 +4117,31 @@
             let rawX = 50;
             let rawY = 50;
             if (nightSubStep === 0) {
-              // 出発地点に軽く寄る
               rawX = aPt.x;
               rawY = aPt.y;
-              zoomScale = 1.18;
+              zoomScale = 1.28;
             } else if (nightSubStep === 1 || nightSubStep === 2 || nightSubStep === 3) {
-              // 歩行先〜相手の家の前で能力発動・扉退室するキャラクターを中心に追従
               rawX = tPt.x * 0.85 + 50 * 0.15;
               rawY = tPt.y * 0.85 + 50 * 0.15;
-              zoomScale = 1.26;
+              zoomScale = 1.42;
             } else if (nightSubStep === 4) {
-              // 帰路に合わせて出発地点側へカメラも戻る
               rawX = aPt.x;
               rawY = aPt.y;
-              zoomScale = 1.16;
+              zoomScale = 1.25;
             } else {
-              // 入室完了時に全体へ戻る
               rawX = 50;
               rawY = 50;
               zoomScale = 1;
             }
-            // 画面端が切れすぎないよう中央寄りにブレンド
-            focusX = 50 + (rawX - 50) * 0.72;
-            focusY = 50 + (rawY - 50) * 0.72;
+            focusX = 50 + (rawX - 50) * 0.85;
+            focusY = 50 + (rawY - 50) * 0.85;
           }
         }
       }
 
       villageWrap.classList.toggle('night-cam', isNightAnim);
-      const zoomTx = +((50 - focusX) * (zoomScale - 1)).toFixed(3);
-      const zoomTy = +((50 - focusY) * (zoomScale - 1)).toFixed(3);
+      const zoomTx = +((50 - focusX) * zoomScale).toFixed(3);
+      const zoomTy = +((50 - focusY) * zoomScale).toFixed(3);
       villageWrap.style.transform = `translate3d(${zoomTx}%, ${zoomTy}%, 0) scale(${zoomScale})`;
 
       document.getElementById('forceBtn').classList.toggle('hidden', !isHost || !!phaseTransition);
