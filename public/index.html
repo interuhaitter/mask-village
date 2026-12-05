@@ -1172,11 +1172,9 @@
       will-change: transform;
     }
 
-    /* 夜の行動演出中はカメラも歩行に合わせてゆったり追従 */
+    /* 夜の行動演出中はカメラの速度・加減速をJS側でキャラと完全同期 */
     .village-wrap.night-cam {
-      transition: transform 1.45s cubic-bezier(0.25, 0.1, 0.25, 1),
-        background 0.8s ease,
-        border-color 0.8s ease;
+      transition-property: transform, background, border-color;
     }
 
     .village-wrap.night-mode {
@@ -1708,8 +1706,8 @@
       opacity: 1;
       transform: translate(-50%, -50%) scale(var(--depth-scale, 1));
       pointer-events: none;
-      transition: left 2.95s cubic-bezier(0.25, 0.08, 0.35, 0.98),
-        top 2.95s cubic-bezier(0.25, 0.08, 0.35, 0.98),
+      transition: left 5.8s cubic-bezier(0.33, 0.05, 0.35, 1),
+        top 5.8s cubic-bezier(0.33, 0.05, 0.35, 1),
         opacity 0.35s ease,
         transform 0.35s ease;
       z-index: 44 !important;
@@ -1718,8 +1716,8 @@
     .char-node.night-acting {
       opacity: 1;
       transform: translate(-50%, -50%) scale(var(--depth-scale, 1));
-      transition: left 3.05s cubic-bezier(0.25, 0.08, 0.38, 0.98),
-        top 3.05s cubic-bezier(0.25, 0.08, 0.38, 0.98),
+      transition: left 5.8s cubic-bezier(0.33, 0.05, 0.35, 1),
+        top 5.8s cubic-bezier(0.33, 0.05, 0.35, 1),
         opacity 0.3s ease,
         transform 0.4s ease;
       z-index: 44 !important;
@@ -2910,7 +2908,7 @@
       roleReveal: 2500,
       toDay: 3800,
       toNight: 3500,
-      nightEvent: 9800,
+      nightEvent: 15400,
       nightEmpty: 1500,
       morningDeath: 4800,
       morningRat: 5200,
@@ -3787,7 +3785,6 @@
       });
     }
 
-    // 夜の歩行＆アクション再生管理（1イベント = PHASE_TIMERS.nightEvent = 8200ms）
     // 夜の歩行＆アクション再生管理（1イベント = PHASE_TIMERS.nightEvent = 9800ms）
     function startNightEventSteps(ev, idx, skipRender = false) {
       clearNightSubTimers();
@@ -4050,10 +4047,13 @@
       } else {
         clearMorningRatPlayback();
       }
+
       // ズーム演出（朝の死体発見・ねずみ指さし・夜のキャラクター行動追従）
       let focusX = 50;
       let focusY = 50;
       let zoomScale = 1;
+      let camDuration = '';
+      let camTiming = '';
       const n = players.length;
 
       if (phaseTransition === 'morningDeaths' && newDeaths && newDeaths[morningDeathIdx]) {
@@ -4102,6 +4102,8 @@
             focusX = 50 + ((sx / cnt) - 50) * 0.85;
             focusY = 50 + ((sy / cnt) - 50) * 0.85;
             zoomScale = cnt === 1 ? 1.42 : 1.25;
+            camDuration = '1.2s';
+            camTiming = 'ease-out';
           }
         } else if (ev.kind === 'self_act' || (ev.kind === 'mag_cast' && !ev.success)) {
           const aPt = getHouseXY(actorId);
@@ -4109,29 +4111,55 @@
             focusX = 50 + (aPt.x - 50) * 0.85;
             focusY = 50 + (aPt.y - 50) * 0.85;
             zoomScale = 1.42;
+            camDuration = '1.2s';
+            camTiming = 'ease-out';
           }
         } else if (actorId !== undefined && targetId !== undefined && String(actorId) !== String(targetId)) {
           const aPt = isAnonEv ? {x: 50, y: 50} : getHouseXY(actorId);
           const tPt = getHouseXY(targetId);
           if (aPt && tPt) {
+            const startX = isAnonEv ? 50 : (aPt.x * 0.92 + 50 * 0.08);
+            const startY = isAnonEv ? 50 : (aPt.y * 0.92 + 50 * 0.08);
+            const destX = tPt.x * 0.85 + 50 * 0.15;
+            const destY = tPt.y * 0.85 + 50 * 0.15;
+
             let rawX = 50;
             let rawY = 50;
             if (nightSubStep === 0) {
-              rawX = aPt.x;
-              rawY = aPt.y;
-              zoomScale = 1.28;
-            } else if (nightSubStep === 1 || nightSubStep === 2 || nightSubStep === 3) {
-              rawX = tPt.x * 0.85 + 50 * 0.15;
-              rawY = tPt.y * 0.85 + 50 * 0.15;
+              // 出発地点にズームイン
+              rawX = startX;
+              rawY = startY;
+              zoomScale = 1.38;
+              camDuration = '0.45s';
+              camTiming = 'ease-out';
+            } else if (nightSubStep === 1) {
+              // 往路：キャラクターと全く同じ5.8秒・同じイージングで並走追従
+              rawX = destX;
+              rawY = destY;
               zoomScale = 1.42;
+              camDuration = '5.8s';
+              camTiming = 'cubic-bezier(0.33, 0.05, 0.35, 1)';
+            } else if (nightSubStep === 2 || nightSubStep === 3) {
+              // 目的地周辺で入室・エフェクト・退室を映す
+              rawX = destX;
+              rawY = destY;
+              zoomScale = 1.42;
+              camDuration = '0.45s';
+              camTiming = 'ease-out';
             } else if (nightSubStep === 4) {
-              rawX = aPt.x;
-              rawY = aPt.y;
-              zoomScale = 1.25;
+              // 復路：キャラクターと全く同じ5.8秒・同じイージングで自宅へ並走追従
+              rawX = startX;
+              rawY = startY;
+              zoomScale = 1.38;
+              camDuration = '5.8s';
+              camTiming = 'cubic-bezier(0.33, 0.05, 0.35, 1)';
             } else {
+              // 自宅へ入室し、全体ビューへ滑らかに戻る
               rawX = 50;
               rawY = 50;
               zoomScale = 1;
+              camDuration = '1.1s';
+              camTiming = 'ease-in-out';
             }
             focusX = 50 + (rawX - 50) * 0.85;
             focusY = 50 + (rawY - 50) * 0.85;
@@ -4140,6 +4168,8 @@
       }
 
       villageWrap.classList.toggle('night-cam', isNightAnim);
+      villageWrap.style.transitionDuration = isNightAnim ? camDuration : '';
+      villageWrap.style.transitionTimingFunction = isNightAnim ? camTiming : '';
       const zoomTx = +((50 - focusX) * zoomScale).toFixed(3);
       const zoomTy = +((50 - focusY) * zoomScale).toFixed(3);
       villageWrap.style.transform = `translate3d(${zoomTx}%, ${zoomTy}%, 0) scale(${zoomScale})`;
