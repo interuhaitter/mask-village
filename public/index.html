@@ -1165,13 +1165,18 @@
       box-shadow: inset 0 0 42px rgba(34, 197, 94, 0.22);
       user-select: none;
       overflow: hidden;
-      /* ★ transform-origin も transition に含めてカクつきを解消 */
+      transform-origin: 50% 50%;
       transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1),
-        transform-origin 0.95s cubic-bezier(0.22, 1, 0.36, 1),
         background 0.8s ease,
         border-color 0.8s ease;
-      transform-origin: 50% 50%;
-      will-change: transform, transform-origin;
+      will-change: transform;
+    }
+
+    /* 夜の行動演出中はカメラも歩行に合わせてゆったり追従 */
+    .village-wrap.night-cam {
+      transition: transform 2.1s cubic-bezier(0.25, 0.1, 0.25, 1),
+        background 0.8s ease,
+        border-color 0.8s ease;
     }
 
     .village-wrap.night-mode {
@@ -1703,8 +1708,8 @@
       opacity: 1;
       transform: translate(-50%, -50%) scale(var(--depth-scale, 1));
       pointer-events: none;
-      transition: left 2.1s cubic-bezier(0.25, 0.08, 0.35, 0.98),
-        top 2.1s cubic-bezier(0.25, 0.08, 0.35, 0.98),
+      transition: left 2.95s cubic-bezier(0.25, 0.08, 0.35, 0.98),
+        top 2.95s cubic-bezier(0.25, 0.08, 0.35, 0.98),
         opacity 0.35s ease,
         transform 0.35s ease;
       z-index: 44 !important;
@@ -1713,8 +1718,8 @@
     .char-node.night-acting {
       opacity: 1;
       transform: translate(-50%, -50%) scale(var(--depth-scale, 1));
-      transition: left 2.2s cubic-bezier(0.25, 0.08, 0.38, 0.98),
-        top 2.2s cubic-bezier(0.25, 0.08, 0.38, 0.98),
+      transition: left 3.05s cubic-bezier(0.25, 0.08, 0.38, 0.98),
+        top 3.05s cubic-bezier(0.25, 0.08, 0.38, 0.98),
         opacity 0.3s ease,
         transform 0.4s ease;
       z-index: 44 !important;
@@ -2905,7 +2910,7 @@
       roleReveal: 2500,
       toDay: 3800,
       toNight: 3500,
-      nightEvent: 8200,
+      nightEvent: 9800,
       nightEmpty: 1500,
       morningDeath: 4800,
       morningRat: 5200,
@@ -3783,7 +3788,7 @@
     }
 
     // 夜の歩行＆アクション再生管理（1イベント = PHASE_TIMERS.nightEvent = 8200ms）
-    // 夜の歩行＆アクション再生管理（1イベント = PHASE_TIMERS.nightEvent = 8200ms）
+    // 夜の歩行＆アクション再生管理（1イベント = PHASE_TIMERS.nightEvent = 9800ms）
     function startNightEventSteps(ev, idx, skipRender = false) {
       clearNightSubTimers();
       activeNightEvent = ev;
@@ -3835,14 +3840,14 @@
       }
       if (!skipRender && currentState) renderGame(currentState, currentState.hostUid === uid);
 
-      // 250ms: 相手の家へ向かって歩行開始
+      // 350ms: 相手の家へ向かってゆっくり歩行開始
       nightSubTimers.push(setTimeout(() => {
         if (activeNightEventIdx !== idx) return;
         nightSubStep = 1;
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
-      }, 250));
+      }, 350));
 
-      // 2700ms: 相手の家に到着して能力発動＋効果音（足踏み停止）
+      // 3450ms: 相手の家に到着して能力発動＋効果音（キル・ドクターは家の中に入る）
       nightSubTimers.push(setTimeout(() => {
         if (activeNightEventIdx !== idx) return;
         nightSubStep = 2;
@@ -3865,26 +3870,32 @@
           }
         }
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
-      }, 2700));
+      }, 3450));
 
-      // 4600ms: 出発地点へ向かって復路出発
+      // 5000ms: 相手の家の扉から外に出る
       nightSubTimers.push(setTimeout(() => {
         if (activeNightEventIdx !== idx) return;
         nightSubStep = 3;
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
-      }, 4600));
+      }, 5000));
 
-      // 6800ms: 帰宅入室（ドアが開く音）
+      // 5550ms: 出発地点へ向かってゆっくり復路出発
       nightSubTimers.push(setTimeout(() => {
         if (activeNightEventIdx !== idx) return;
         nightSubStep = 4;
+        if (currentState) renderGame(currentState, currentState.hostUid === uid);
+      }, 5550));
+
+      // 8550ms: 帰宅入室（ドアが開く音）
+      nightSubTimers.push(setTimeout(() => {
+        if (activeNightEventIdx !== idx) return;
+        nightSubStep = 5;
         if (isMovingEvent) {
           SoundFX.doorOpen();
         }
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
-      }, 6800));
+      }, 8550));
     }
-
     function ensureNightPlayback(view) {
       const events = view.myNightEvents || [];
       const key = `${view.gid}_${view.day}_night`;
@@ -3911,7 +3922,6 @@
         }
       }, PHASE_TIMERS.nightEvent);
     }
-
     function ensureGameDomInitialized(view) {
       if (renderedGid === view.gid) return;
       renderedGid = view.gid;
@@ -4029,35 +4039,6 @@
       // 決着オーバーレイ
       document.getElementById('finishOverlay').classList.toggle('hidden', phaseTransition !== 'toResult');
 
-      // ズーム演出（朝の死体発見・ねずみ指さし時）
-      let zoomOrigin = '50% 50%';
-      let zoomScale = 1;
-      const n = players.length;
-
-      if (phaseTransition === 'morningDeaths' && newDeaths && newDeaths[morningDeathIdx]) {
-        const targetId = newDeaths[morningDeathIdx].id;
-        const idx = players.findIndex(p => p.id === targetId);
-        if (idx >= 0) {
-          const angle = (2 * Math.PI * idx / n) - Math.PI / 2;
-          const x = 50 + ELLIPSE_CONFIG.deadRx * Math.cos(angle);
-          const y = 50 + ELLIPSE_CONFIG.deadRy * Math.sin(angle);
-          zoomOrigin = `${x}% ${y}%`;
-          zoomScale = 1.5;
-        }
-      } else if (phaseTransition === 'morningRat' && morningRats && morningRats[morningRatIdx]) {
-        const rInfo = morningRats[morningRatIdx];
-        const tIdx = players.findIndex(p => p.id === rInfo.target);
-        if (tIdx >= 0) {
-          const tAng = (2 * Math.PI * tIdx / n) - Math.PI / 2;
-          const tx = 50 + ELLIPSE_CONFIG.houseRx * Math.cos(tAng);
-          const ty = 50 + ELLIPSE_CONFIG.houseRy * Math.sin(tAng);
-          zoomOrigin = `${(50 + tx) / 2}% ${(50 + ty) / 2}%`;
-          zoomScale = 1.32;
-        }
-      }
-      villageWrap.style.transformOrigin = zoomOrigin;
-      villageWrap.style.transform = `scale(${zoomScale})`;
-
       if (isNightAnim) {
         ensureNightPlayback(view);
       } else {
@@ -4069,6 +4050,105 @@
       } else {
         clearMorningRatPlayback();
       }
+
+      // ズーム演出（朝の死体発見・ねずみ指さし・夜のキャラクター行動追従）
+      let focusX = 50;
+      let focusY = 50;
+      let zoomScale = 1;
+      const n = players.length;
+
+      if (phaseTransition === 'morningDeaths' && newDeaths && newDeaths[morningDeathIdx]) {
+        const targetId = newDeaths[morningDeathIdx].id;
+        const idx = players.findIndex(p => p.id === targetId);
+        if (idx >= 0) {
+          const angle = (2 * Math.PI * idx / n) - Math.PI / 2;
+          focusX = 50 + ELLIPSE_CONFIG.deadRx * Math.cos(angle);
+          focusY = 50 + ELLIPSE_CONFIG.deadRy * Math.sin(angle);
+          zoomScale = 1.5;
+        }
+      } else if (phaseTransition === 'morningRat' && morningRats && morningRats[morningRatIdx]) {
+        const rInfo = morningRats[morningRatIdx];
+        const tIdx = players.findIndex(p => p.id === rInfo.target);
+        if (tIdx >= 0) {
+          const tAng = (2 * Math.PI * tIdx / n) - Math.PI / 2;
+          const tx = 50 + ELLIPSE_CONFIG.houseRx * Math.cos(tAng);
+          const ty = 50 + ELLIPSE_CONFIG.houseRy * Math.sin(tAng);
+          focusX = (50 + tx) / 2;
+          focusY = (50 + ty) / 2;
+          zoomScale = 1.32;
+        }
+      } else if (isNightAnim && activeNightEvent) {
+        const ev = activeNightEvent;
+        const isAnonEv = !!ev.anonymousActor;
+        const actorId = ev.kind === 'trap_triggered' ? ev.visitorId : ev.actor;
+        const targetId = ev.kind === 'trap_triggered' ? ev.house : ev.target;
+
+        const getHouseXY = (pid) => {
+          const idx = players.findIndex(p => String(p.id) === String(pid));
+          if (idx < 0 || n <= 0) return null;
+          const ang = (2 * Math.PI * idx / n) - Math.PI / 2;
+          return {
+            x: 50 + ELLIPSE_CONFIG.houseRx * Math.cos(ang),
+            y: 50 + ELLIPSE_CONFIG.houseRy * Math.sin(ang)
+          };
+        };
+
+        if (ev.kind === 'bomb_blast' && Array.isArray(ev.targets) && ev.targets.length > 0) {
+          let sx = 0, sy = 0, cnt = 0;
+          ev.targets.forEach(tid => {
+            const pt = getHouseXY(tid);
+            if (pt) {sx += pt.x; sy += pt.y; cnt++;}
+          });
+          if (cnt > 0) {
+            focusX = 50 + ((sx / cnt) - 50) * 0.72;
+            focusY = 50 + ((sy / cnt) - 50) * 0.72;
+            zoomScale = cnt === 1 ? 1.24 : 1.15;
+          }
+        } else if (ev.kind === 'self_act' || (ev.kind === 'mag_cast' && !ev.success)) {
+          const aPt = getHouseXY(actorId);
+          if (aPt) {
+            focusX = 50 + (aPt.x - 50) * 0.72;
+            focusY = 50 + (aPt.y - 50) * 0.72;
+            zoomScale = 1.24;
+          }
+        } else if (actorId !== undefined && targetId !== undefined && String(actorId) !== String(targetId)) {
+          const aPt = isAnonEv ? {x: 50, y: 50} : getHouseXY(actorId);
+          const tPt = getHouseXY(targetId);
+          if (aPt && tPt) {
+            let rawX = 50;
+            let rawY = 50;
+            if (nightSubStep === 0) {
+              // 出発地点に軽く寄る
+              rawX = aPt.x;
+              rawY = aPt.y;
+              zoomScale = 1.18;
+            } else if (nightSubStep === 1 || nightSubStep === 2 || nightSubStep === 3) {
+              // 歩行先〜相手の家の前で能力発動・扉退室するキャラクターを中心に追従
+              rawX = tPt.x * 0.85 + 50 * 0.15;
+              rawY = tPt.y * 0.85 + 50 * 0.15;
+              zoomScale = 1.26;
+            } else if (nightSubStep === 4) {
+              // 帰路に合わせて出発地点側へカメラも戻る
+              rawX = aPt.x;
+              rawY = aPt.y;
+              zoomScale = 1.16;
+            } else {
+              // 入室完了時に全体へ戻る
+              rawX = 50;
+              rawY = 50;
+              zoomScale = 1;
+            }
+            // 画面端が切れすぎないよう中央寄りにブレンド
+            focusX = 50 + (rawX - 50) * 0.72;
+            focusY = 50 + (rawY - 50) * 0.72;
+          }
+        }
+      }
+
+      villageWrap.classList.toggle('night-cam', isNightAnim);
+      const zoomTx = +((50 - focusX) * (zoomScale - 1)).toFixed(3);
+      const zoomTy = +((50 - focusY) * (zoomScale - 1)).toFixed(3);
+      villageWrap.style.transform = `translate3d(${zoomTx}%, ${zoomTy}%, 0) scale(${zoomScale})`;
 
       document.getElementById('forceBtn').classList.toggle('hidden', !isHost || !!phaseTransition);
       document.getElementById('debugAbortBtn').classList.toggle('hidden', !isHost);
@@ -4225,7 +4305,6 @@
       const currentAnnouncedDeathId = (phaseTransition === 'morningDeaths' && Array.isArray(newDeaths) && newDeaths[morningDeathIdx])
         ? newDeaths[morningDeathIdx].id
         : null;
-
       let activeNightActorId = null;
       let activeNightTargetId = null;
       let openDoorHouseIds = new Set();
@@ -4246,7 +4325,7 @@
           if (ev.visitorId !== undefined && ev.house !== undefined && String(ev.visitorId) !== String(ev.house)) {
             activeNightActorId = String(ev.visitorId);
             activeNightTargetId = String(ev.house);
-            if (!isAnonVisitEvent && (nightSubStep === 0 || nightSubStep === 4)) {
+            if (!isAnonVisitEvent && (nightSubStep === 0 || nightSubStep === 5)) {
               openDoorHouseIds.add(ev.visitorId);
             }
           }
@@ -4259,11 +4338,11 @@
         ) {
           activeNightActorId = String(ev.actor);
           activeNightTargetId = String(ev.target);
-          // 自宅のドア開閉（来客イベント時は自宅ドアを開けない）
-          if (!isAnonVisitEvent && (nightSubStep === 0 || nightSubStep === 4)) {
+          // 自宅のドア開閉（出発時 step 0 と 帰宅入室時 step 5）
+          if (!isAnonVisitEvent && (nightSubStep === 0 || nightSubStep === 5)) {
             openDoorHouseIds.add(ev.actor);
           }
-          // キル・ドクター訪問時は相手の家のドアを開閉して中に入る
+          // キル・ドクター訪問時は相手の家のドアを開閉（入室時 step 2 と 扉から出る時 step 3）
           if (isEnterTargetHouseEvent && (nightSubStep === 2 || nightSubStep === 3)) {
             openDoorHouseIds.add(ev.target);
           }
@@ -4386,7 +4465,6 @@
             cDiv.innerHTML = '';
           }
         } else if (!p.alive || p.id === currentAnnouncedDeathId) {
-          // 発表開始と同時に倒れ始め、倒れるモーションの途中で役職ポップアップが出る
           if (!collapsedDeadIds.has(p.id) && !collapsingDeadIds.has(p.id)) {
             collapsingDeadIds.add(p.id);
             const deadPid = p.id;
@@ -4454,7 +4532,7 @@
                 extraClass = 'night-acting is-walking';
               } else if (nightSubStep === 2) {
                 if (isEnterTargetHouseEvent && tPos) {
-                  // キル・ドクター行動は相手の家に入る
+                  // キル・ドクター行動は相手の家の扉から中に入る
                   targetX = tPos.hLeft;
                   targetY = tPos.hTop;
                   extraClass = 'night-entering-door';
@@ -4464,6 +4542,11 @@
                   extraClass = 'night-acting';
                 }
               } else if (nightSubStep === 3) {
+                // 相手の家に入った後は、まず相手の家の扉前（destX, destY）へ出る
+                targetX = destX;
+                targetY = destY;
+                extraClass = isEnterTargetHouseEvent ? 'night-step-out' : 'night-acting';
+              } else if (nightSubStep === 4) {
                 targetX = startDoorX;
                 targetY = startDoorY;
                 extraClass = 'night-returning is-walking';
@@ -4483,7 +4566,6 @@
             morningRats[morningRatIdx] &&
             String(p.id) === String(morningRats[morningRatIdx].actor)
           ) {
-            // ねずみはまず中央(50%, 50%)まで歩いてから指差しする
             targetX = 50;
             targetY = 50;
             extraClass = (morningRatSubStep === 0) ? 'rat-to-center is-walking' : 'rat-to-center';
@@ -4525,7 +4607,7 @@
         }
       });
 
-      // 匿名専用キャラクター（#char-anon）の制御（自分の家に来る時も家の中に入る）
+      // 匿名専用キャラクター（#char-anon）の制御（自分の家に入る時も扉から出てから帰る）
       const anonDiv = document.getElementById('char-anon');
       if (anonDiv) {
         if (isNight && isNightAnim && isAnonVisitEvent && activeNightTargetId !== null) {
@@ -4555,6 +4637,10 @@
               aClass = 'night-acting';
             }
           } else if (nightSubStep === 3) {
+            aX = destX;
+            aY = destY;
+            aClass = isEnterTargetHouseEvent ? 'night-step-out' : 'night-acting';
+          } else if (nightSubStep === 4) {
             aX = 50;
             aY = 50;
             aClass = 'night-returning is-walking';

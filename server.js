@@ -13,7 +13,7 @@ const PHASE_TIMERS = {
   roleReveal: 2500,
   toDay: 3800,
   toNight: 3500,
-  nightEvent: 8200,
+  nightEvent: 9800,
   nightEmpty: 1500,
   morningDeath: 4800,
   morningRat: 5200,
