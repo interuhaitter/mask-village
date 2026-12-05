@@ -1172,9 +1172,9 @@
       will-change: transform;
     }
 
-    /* 夜の行動演出中はカメラの速度・加減速をJS側でキャラと完全同期 */
+    /* 夜の行動演出中はカメラのtransformをJS側でキャラと完全同期制御 */
     .village-wrap.night-cam {
-      transition-property: transform, background, border-color;
+      transition: background 0.8s ease, border-color 0.8s ease !important;
     }
 
     .village-wrap.night-mode {
@@ -1706,8 +1706,8 @@
       opacity: 1;
       transform: translate(-50%, -50%) scale(var(--depth-scale, 1));
       pointer-events: none;
-      transition: left 5.8s cubic-bezier(0.33, 0.05, 0.35, 1),
-        top 5.8s cubic-bezier(0.33, 0.05, 0.35, 1),
+      transition: left 7.0s cubic-bezier(0.33, 0.05, 0.35, 1),
+        top 7.0s cubic-bezier(0.33, 0.05, 0.35, 1),
         opacity 0.35s ease,
         transform 0.35s ease;
       z-index: 44 !important;
@@ -1716,8 +1716,8 @@
     .char-node.night-acting {
       opacity: 1;
       transform: translate(-50%, -50%) scale(var(--depth-scale, 1));
-      transition: left 5.8s cubic-bezier(0.33, 0.05, 0.35, 1),
-        top 5.8s cubic-bezier(0.33, 0.05, 0.35, 1),
+      transition: left 7.0s cubic-bezier(0.33, 0.05, 0.35, 1),
+        top 7.0s cubic-bezier(0.33, 0.05, 0.35, 1),
         opacity 0.3s ease,
         transform 0.4s ease;
       z-index: 44 !important;
@@ -1726,10 +1726,10 @@
     .char-node.night-step-out {
       opacity: 1;
       transform: translate(-50%, -50%) scale(var(--depth-scale, 1));
-      transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-        top 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.2s ease,
-        transform 0.3s ease;
+      transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        top 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.25s ease,
+        transform 0.35s ease;
       z-index: 45 !important;
     }
 
@@ -1753,17 +1753,17 @@
     }
 
     .char-node.is-walking .char-body-group {
-      animation: walkBodyBob 0.22s ease-in-out infinite alternate;
+      animation: walkBodyBob 0.34s ease-in-out infinite alternate;
       transform-origin: 32px 46px;
     }
 
     .char-node.is-walking .char-foot-l {
-      animation: walkFootLeft 0.44s ease-in-out infinite;
+      animation: walkFootLeft 0.68s ease-in-out infinite;
       transform-origin: 24px 56px;
     }
 
     .char-node.is-walking .char-foot-r {
-      animation: walkFootRight 0.44s ease-in-out infinite;
+      animation: walkFootRight 0.68s ease-in-out infinite;
       transform-origin: 40px 56px;
     }
 
@@ -2908,7 +2908,7 @@
       roleReveal: 2500,
       toDay: 3800,
       toNight: 3500,
-      nightEvent: 15400,
+      nightEvent: 17200,
       nightEmpty: 1500,
       morningDeath: 4800,
       morningRat: 5200,
@@ -3080,6 +3080,100 @@
     let nightSubStep = 0;
     let nightPlaybackKey = null;
 
+    // カメラ滑らか追従用（CSS transition競合を防ぎキャラと完全同期させる）
+    let camAnimRaf = null;
+    let camState = {
+      x: 50,
+      y: 50,
+      scale: 1,
+      fromX: 50,
+      fromY: 50,
+      fromScale: 1,
+      toX: 50,
+      toY: 50,
+      toScale: 1,
+      startTime: 0,
+      duration: 0,
+      mode: 'easeOut'
+    };
+
+    function evalWalkBezier(t) {
+      if (t <= 0) return 0;
+      if (t >= 1) return 1;
+      // CSS cubic-bezier(0.33, 0.05, 0.35, 1) と同一の3次ベジェ曲線
+      const x1 = 0.33, y1 = 0.05, x2 = 0.35, y2 = 1.0;
+      const sampleX = (u) => 3 * (1 - u) * (1 - u) * u * x1 + 3 * (1 - u) * u * u * x2 + u * u * u;
+      const sampleY = (u) => 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u;
+      let lo = 0, hi = 1, u = t;
+      for (let i = 0; i < 12; i++) {
+        u = (lo + hi) * 0.5;
+        if (sampleX(u) < t) lo = u;
+        else hi = u;
+      }
+      return sampleY(u);
+    }
+
+    function applyVillageCameraTransform(x, y, scale) {
+      const vw = document.getElementById('villageWrap');
+      if (!vw) return;
+      const tx = +((50 - x) * scale).toFixed(3);
+      const ty = +((50 - y) * scale).toFixed(3);
+      vw.style.transform = `translate3d(${tx}%, ${ty}%, 0) scale(${scale.toFixed(4)})`;
+    }
+
+    function setNightCameraTarget(toX, toY, toScale, durationMs, mode = 'easeOut') {
+      if (
+        Math.abs(camState.toX - toX) < 0.01 &&
+        Math.abs(camState.toY - toY) < 0.01 &&
+        Math.abs(camState.toScale - toScale) < 0.001 &&
+        camState.duration === durationMs &&
+        camState.mode === mode
+      ) {
+        return;
+      }
+      camState.fromX = camState.x;
+      camState.fromY = camState.y;
+      camState.fromScale = camState.scale;
+      camState.toX = toX;
+      camState.toY = toY;
+      camState.toScale = toScale;
+      camState.startTime = performance.now();
+      camState.duration = durationMs;
+      camState.mode = mode;
+
+      if (!camAnimRaf) {
+        const tick = (now) => {
+          if (!currentState || currentState.phaseTransition !== 'nightAction') {
+            camAnimRaf = null;
+            return;
+          }
+          const rawT = camState.duration > 0 ? Math.min(1, (now - camState.startTime) / camState.duration) : 1;
+          const eased = camState.mode === 'walk'
+            ? evalWalkBezier(rawT)
+            : (1 - Math.pow(1 - rawT, 3));
+          camState.x = camState.fromX + (camState.toX - camState.fromX) * eased;
+          camState.y = camState.fromY + (camState.toY - camState.fromY) * eased;
+          camState.scale = camState.fromScale + (camState.toScale - camState.fromScale) * eased;
+          applyVillageCameraTransform(camState.x, camState.y, camState.scale);
+          camAnimRaf = requestAnimationFrame(tick);
+        };
+        camAnimRaf = requestAnimationFrame(tick);
+      }
+    }
+
+    function stopNightCamera() {
+      if (camAnimRaf) {
+        cancelAnimationFrame(camAnimRaf);
+        camAnimRaf = null;
+      }
+      camState = {
+        x: 50, y: 50, scale: 1,
+        fromX: 50, fromY: 50, fromScale: 1,
+        toX: 50, toY: 50, toScale: 1,
+        startTime: 0, duration: 0, mode: 'easeOut'
+      };
+    }
+
     function clearNightSubTimers() {
       nightSubTimers.forEach(t => clearTimeout(t));
       nightSubTimers = [];
@@ -3088,12 +3182,14 @@
     function clearNightPlayback() {
       if (nightPlaybackTimer) {clearInterval(nightPlaybackTimer); nightPlaybackTimer = null;}
       clearNightSubTimers();
+      stopNightCamera();
       activeNightEvent = null;
       activeNightEventIdx = -1;
       nightSubStep = 0;
       nightPlaybackKey = null;
       lastFxKey = null;
     }
+
     // 朝のねずみ中央移動＆指さし再生用ステート
     let morningRatTimer = null;
     let morningRatSubStep = 0;
@@ -3837,14 +3933,14 @@
       }
       if (!skipRender && currentState) renderGame(currentState, currentState.hostUid === uid);
 
-      // 350ms: 相手の家へ向かってゆっくり歩行開始
+      // 650ms: 出発地点へのズームイン完了後、相手の家へ向かってゆっくり歩行開始（7.0秒かけて移動）
       nightSubTimers.push(setTimeout(() => {
         if (activeNightEventIdx !== idx) return;
         nightSubStep = 1;
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
-      }, 350));
+      }, 650));
 
-      // 3450ms: 相手の家に到着して能力発動＋効果音（キル・ドクターは家の中に入る）
+      // 7650ms: 相手の家に到着して能力発動＋効果音（キル・ドクターは家の中に入る）
       nightSubTimers.push(setTimeout(() => {
         if (activeNightEventIdx !== idx) return;
         nightSubStep = 2;
@@ -3867,23 +3963,23 @@
           }
         }
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
-      }, 3450));
+      }, 7650));
 
-      // 5000ms: 相手の家の扉から外に出る
+      // 9250ms: 相手の家の扉から外に出る
       nightSubTimers.push(setTimeout(() => {
         if (activeNightEventIdx !== idx) return;
         nightSubStep = 3;
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
-      }, 5000));
+      }, 9250));
 
-      // 5550ms: 出発地点へ向かってゆっくり復路出発
+      // 9750ms: 出発地点へ向かってゆっくり復路出発（7.0秒かけて移動）
       nightSubTimers.push(setTimeout(() => {
         if (activeNightEventIdx !== idx) return;
         nightSubStep = 4;
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
-      }, 5550));
+      }, 9750));
 
-      // 8550ms: 帰宅入室（ドアが開く音）
+      // 16750ms: 帰宅入室（ドアが開く音）＆全体カメラへ戻る
       nightSubTimers.push(setTimeout(() => {
         if (activeNightEventIdx !== idx) return;
         nightSubStep = 5;
@@ -3891,8 +3987,9 @@
           SoundFX.doorOpen();
         }
         if (currentState) renderGame(currentState, currentState.hostUid === uid);
-      }, 8550));
+      }, 16750));
     }
+
     function ensureNightPlayback(view) {
       const events = view.myNightEvents || [];
       const key = `${view.gid}_${view.day}_night`;
@@ -3919,6 +4016,7 @@
         }
       }, PHASE_TIMERS.nightEvent);
     }
+
     function ensureGameDomInitialized(view) {
       if (renderedGid === view.gid) return;
       renderedGid = view.gid;
@@ -4054,29 +4152,11 @@
       let zoomScale = 1;
       let camDuration = '';
       let camTiming = '';
+      // ズーム演出（朝の死体発見・ねずみ指さし・夜のキャラクター行動追従）
       const n = players.length;
+      villageWrap.classList.toggle('night-cam', isNightAnim);
 
-      if (phaseTransition === 'morningDeaths' && newDeaths && newDeaths[morningDeathIdx]) {
-        const targetId = newDeaths[morningDeathIdx].id;
-        const idx = players.findIndex(p => p.id === targetId);
-        if (idx >= 0) {
-          const angle = (2 * Math.PI * idx / n) - Math.PI / 2;
-          focusX = 50 + ELLIPSE_CONFIG.deadRx * Math.cos(angle);
-          focusY = 50 + ELLIPSE_CONFIG.deadRy * Math.sin(angle);
-          zoomScale = 1.5;
-        }
-      } else if (phaseTransition === 'morningRat' && morningRats && morningRats[morningRatIdx]) {
-        const rInfo = morningRats[morningRatIdx];
-        const tIdx = players.findIndex(p => p.id === rInfo.target);
-        if (tIdx >= 0) {
-          const tAng = (2 * Math.PI * tIdx / n) - Math.PI / 2;
-          const tx = 50 + ELLIPSE_CONFIG.houseRx * Math.cos(tAng);
-          const ty = 50 + ELLIPSE_CONFIG.houseRy * Math.sin(tAng);
-          focusX = (50 + tx) / 2;
-          focusY = (50 + ty) / 2;
-          zoomScale = 1.35;
-        }
-      } else if (isNightAnim && activeNightEvent) {
+      if (isNightAnim && activeNightEvent) {
         const ev = activeNightEvent;
         const isAnonEv = !!ev.anonymousActor;
         const actorId = ev.kind === 'trap_triggered' ? ev.visitorId : ev.actor;
@@ -4092,6 +4172,12 @@
           };
         };
 
+        let targetCamX = 50;
+        let targetCamY = 50;
+        let targetCamScale = 1;
+        let targetCamDur = 600;
+        let targetCamMode = 'easeOut';
+
         if (ev.kind === 'bomb_blast' && Array.isArray(ev.targets) && ev.targets.length > 0) {
           let sx = 0, sy = 0, cnt = 0;
           ev.targets.forEach(tid => {
@@ -4099,20 +4185,18 @@
             if (pt) {sx += pt.x; sy += pt.y; cnt++;}
           });
           if (cnt > 0) {
-            focusX = 50 + ((sx / cnt) - 50) * 0.85;
-            focusY = 50 + ((sy / cnt) - 50) * 0.85;
-            zoomScale = cnt === 1 ? 1.42 : 1.25;
-            camDuration = '1.2s';
-            camTiming = 'ease-out';
+            targetCamX = 50 + ((sx / cnt) - 50) * 0.85;
+            targetCamY = 50 + ((sy / cnt) - 50) * 0.85;
+            targetCamScale = cnt === 1 ? 1.42 : 1.25;
+            targetCamDur = 900;
           }
         } else if (ev.kind === 'self_act' || (ev.kind === 'mag_cast' && !ev.success)) {
           const aPt = getHouseXY(actorId);
           if (aPt) {
-            focusX = 50 + (aPt.x - 50) * 0.85;
-            focusY = 50 + (aPt.y - 50) * 0.85;
-            zoomScale = 1.42;
-            camDuration = '1.2s';
-            camTiming = 'ease-out';
+            targetCamX = 50 + (aPt.x - 50) * 0.85;
+            targetCamY = 50 + (aPt.y - 50) * 0.85;
+            targetCamScale = 1.42;
+            targetCamDur = 900;
           }
         } else if (actorId !== undefined && targetId !== undefined && String(actorId) !== String(targetId)) {
           const aPt = isAnonEv ? {x: 50, y: 50} : getHouseXY(actorId);
@@ -4126,53 +4210,75 @@
             let rawX = 50;
             let rawY = 50;
             if (nightSubStep === 0) {
-              // 出発地点にズームイン
+              // 出発地点（自宅ドア前）にズームイン
               rawX = startX;
               rawY = startY;
-              zoomScale = 1.38;
-              camDuration = '0.45s';
-              camTiming = 'ease-out';
+              targetCamScale = 1.42;
+              targetCamDur = 600;
+              targetCamMode = 'easeOut';
             } else if (nightSubStep === 1) {
-              // 往路：キャラクターと全く同じ5.8秒・同じイージングで並走追従
+              // 往路：キャラクターと完全に同じ7.0秒・同じベジェ曲線で並走
               rawX = destX;
               rawY = destY;
-              zoomScale = 1.42;
-              camDuration = '5.8s';
-              camTiming = 'cubic-bezier(0.33, 0.05, 0.35, 1)';
+              targetCamScale = 1.45;
+              targetCamDur = 7000;
+              targetCamMode = 'walk';
             } else if (nightSubStep === 2 || nightSubStep === 3) {
-              // 目的地周辺で入室・エフェクト・退室を映す
+              // 目的地周辺で静止して能力発動・入退室を映す
               rawX = destX;
               rawY = destY;
-              zoomScale = 1.42;
-              camDuration = '0.45s';
-              camTiming = 'ease-out';
+              targetCamScale = 1.45;
+              targetCamDur = 350;
+              targetCamMode = 'easeOut';
             } else if (nightSubStep === 4) {
-              // 復路：キャラクターと全く同じ5.8秒・同じイージングで自宅へ並走追従
+              // 復路：キャラクターと完全に同じ7.0秒・同じベジェ曲線で自宅へ並走
               rawX = startX;
               rawY = startY;
-              zoomScale = 1.38;
-              camDuration = '5.8s';
-              camTiming = 'cubic-bezier(0.33, 0.05, 0.35, 1)';
+              targetCamScale = 1.42;
+              targetCamDur = 7000;
+              targetCamMode = 'walk';
             } else {
-              // 自宅へ入室し、全体ビューへ滑らかに戻る
+              // 帰宅入室時に全体画面へ滑らかに戻る
               rawX = 50;
               rawY = 50;
-              zoomScale = 1;
-              camDuration = '1.1s';
-              camTiming = 'ease-in-out';
+              targetCamScale = 1;
+              targetCamDur = 800;
+              targetCamMode = 'easeOut';
             }
-            focusX = 50 + (rawX - 50) * 0.85;
-            focusY = 50 + (rawY - 50) * 0.85;
+            targetCamX = 50 + (rawX - 50) * 0.85;
+            targetCamY = 50 + (rawY - 50) * 0.85;
           }
         }
-      }
+        setNightCameraTarget(targetCamX, targetCamY, targetCamScale, targetCamDur, targetCamMode);
+      } else {
+        stopNightCamera();
+        let focusX = 50;
+        let focusY = 50;
+        let zoomScale = 1;
 
-      villageWrap.classList.toggle('night-cam', isNightAnim);
-      villageWrap.style.transitionDuration = isNightAnim ? camDuration : '';
-      villageWrap.style.transitionTimingFunction = isNightAnim ? camTiming : '';
-      const zoomTx = +((50 - focusX) * zoomScale).toFixed(3);
-      const zoomTy = +((50 - focusY) * zoomScale).toFixed(3);
-      villageWrap.style.transform = `translate3d(${zoomTx}%, ${zoomTy}%, 0) scale(${zoomScale})`;
+        if (phaseTransition === 'morningDeaths' && newDeaths && newDeaths[morningDeathIdx]) {
+          const targetId = newDeaths[morningDeathIdx].id;
+          const idx = players.findIndex(p => p.id === targetId);
+          if (idx >= 0) {
+            const angle = (2 * Math.PI * idx / n) - Math.PI / 2;
+            focusX = 50 + ELLIPSE_CONFIG.deadRx * Math.cos(angle);
+            focusY = 50 + ELLIPSE_CONFIG.deadRy * Math.sin(angle);
+            zoomScale = 1.5;
+          }
+        } else if (phaseTransition === 'morningRat' && morningRats && morningRats[morningRatIdx]) {
+          const rInfo = morningRats[morningRatIdx];
+          const tIdx = players.findIndex(p => p.id === rInfo.target);
+          if (tIdx >= 0) {
+            const tAng = (2 * Math.PI * tIdx / n) - Math.PI / 2;
+            const tx = 50 + ELLIPSE_CONFIG.houseRx * Math.cos(tAng);
+            const ty = 50 + ELLIPSE_CONFIG.houseRy * Math.sin(tAng);
+            focusX = (50 + tx) / 2;
+            focusY = (50 + ty) / 2;
+            zoomScale = 1.35;
+          }
+        }
+        applyVillageCameraTransform(focusX, focusY, zoomScale);
+      }
 
       document.getElementById('forceBtn').classList.toggle('hidden', !isHost || !!phaseTransition);
       document.getElementById('debugAbortBtn').classList.toggle('hidden', !isHost);
