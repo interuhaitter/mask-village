@@ -1514,12 +1514,12 @@ function playMorningRats(gid, idx) {
       { type: 'char', id: rInfo.target }
     ]);
 
-    // 個人ログ：ねずみを使った本人にだけ対象の役職を記録
+    // 個人ログ：ねずみを使った本人にだけ対象の役職を記録（赤ネズミなら赤アイコン）
     const ratActor = g.players.find(p => p.id === rInfo.actor);
     if (ratActor) {
       addImmediatePrivateLog(ratActor, g.day, [
         { type: 'char', id: rInfo.actor },
-        { type: 'role', c: 'g', role: 'rat' },
+        { type: 'role', c: ratActor.camp, role: 'rat' },
         { type: 'char', id: rInfo.target },
         { type: 'role', c: rInfo.c, role: rInfo.role }
       ]);
@@ -2110,7 +2110,7 @@ io.on('connection', (socket) => {
           if (ratActor) {
             addImmediatePrivateLog(ratActor, g.day, [
               { type: 'char', id: rInfo.actor },
-              { type: 'role', c: 'g', role: 'rat' },
+              { type: 'role', c: ratActor.camp, role: 'rat' },
               { type: 'char', id: rInfo.target },
               { type: 'role', c: rInfo.c, role: rInfo.role }
             ]);
@@ -2128,7 +2128,7 @@ io.on('connection', (socket) => {
           if (ratActor) {
             addImmediatePrivateLog(ratActor, g.day, [
               { type: 'char', id: rInfo.actor },
-              { type: 'role', c: 'g', role: 'rat' },
+              { type: 'role', c: ratActor.camp, role: 'rat' },
               { type: 'char', id: rInfo.target },
               { type: 'role', c: rInfo.c, role: rInfo.role }
             ]);

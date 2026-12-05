@@ -1814,13 +1814,21 @@
       transition: none !important;
     }
 
+    .char-node.rat-to-center {
+      transition: left 1.4s cubic-bezier(0.25, 0.08, 0.35, 0.98),
+        top 1.4s cubic-bezier(0.25, 0.08, 0.35, 0.98),
+        opacity 0.35s ease,
+        transform 0.35s ease;
+      z-index: 45 !important;
+    }
+
     .char-node.is-dead {
       cursor: default;
       transition: none !important;
     }
 
     .char-node.is-dead.is-collapsing:not(.is-ash) .char-sprite {
-      animation: charCollapseSlow 1.35s cubic-bezier(0.45, 0.05, 0.85, 0.25) 0.15s forwards;
+      animation: charCollapseSlow 1.8s cubic-bezier(0.4, 0.05, 0.85, 0.25) forwards;
     }
 
     .char-node.is-dead.is-collapsed:not(.is-ash) .char-sprite {
@@ -1836,7 +1844,7 @@
       }
 
       35% {
-        transform: scaleX(var(--facing, 1)) rotate(16deg);
+        transform: scaleX(var(--facing, 1)) rotate(24deg);
         filter: grayscale(0.15) brightness(0.92);
       }
 
@@ -1974,7 +1982,7 @@
       z-index: 50;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75);
       pointer-events: none;
-      animation: popDeathRole 4.6s ease forwards;
+      animation: popDeathRole 4.0s ease 0.75s both;
     }
 
     @keyframes popDeathRole {
@@ -1983,7 +1991,7 @@
         transform: translate(-50%, -105%) scale(0.5);
       }
 
-      10%,
+      12%,
       86% {
         opacity: 1;
         transform: translate(-50%, -128%) scale(1.06);
@@ -3083,6 +3091,34 @@
       nightPlaybackKey = null;
       lastFxKey = null;
     }
+    // 朝のねずみ中央移動＆指さし再生用ステート
+    let morningRatTimer = null;
+    let morningRatSubStep = 0;
+    let morningRatPlayKey = null;
+
+    function clearMorningRatPlayback() {
+      if (morningRatTimer) {clearTimeout(morningRatTimer); morningRatTimer = null;}
+      morningRatSubStep = 0;
+      morningRatPlayKey = null;
+    }
+
+    function ensureMorningRatPlayback(view) {
+      const rInfo = (view.morningRats || [])[view.morningRatIdx || 0];
+      if (!rInfo) return;
+      const key = `${view.gid}_${view.day}_mRat_${view.morningRatIdx}_${rInfo.actor}_${rInfo.target}`;
+      if (morningRatPlayKey === key) return;
+      clearMorningRatPlayback();
+      morningRatPlayKey = key;
+      morningRatSubStep = 0;
+
+      // 1500ms: 中央へ到着してから指差し＆効果音再生
+      morningRatTimer = setTimeout(() => {
+        if (morningRatPlayKey !== key) return;
+        morningRatSubStep = 1;
+        SoundFX.rat();
+        if (currentState) renderGame(currentState, currentState.hostUid === uid);
+      }, 1500);
+    }
 
     function toggleLogPanel() {
       const panel = document.getElementById('floatingLogPanel');
@@ -3358,6 +3394,7 @@
         collapsedDeadIds.clear();
         collapsingDeadIds.clear();
         clearNightPlayback();
+        clearMorningRatPlayback();
         closeModal();
         document.getElementById('roleRevealOverlay').classList.add('hidden');
         document.getElementById('lobbyScreen').classList.remove('hidden');
@@ -3375,6 +3412,7 @@
         document.body.classList.remove('in-game', 'is-day', 'is-night', 'in-lobby');
         document.getElementById('skyBackdrop').classList.add('hidden');
         clearNightPlayback();
+        clearMorningRatPlayback();
         closeModal();
         document.getElementById('roleRevealOverlay').classList.add('hidden');
         document.getElementById('lobbyScreen').classList.add('hidden');
@@ -4008,16 +4046,12 @@
         }
       } else if (phaseTransition === 'morningRat' && morningRats && morningRats[morningRatIdx]) {
         const rInfo = morningRats[morningRatIdx];
-        const aIdx = players.findIndex(p => p.id === rInfo.actor);
         const tIdx = players.findIndex(p => p.id === rInfo.target);
-        if (aIdx >= 0 && tIdx >= 0) {
-          const aAng = (2 * Math.PI * aIdx / n) - Math.PI / 2;
+        if (tIdx >= 0) {
           const tAng = (2 * Math.PI * tIdx / n) - Math.PI / 2;
-          const ax = 50 + ELLIPSE_CONFIG.plazaRx * Math.cos(aAng);
-          const ay = 50 + ELLIPSE_CONFIG.plazaRy * Math.sin(aAng);
           const tx = 50 + ELLIPSE_CONFIG.houseRx * Math.cos(tAng);
           const ty = 50 + ELLIPSE_CONFIG.houseRy * Math.sin(tAng);
-          zoomOrigin = `${(ax + tx) / 2}% ${(ay + ty) / 2}%`;
+          zoomOrigin = `${(50 + tx) / 2}% ${(50 + ty) / 2}%`;
           zoomScale = 1.32;
         }
       }
@@ -4028,6 +4062,12 @@
         ensureNightPlayback(view);
       } else {
         clearNightPlayback();
+      }
+
+      if (phaseTransition === 'morningRat') {
+        ensureMorningRatPlayback(view);
+      } else {
+        clearMorningRatPlayback();
       }
 
       document.getElementById('forceBtn').classList.toggle('hidden', !isHost || !!phaseTransition);
@@ -4173,16 +4213,15 @@
           ? newDeaths.slice(morningDeathIdx).map(d => d.id)
           : []
       );
-      // まだ朝の死亡発表が済んでいない死者（toDay / morningRat / morningDeathsの順番待ち）
+      // まだ朝の死亡発表順が来ていない死者（現在発表中の morningDeathIdx 本人は含めない！）
       const unannouncedDeathIds = new Set();
       if (Array.isArray(newDeaths)) {
         if (phaseTransition === 'toDay' || phaseTransition === 'morningRat') {
           newDeaths.forEach(d => unannouncedDeathIds.add(d.id));
         } else if (phaseTransition === 'morningDeaths') {
-          newDeaths.slice(morningDeathIdx).forEach(d => unannouncedDeathIds.add(d.id));
+          newDeaths.slice(morningDeathIdx + 1).forEach(d => unannouncedDeathIds.add(d.id));
         }
       }
-      // 今まさに morningDeaths で発表中の対象
       const currentAnnouncedDeathId = (phaseTransition === 'morningDeaths' && Array.isArray(newDeaths) && newDeaths[morningDeathIdx])
         ? newDeaths[morningDeathIdx].id
         : null;
@@ -4192,8 +4231,13 @@
       let openDoorHouseIds = new Set();
 
       const isAnonVisitEvent = !!(isNightAnim && activeNightEvent && activeNightEvent.anonymousActor);
-      const isDoctorVisitEvent = !!(isNightAnim && activeNightEvent && (
-        activeNightEvent.role === 'doc' || activeNightEvent.kind === 'revived'
+      // キル行動・被キル・シールド防衛・ドクター行動は相手の家に入る演出にする
+      const isEnterTargetHouseEvent = !!(isNightAnim && activeNightEvent && activeNightEvent.role !== 'mag' && (
+        activeNightEvent.isKill ||
+        activeNightEvent.kind === 'killed' ||
+        activeNightEvent.kind === 'shield_block' ||
+        activeNightEvent.role === 'doc' ||
+        activeNightEvent.kind === 'revived'
       ));
 
       if (isNightAnim && activeNightEvent) {
@@ -4219,8 +4263,8 @@
           if (!isAnonVisitEvent && (nightSubStep === 0 || nightSubStep === 4)) {
             openDoorHouseIds.add(ev.actor);
           }
-          // ドクター訪問時は相手の家のドアを開閉して中に入る
-          if (isDoctorVisitEvent && (nightSubStep === 1 || nightSubStep === 2 || nightSubStep === 3)) {
+          // キル・ドクター訪問時は相手の家のドアを開閉して中に入る
+          if (isEnterTargetHouseEvent && (nightSubStep === 2 || nightSubStep === 3)) {
             openDoorHouseIds.add(ev.target);
           }
         }
@@ -4308,6 +4352,7 @@
           ${subHtml}
           ${invIconsHtml}
         `;
+
         // キャラクター移動制御
         const cDiv = document.getElementById(`char-${p.id}`);
         if (p.exiled && phaseTransition === 'exile') {
@@ -4325,7 +4370,6 @@
             `;
           }
         } else if (p.exiled) {
-          // 追放済みの人は夜になっても家に戻らず非表示のまま
           cDiv.className = 'char-node exiled-gone';
           cDiv.style.left = hLeft + '%';
           cDiv.style.top = hTop + '%';
@@ -4334,7 +4378,6 @@
             cDiv.innerHTML = '';
           }
         } else if (isUnannouncedDead) {
-          // 夜に死んだ人は朝の発表順が来るまで家から出てこない
           cDiv.className = 'char-node inside-house no-transition';
           cDiv.style.left = hLeft + '%';
           cDiv.style.top = hTop + '%';
@@ -4343,7 +4386,7 @@
             cDiv.innerHTML = '';
           }
         } else if (!p.alive || p.id === currentAnnouncedDeathId) {
-          // 役職公開と同時に1回だけ倒れるアニメーションを再生し、その後はずっと倒れっぱなし
+          // 発表開始と同時に倒れ始め、倒れるモーションの途中で役職ポップアップが出る
           if (!collapsedDeadIds.has(p.id) && !collapsingDeadIds.has(p.id)) {
             collapsingDeadIds.add(p.id);
             const deadPid = p.id;
@@ -4355,7 +4398,7 @@
                 el.classList.remove('is-collapsing');
                 el.classList.add('is-collapsed');
               }
-            }, 1200);
+            }, 1850);
           }
 
           const collapseStateClass = collapsingDeadIds.has(p.id) ? 'is-collapsing' : 'is-collapsed';
@@ -4387,13 +4430,13 @@
           let targetX = pLeft;
           let targetY = pTop;
           let extraClass = '';
+          let forcedFacing = null;
 
           if (phaseTransition === 'toNight') {
             targetX = hLeft;
             targetY = hTop;
             extraClass = 'entering-house is-walking';
           } else if (isNight) {
-            // 匿名演出（isAnonVisitEvent）の時は実キャラは動かさず自宅に待機させる
             if (isNightAnim && !isAnonVisitEvent && activeNightActorId === String(p.id) && activeNightTargetId !== null) {
               const tPos = housePositions.get(activeNightTargetId);
               const destX = tPos ? (tPos.hLeft * 0.85 + 50 * 0.15) : hLeft;
@@ -4410,7 +4453,8 @@
                 targetY = destY;
                 extraClass = 'night-acting is-walking';
               } else if (nightSubStep === 2) {
-                if (isDoctorVisitEvent && tPos) {
+                if (isEnterTargetHouseEvent && tPos) {
+                  // キル・ドクター行動は相手の家に入る
                   targetX = tPos.hLeft;
                   targetY = tPos.hTop;
                   extraClass = 'night-entering-door';
@@ -4433,6 +4477,20 @@
               targetY = hTop;
               extraClass = 'inside-house';
             }
+          } else if (
+            phaseTransition === 'morningRat' &&
+            morningRats &&
+            morningRats[morningRatIdx] &&
+            String(p.id) === String(morningRats[morningRatIdx].actor)
+          ) {
+            // ねずみはまず中央(50%, 50%)まで歩いてから指差しする
+            targetX = 50;
+            targetY = 50;
+            extraClass = (morningRatSubStep === 0) ? 'rat-to-center is-walking' : 'rat-to-center';
+            if (morningRatSubStep === 1) {
+              const tPos = housePositions.get(String(morningRats[morningRatIdx].target));
+              if (tPos) forcedFacing = tPos.hLeft < 50 ? -1 : 1;
+            }
           } else {
             targetX = pLeft;
             targetY = pTop;
@@ -4440,7 +4498,9 @@
           }
 
           const prevX = charLastX.get(p.id);
-          if (prevX !== undefined && Math.abs(targetX - prevX) > 0.3) {
+          if (forcedFacing !== null) {
+            charFacing.set(p.id, forcedFacing);
+          } else if (prevX !== undefined && Math.abs(targetX - prevX) > 0.3) {
             charFacing.set(p.id, targetX < prevX ? -1 : 1);
           }
           charLastX.set(p.id, targetX);
@@ -4465,7 +4525,7 @@
         }
       });
 
-      // 匿名専用キャラクター（#char-anon）の制御
+      // 匿名専用キャラクター（#char-anon）の制御（自分の家に来る時も家の中に入る）
       const anonDiv = document.getElementById('char-anon');
       if (anonDiv) {
         if (isNight && isNightAnim && isAnonVisitEvent && activeNightTargetId !== null) {
@@ -4485,7 +4545,7 @@
             aY = destY;
             aClass = 'night-acting is-walking';
           } else if (nightSubStep === 2) {
-            if (isDoctorVisitEvent && tPos) {
+            if (isEnterTargetHouseEvent && tPos) {
               aX = tPos.hLeft;
               aY = tPos.hTop;
               aClass = 'night-entering-door';
@@ -4523,45 +4583,40 @@
           anonDiv.style.top = '50%';
         }
       }
-
       // 演出レイヤー（fxLayer）
       const fxLayer = document.getElementById('fxLayer');
       let currentFxKey = 'none';
       let fxHtml = '';
-
       if (phaseTransition === 'exile' && lastExile) {
         currentFxKey = `exile_${day}_${lastExile.id}`;
         fxHtml = `
           <div class="exile-role-popup">
             ${renderRoleIcon(lastExile.c, lastExile.role, 'md', false)}
-            <div style="font-size:15px; font-weight:900;">${escapeHtml(lastExile.name)} は [${lastExile.roleText}] だった！</div>
+            <div style="font-size:17px; font-weight:900;">${escapeHtml(lastExile.roleText)}</div>
           </div>
         `;
       } else if (phaseTransition === 'morningRat' && morningRats && morningRats[morningRatIdx]) {
         const rInfo = morningRats[morningRatIdx];
-        currentFxKey = `mRat_${day}_${morningRatIdx}_${rInfo.actor}_${rInfo.target}`;
-        if (prevMorningRatKey !== currentFxKey) {
-          prevMorningRatKey = currentFxKey;
-          SoundFX.rat();
-        }
-        const aPos = housePositions.get(String(rInfo.actor));
-        const tPos = housePositions.get(String(rInfo.target));
-        if (aPos && tPos) {
-          const hx = aPos.pLeft * 0.25 + tPos.hLeft * 0.75;
-          const hy = aPos.pTop * 0.25 + tPos.hTop * 0.75;
-          fxHtml = `
-            <svg class="rat-point-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <line class="rat-point-line" x1="${aPos.pLeft}" y1="${aPos.pTop}" x2="${tPos.hLeft}" y2="${tPos.hTop}" />
-            </svg>
-            <div class="rat-point-hand" style="left:${hx}%; top:${hy}%;">👉</div>
-          `;
+        currentFxKey = `mRat_${day}_${morningRatIdx}_step${morningRatSubStep}_${rInfo.actor}_${rInfo.target}`;
+        if (morningRatSubStep === 1) {
+          const tPos = housePositions.get(String(rInfo.target));
+          if (tPos) {
+            const hx = 50 * 0.25 + tPos.hLeft * 0.75;
+            const hy = 50 * 0.25 + tPos.hTop * 0.75;
+            fxHtml = `
+              <svg class="rat-point-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <line class="rat-point-line" x1="50" y1="50" x2="${tPos.hLeft}" y2="${tPos.hTop}" />
+              </svg>
+              <div class="rat-point-hand" style="left:${hx}%; top:${hy}%;">👉</div>
+            `;
+          }
         }
       } else if (phaseTransition === 'morningDeaths' && newDeaths && newDeaths[morningDeathIdx]) {
         const dInfo = newDeaths[morningDeathIdx];
         currentFxKey = `mDeath_${day}_${morningDeathIdx}_${dInfo.id}`;
         if (prevMorningDeathKey !== currentFxKey) {
           prevMorningDeathKey = currentFxKey;
-          SoundFX.death();
+          setTimeout(() => SoundFX.death(), 750);
         }
         const pos = housePositions.get(String(dInfo.id));
         if (pos) {
